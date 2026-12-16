@@ -37,6 +37,8 @@ final class HubController: ObservableObject {
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in
                     self?.scanPhones()
+                    // Bluetooth can take a few seconds to come back after sleep.
+                    try? await Task.sleep(for: .seconds(10))
                     self?.bluetooth.pollNow()
                 }
             }

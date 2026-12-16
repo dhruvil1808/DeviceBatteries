@@ -70,4 +70,11 @@ final class MergeTests: XCTestCase {
                                 pendingFileIDs: ["file:iphone"], now: t0 + 60)
         XCTAssertEqual(out.map(\.id), ["file:iphone"])
     }
+
+    // After sleep, Bluetooth can answer with no devices before it's back up: keep what we had, with its age.
+    func testEmptyBluetoothPollKeepsStoredRows() {
+        let stored = [bt("AirPods", 100, connected: false, at: t0)]
+        let out = mergeReadings(previous: stored, mac: nil, bluetooth: [], files: nil, now: t0 + 600)
+        XCTAssertEqual(out, stored)
+    }
 }

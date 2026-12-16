@@ -13,11 +13,13 @@ struct SmallView: View {
         if items.count == 1, let item = items.first {
             BatteryTile(item: item, now: now, size: 92)
         } else {
-            Grid(horizontalSpacing: 18, verticalSpacing: 8) {
+            // Four rings, sized so a charging bolt and age captions stay inside the widget.
+            Grid(horizontalSpacing: 16, verticalSpacing: 6) {
                 ForEach(Array(Array(items.prefix(4)).rows(of: 2).enumerated()), id: \.offset) { _, row in
-                    GridRow { ForEach(row) { BatteryTile(item: $0, now: now, size: 46, reserveAgeLine: needsAgeLine(row, now)) } }
+                    GridRow { ForEach(row) { BatteryTile(item: $0, now: now, size: 40, reserveAgeLine: needsAgeLine(row, now)) } }
                 }
             }
+            .padding(.top, 4)
         }
     }
 }
@@ -31,8 +33,10 @@ struct MediumView: View {
                 ForEach(items) { BatteryTile(item: $0, now: now, size: 56, reserveAgeLine: needsAgeLine(items, now)).frame(maxWidth: .infinity) }
             }
         } else {
+            // Two even rows: 5–6 devices → 3 per row, 7–8 → 4 per row.
+            let perRow = min(4, (min(items.count, 8) + 1) / 2)
             Grid(horizontalSpacing: 0, verticalSpacing: 6) {
-                ForEach(Array(Array(items.prefix(8)).rows(of: 4).enumerated()), id: \.offset) { _, row in
+                ForEach(Array(Array(items.prefix(8)).rows(of: perRow).enumerated()), id: \.offset) { _, row in
                     GridRow { ForEach(row) { BatteryTile(item: $0, now: now, size: 36, reserveAgeLine: needsAgeLine(row, now)).frame(maxWidth: .infinity) } }
                 }
             }

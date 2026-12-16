@@ -40,7 +40,9 @@ private let kindOrder: [DeviceKind] = [.mac, .iphone, .ipad, .watch, .airpods, .
 /// a non-nil `files` array is authoritative (a deleted file removes its row).
 public func mergeReadings(previous: [DeviceReading], mac: DeviceReading?, bluetooth: [DeviceReading]?,
                           files: [DeviceReading]?, pendingFileIDs: Set<String> = [], now: Date) -> [DeviceReading] {
-    let bt = bluetooth.map { carryForward(previous: previous, current: $0) }
+    // An empty answer (Bluetooth still waking up) is treated as "no data", not "no devices".
+    let polled = (bluetooth?.isEmpty ?? true) ? nil : bluetooth
+    let bt = polled.map { carryForward(previous: previous, current: $0) }
         ?? previous.filter { $0.source == "bluetooth" }
     let phones: [DeviceReading]
     if let files {

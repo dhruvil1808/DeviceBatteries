@@ -50,6 +50,11 @@ struct BatteryTile: View {
     /// Keep an empty caption line so rings line up when a neighbour shows its age.
     var reserveAgeLine = false
 
+    private var caption: String {
+        guard showsAge(item.reading, now: now) else { return " " }
+        return item.reading.updatedAt == .distantPast ? "last known" : ageText(item.reading, now: now)
+    }
+
     var body: some View {
         let stale = isStale(item.reading, now: now)
         VStack(spacing: 4) {
@@ -58,7 +63,7 @@ struct BatteryTile: View {
                 .font(.system(size: max(11, size * 0.24), weight: .medium))
                 .monospacedDigit()
             if showsAge(item.reading, now: now) || reserveAgeLine {
-                Text(showsAge(item.reading, now: now) ? ageText(item.reading, now: now) : " ")
+                Text(caption)
                     .font(.system(size: 9))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
