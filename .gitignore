@@ -6,3 +6,6 @@ DerivedData/
 xcuserdata/
 .swiftpm/
 .superpowers/
+docs/superpowers/
+config.env
+Shared/Token.swift
