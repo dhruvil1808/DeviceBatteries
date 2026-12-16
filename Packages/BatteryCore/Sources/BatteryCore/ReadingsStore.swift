@@ -40,3 +40,8 @@ public struct ReadingsStore: Sendable {
         return true
     }
 }
+
+/// macOS team-prefixed App Group shared by the Hub app and the widget.
+public enum AppGroup {
+    public static let id = "TEAMID1234.com.example.devicebatteries"
+}

@@ -1,0 +1,58 @@
+name: DeviceBatteries
+options:
+  bundleIdPrefix: com.example.devicebatteries
+  deploymentTarget:
+    macOS: "15.0"
+packages:
+  BatteryCore:
+    path: Packages/BatteryCore
+settings:
+  base:
+    DEVELOPMENT_TEAM: TEAMID1234
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  BatteriesHub:
+    type: application
+    platform: macOS
+    sources: [Hub]
+    dependencies:
+      - package: BatteryCore
+      - target: BatteriesWidget
+    info:
+      path: Hub/Info.plist
+      properties:
+        LSUIElement: true
+        CFBundleDisplayName: Batteries Hub
+    entitlements:
+      path: Hub/Hub.entitlements
+      properties:
+        com.apple.security.application-groups: [TEAMID1234.com.example.devicebatteries]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.devicebatteries.hub
+        ENABLE_HARDENED_RUNTIME: YES
+  BatteriesWidget:
+    type: app-extension
+    platform: macOS
+    sources: [Widget]
+    dependencies:
+      - package: BatteryCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Device Batteries
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/Widget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [TEAMID1234.com.example.devicebatteries]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.devicebatteries.hub.widget
