@@ -16,6 +16,10 @@ final class HubController: ObservableObject {
     /// nil until the first Bluetooth poll finishes, so stored rows aren't wiped at launch.
     private var btReadings: [DeviceReading]?
     private var wakeObserver: NSObjectProtocol?
+    private let phoneScanner = PhoneFileScanner()
+    /// nil until the first iCloud scan, so stored phone rows aren't wiped at launch.
+    private var phoneReadings: [DeviceReading]?
+    private var phoneTimer: Timer?
 
     init() {
         readings = store?.load() ?? []
@@ -29,17 +33,25 @@ final class HubController: ObservableObject {
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in
-                    self?.refresh()
+                    self?.scanPhones()
                     self?.bluetooth.pollNow()
                 }
             }
+        phoneTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.scanPhones() }
+        }
+        scanPhones()
+    }
+
+    func scanPhones() {
+        phoneReadings = phoneScanner.scan()
         refresh()
     }
 
     func refresh() {
         let now = Date()
         let merged = mergeReadings(previous: store?.load() ?? readings, mac: mac.current(now: now),
-                                   bluetooth: btReadings, files: nil, now: now)
+                                   bluetooth: btReadings, files: phoneReadings, now: now)
         readings = merged
         let result = (try? store?.save(merged)) ?? .unchanged
         let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")

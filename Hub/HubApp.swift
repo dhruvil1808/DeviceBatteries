@@ -27,7 +27,7 @@ struct MenuContent: View {
             Text(line(for: r))
         }
         Divider()
-        Button("Refresh Now") { hub.refresh() }
+        Button("Refresh Now") { hub.scanPhones() }
         Toggle("Open at Login", isOn: $openAtLogin)
             .onChange(of: openAtLogin) { _, on in
                 do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
