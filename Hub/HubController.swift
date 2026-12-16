@@ -39,7 +39,7 @@ final class HubController: ObservableObject {
     func refresh() {
         let now = Date()
         let merged = mergeReadings(previous: store?.load() ?? readings, mac: mac.current(now: now),
-                                   bluetooth: btReadings, now: now)
+                                   bluetooth: btReadings, files: nil, now: now)
         readings = merged
         let result = (try? store?.save(merged)) ?? .unchanged
         let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")
