@@ -13,3 +13,16 @@ public func ageText(_ r: DeviceReading, now: Date) -> String {
     default: return "\(Int(s / 86400)) d ago"
     }
 }
+
+/// Disconnected devices report cached levels; keep the time we last actually saw them
+/// (last change, or last time connected) so the age shown is honest.
+public func carryForward(previous: [DeviceReading], current: [DeviceReading]) -> [DeviceReading] {
+    let old = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    return current.map { cur in
+        guard !cur.isConnected, let prev = old[cur.id],
+              prev.level == cur.level, prev.subLevels == cur.subLevels else { return cur }
+        var r = cur
+        r.updatedAt = prev.updatedAt
+        return r
+    }
+}

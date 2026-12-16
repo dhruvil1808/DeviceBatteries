@@ -37,11 +37,18 @@ final class ModelStoreTests: XCTestCase {
     func testSaveUnchangedReturnsFalse() throws {
         let url = tempURL()
         let store = ReadingsStore(url: url)
-        XCTAssertTrue(try store.save([reading(age: 600)]))
+        XCTAssertTrue(try store.save([reading(age: 60)]))
         let mtime = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
         XCTAssertFalse(try store.save([reading(age: 0)]))
         let mtime2 = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
         XCTAssertEqual(mtime, mtime2)
+    }
+
+    func testSaveUnchangedButHeartbeatDueWrites() throws {
+        let store = ReadingsStore(url: tempURL())
+        XCTAssertTrue(try store.save([reading(age: 601)]))
+        XCTAssertTrue(try store.save([reading(age: 0)]))
+        XCTAssertEqual(store.load().first?.updatedAt, now)
     }
 
     func testSaveChangedReturnsTrue() throws {

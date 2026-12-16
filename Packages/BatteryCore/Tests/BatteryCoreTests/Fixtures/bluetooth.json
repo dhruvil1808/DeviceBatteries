@@ -1,0 +1,89 @@
+{
+ "SPBluetoothDataType": [
+  {
+   "device_not_connected": [
+    {
+     "Alex’s AirPods Pro": {
+      "device_batteryLevelCase": "74%",
+      "device_batteryLevelLeft": "100%",
+      "device_batteryLevelRight": "100%",
+      "device_caseVersion": "9B47",
+      "device_firmwareVersion": "9B47",
+      "device_minorType": "Headphones",
+      "device_productID": "0x2014",
+      "device_serialNumber": "TESTSERIAL00",
+      "device_serialNumberLeft": "TESTSERIAL0L",
+      "device_serialNumberRight": "TESTSERIAL0R",
+      "device_vendorID": "0x004C"
+     }
+    },
+    {
+     "Alex’s Apple Watch": {
+      "device_rssi": "-38"
+     }
+    },
+    {
+     "Alex’s iPad": {
+      "device_rssi": "-53"
+     }
+    },
+    {
+     "Alex’s iPhone": {
+      "device_rssi": "-64"
+     }
+    },
+    {
+     "DUALSHOCK 4 Wireless Controller": {
+      "device_firmwareVersion": "1.0.0",
+      "device_minorType": "Gamepad",
+      "device_productID": "0x09CC",
+      "device_vendorID": "0x054C"
+     }
+    },
+    {
+     "Echo-26X": {
+      "device_firmwareVersion": "1.0.0",
+      "device_minorType": "Speaker",
+      "device_vendorID": "0x0171"
+     }
+    },
+    {
+     "Logi M650 L": {
+      "device_minorType": "Mouse"
+     }
+    },
+    {
+     "MX Keys Mini": {
+      "device_minorType": "Keyboard"
+     }
+    }
+   ],
+   "device_connected": [
+    {
+     "MX Keys Mini": {
+      "device_minorType": "Keyboard",
+      "device_batteryLevelMain": "57%"
+     }
+    },
+    {
+     "Test Mouse": {
+      "device_minorType": "Mouse",
+      "device_batteryLevelMain": "5%"
+     }
+    },
+    {
+     "Broken Pad": {
+      "device_minorType": "Gamepad",
+      "device_batteryLevelMain": "n/a"
+     }
+    },
+    {
+     "Empty Pad": {
+      "device_minorType": "Gamepad",
+      "device_batteryLevelMain": ""
+     }
+    }
+   ]
+  }
+ ]
+}
