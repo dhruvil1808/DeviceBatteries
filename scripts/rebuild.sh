@@ -10,5 +10,9 @@ pkill -x BatteriesHub 2>/dev/null || true
 mkdir -p ~/Applications
 rm -rf ~/Applications/BatteriesHub.app
 cp -R build/Build/Products/Release/BatteriesHub.app ~/Applications/
+# Keep only the installed copy registered, so Spotlight/widget gallery show the right app and icon.
+LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+"$LSREG" -u build/Build/Products/Release/BatteriesHub.app 2>/dev/null || true
+"$LSREG" -f ~/Applications/BatteriesHub.app
 open ~/Applications/BatteriesHub.app
 echo "Batteries Hub rebuilt and relaunched from ~/Applications (signed until $(date -v+7d '+%b %d'))."
