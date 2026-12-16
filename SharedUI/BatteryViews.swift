@@ -1,0 +1,107 @@
+import SwiftUI
+import BatteryCore
+
+extension LevelBand {
+    /// Apple's battery colours.
+    var color: Color {
+        switch self {
+        case .good: Color(red: 0.20, green: 0.84, blue: 0.29)
+        case .low: Color(red: 1.0, green: 0.27, blue: 0.23)
+        }
+    }
+}
+
+/// Apple-style battery ring: tinted track, coloured arc, device glyph in the middle,
+/// bolt in a notch at the top while charging.
+struct BatteryRing: View {
+    let item: DisplayItem
+    var size: CGFloat = 52
+
+    var body: some View {
+        let color = LevelBand(level: item.level).color
+        let line = max(3, size * 0.1)
+        ZStack {
+            Circle().stroke(color.opacity(0.28), lineWidth: line)
+            Circle()
+                .trim(from: 0, to: max(0.02, CGFloat(item.level) / 100))
+                .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Image(systemName: item.symbol)
+                .font(.system(size: size * 0.38, weight: .regular))
+                .foregroundStyle(.primary)
+            if item.isCharging == true {
+                Image(systemName: "bolt.fill")
+                    .font(.system(size: size * 0.2, weight: .bold))
+                    .foregroundStyle(color)
+                    .padding(size * 0.03)
+                    .background(Circle().fill(.background))
+                    .offset(y: -size / 2)
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// Ring with percentage underneath; age caption only when the reading is old.
+struct BatteryTile: View {
+    let item: DisplayItem
+    let now: Date
+    var size: CGFloat = 52
+    /// Keep an empty caption line so rings line up when a neighbour shows its age.
+    var reserveAgeLine = false
+
+    var body: some View {
+        let stale = isStale(item.reading, now: now)
+        VStack(spacing: 4) {
+            BatteryRing(item: item, size: size)
+            Text("\(item.level)%")
+                .font(.system(size: max(11, size * 0.24), weight: .medium))
+                .monospacedDigit()
+            if showsAge(item.reading, now: now) || reserveAgeLine {
+                Text(showsAge(item.reading, now: now) ? ageText(item.reading, now: now) : " ")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .opacity(stale ? 0.45 : 1)
+    }
+}
+
+/// List row (large widget and menu bar panel): ring, name + status, percentage.
+struct BatteryRow: View {
+    let item: DisplayItem
+    let now: Date
+    var ringSize: CGFloat = 34
+
+    private var status: String? {
+        let r = item.reading
+        if r.updatedAt == .distantPast { return "Last known level" }
+        if !r.isConnected { return "Not connected · \(ageText(r, now: now))" }
+        if showsAge(r, now: now) { return ageText(r, now: now).capitalizedFirst }
+        if item.isCharging == true { return "Charging" }
+        return nil
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            BatteryRing(item: item, size: ringSize)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                if let status {
+                    Text(status).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 6)
+            Text("\(item.level)%")
+                .font(.system(size: 13, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+        .opacity(isStale(item.reading, now: now) ? 0.45 : 1)
+    }
+}
+
+private extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+}

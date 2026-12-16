@@ -8,39 +8,28 @@ struct HubApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(hub: hub)
+            PanelHost(hub: hub)
         } label: {
             Image(systemName: hub.menuSymbol)
         }
+        .menuBarExtraStyle(.window)
     }
 }
 
-struct MenuContent: View {
+struct PanelHost: View {
     @ObservedObject var hub: HubController
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
-        if hub.readings.isEmpty {
-            Text("No batteries found yet")
+        // TimelineView keeps the "x min ago" captions current while the panel is open.
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            HubPanel(readings: hub.readings, now: context.date, openAtLogin: $openAtLogin,
+                     onRefresh: { hub.scanPhones() },
+                     onQuit: { NSApplication.shared.terminate(nil) })
         }
-        ForEach(hub.readings) { r in
-            Text(line(for: r))
+        .onChange(of: openAtLogin) { _, on in
+            do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
+            catch { openAtLogin = SMAppService.mainApp.status == .enabled }
         }
-        Divider()
-        Button("Refresh Now") { hub.scanPhones() }
-        Toggle("Open at Login", isOn: $openAtLogin)
-            .onChange(of: openAtLogin) { _, on in
-                do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
-                catch { openAtLogin = SMAppService.mainApp.status == .enabled }
-            }
-        Button("Quit Batteries Hub") { NSApplication.shared.terminate(nil) }
-            .keyboardShortcut("q")
-    }
-
-    private func line(for r: DeviceReading) -> String {
-        var s = "\(r.name) — \(r.level)%"
-        if r.isCharging == true { s += " ⚡︎" }
-        if !r.subLevels.isEmpty { s += " (" + r.subLevels.map { "\($0.label) \($0.level)%" }.joined(separator: " · ") + ")" }
-        return s + " · " + ageText(r, now: Date())
     }
 }

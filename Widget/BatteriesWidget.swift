@@ -39,14 +39,15 @@ struct BatteriesWidgetView: View {
             if entry.readings.isEmpty {
                 EmptyStateView()
             } else {
+                let items = displayItems(entry.readings)
                 switch family {
-                case .systemSmall: SmallView(readings: entry.readings, now: entry.date)
-                case .systemMedium: MediumView(readings: entry.readings, now: entry.date)
-                default: LargeView(readings: entry.readings, now: entry.date)
+                case .systemSmall: SmallView(items: items, now: entry.date)
+                case .systemMedium: MediumView(items: items, now: entry.date)
+                default: LargeView(items: items, now: entry.date)
                 }
             }
         }
-        .containerBackground(.fill.tertiary, for: .widget)
+        .containerBackground(.background, for: .widget)
     }
 }
 

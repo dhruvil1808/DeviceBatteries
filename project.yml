@@ -17,7 +17,7 @@ targets:
   BatteriesHub:
     type: application
     platform: macOS
-    sources: [Hub]
+    sources: [Hub, SharedUI]
     dependencies:
       - package: BatteryCore
       - target: BatteriesWidget
@@ -37,7 +37,7 @@ targets:
   BatteriesWidget:
     type: app-extension
     platform: macOS
-    sources: [Widget]
+    sources: [Widget, SharedUI]
     dependencies:
       - package: BatteryCore
       - sdk: WidgetKit.framework
