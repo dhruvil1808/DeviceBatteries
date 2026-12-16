@@ -7,8 +7,9 @@ Stage 1 (done): Mac + Bluetooth devices (AirPods L/R/Case, keyboards, mice that 
 Stage 2 (done): iPhone / iPad via a Shortcuts automation → iCloud Drive — **set up your devices with [docs/phone-setup.md](docs/phone-setup.md)**.
 Stage 3: Apple Watch via companion app.
 
-## Install / every 7 days
-Free developer accounts sign apps for 7 days. To refresh:
+## Install / update
+The Mac app is signed with the Apple Development certificate only (no provisioning profile), so it does
+**not** expire after 7 days — it stays valid until the certificate does (Sep 2027). To rebuild after changes:
 
 ```sh
 scripts/rebuild.sh

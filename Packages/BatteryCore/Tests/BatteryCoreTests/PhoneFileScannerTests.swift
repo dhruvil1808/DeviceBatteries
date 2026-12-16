@@ -90,4 +90,21 @@ final class PhoneFileScannerTests: XCTestCase {
         let levels = PhoneFileScanner(folders: [], looseFolders: [dir]).scan().readings.map(\.level).sorted()
         XCTAssertEqual(levels, [35, 70])
     }
+
+    // Security: never read big or non-regular files from the shared iCloud folder.
+    func testOversizeFileIgnored() throws {
+        let pad = String(repeating: " ", count: 70_000)
+        let json = #"{"name":"Big","model":"iPhone","level":50,\#(pad)"date":"2026-12-16T16:40:00Z"}"#
+        try Data(json.utf8).write(to: dir.appendingPathComponent("Big.json"))
+        let result = PhoneFileScanner(folders: [dir], looseFolders: []).scan()
+        XCTAssertEqual(result.readings, [])
+        XCTAssertEqual(result.pendingIDs, [])
+    }
+
+    func testSymlinkIgnored() throws {
+        let target = dir.appendingPathComponent("real.txt")
+        try Data(#"{"name":"Linked","model":"iPhone","level":50}"#.utf8).write(to: target)
+        try FileManager.default.createSymbolicLink(at: dir.appendingPathComponent("Linked.json"), withDestinationURL: target)
+        XCTAssertEqual(PhoneFileScanner(folders: [dir], looseFolders: []).scan().readings, [])
+    }
 }

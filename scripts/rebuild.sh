@@ -1,5 +1,6 @@
 #!/bin/zsh
-# Rebuild, re-sign and relaunch Batteries Hub (run every 7 days with a free Apple developer account).
+# Rebuild and relaunch Batteries Hub. The Mac app has no provisioning profile, so it stays valid
+# as long as the Apple Development certificate does (check below).
 set -euo pipefail
 cd "${0:A:h}/.."
 xcodegen generate --quiet
@@ -15,4 +16,5 @@ LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchService
 "$LSREG" -u build/Build/Products/Release/BatteriesHub.app 2>/dev/null || true
 "$LSREG" -f ~/Applications/BatteriesHub.app
 open ~/Applications/BatteriesHub.app
-echo "Batteries Hub rebuilt and relaunched from ~/Applications (signed until $(date -v+7d '+%b %d'))."
+CERT_END=$(security find-certificate -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+echo "Batteries Hub rebuilt and relaunched from ~/Applications (signing certificate valid until ${CERT_END:-unknown})."

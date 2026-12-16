@@ -24,6 +24,8 @@ public final class PhoneFileScanner: @unchecked Sendable {
             .appendingPathComponent("Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents"),
     ]
 
+    static let maxFileSize = 64 * 1024
+
     private let folders: [URL]
     private let looseFolders: [URL]
     /// Last good reading per file path; used while a file is an iCloud placeholder or mid-write.
@@ -63,7 +65,12 @@ public final class PhoneFileScanner: @unchecked Sendable {
                 let url = folder.appendingPathComponent(name)
                 seen.insert(url.path)
                 // File Provider (macOS 14+) keeps evicted files under their real name: don't block on them.
-                let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey, .contentModificationDateKey])
+                let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey, .contentModificationDateKey,
+                                                               .fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+                // Security: only small, regular files (battery reports are ~110 bytes); never follow links.
+                if values?.isSymbolicLink == true || values?.isRegularFile == false || (values?.fileSize ?? 0) > Self.maxFileSize {
+                    continue
+                }
                 if let status = values?.ubiquitousItemDownloadingStatus, status != .current {
                     if loose { if let r = lastGood[url.path] { keep(r) }; continue }
                     try? fm.startDownloadingUbiquitousItem(at: url)
