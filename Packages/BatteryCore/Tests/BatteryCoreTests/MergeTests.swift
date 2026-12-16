@@ -63,4 +63,11 @@ final class MergeTests: XCTestCase {
                                 files: [phone("iPad", 70, kind: .ipad, at: t0), phone("iPhone", 60, at: t0)], now: t0)
         XCTAssertEqual(out.map(\.id), ["mac", "file:iphone", "file:ipad", "bt:AirPods"])
     }
+
+    func testPendingFileKeepsStoredRow() {
+        let stored = [phone("iPhone", 50, at: t0), phone("iPad", 70, kind: .ipad, at: t0)]
+        let out = mergeReadings(previous: stored, mac: nil, bluetooth: [], files: [],
+                                pendingFileIDs: ["file:iphone"], now: t0 + 60)
+        XCTAssertEqual(out.map(\.id), ["file:iphone"])
+    }
 }

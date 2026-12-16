@@ -14,7 +14,14 @@ public enum PhoneFileParser {
 
         return DeviceReading(id: "file:" + name.lowercased(), name: name, kind: kind, level: level,
                              isCharging: charging(obj["charging"]), isConnected: true,
-                             updatedAt: date(obj["date"]) ?? fileModified, source: "icloud")
+                             updatedAt: measured(date(obj["date"]), fileModified: fileModified), source: "icloud")
+    }
+
+    /// Measurement time from the file, unless it is more than 5 min ahead of the file's own
+    /// timestamp (clock skew or a typo would otherwise look fresh forever).
+    static func measured(_ d: Date?, fileModified: Date) -> Date {
+        guard let d, d <= fileModified.addingTimeInterval(300) else { return fileModified }
+        return d
     }
 
     static func number(_ v: Any?) -> Double? {

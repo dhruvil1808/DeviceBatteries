@@ -11,20 +11,30 @@ Shortcuts app → **+** → name it **Report Battery**. Add these actions in ord
 | # | Action | Setting |
 |---|--------|---------|
 | 1 | **Get Battery Level** | — |
-| 2 | **Is Charging** *(on some versions: "Is Connected to Charger" — search "charg")* | — |
+| 2 | **Is Connected to Charger** *(search "charger"; name varies by iOS version — **optional**: if you can't find it, skip it and leave out the `charging` item below)* | — |
 | 3 | **Get Device Details** | tap the detail → **Device Name** |
 | 4 | **Get Device Details** | tap the detail → **Device Model** |
 | 5 | **Current Date** | — |
 | 6 | **Format Date** | Date Format: **ISO 8601**, Include Time: **on** |
-| 7 | **Text** | type the template below, inserting variables where shown |
+| 7 | **Dictionary** | add the 5 items below |
 | 8 | **Set Name** | Name: insert **Device Name** variable, then type `.json` |
 | 9 | **Save File** | **Ask Where to Save: off** · Subpath: `DeviceBatteries/` · **Overwrite If File Exists: on** |
 
-Text template for step 7 — the parts in [brackets] are variables (long-press in the text field → *Insert Variable*):
+Dictionary items for step 7 — tap **Add new item**, pick the type, type the key, then insert the
+variable as the value (tap the value field → variable bar above the keyboard):
 
-```
-{"name":"[Device Name]","model":"[Device Model]","level":[Battery Level],"charging":"[Is Charging]","date":"[Formatted Date]"}
-```
+| Type | Key | Value (variable) |
+|------|-----|------------------|
+| Text | `name` | Device Name |
+| Text | `model` | Device Model |
+| Number | `level` | Battery Level |
+| Text | `charging` | Is Connected to Charger *(optional)* |
+| Text | `date` | Formatted Date |
+
+A Dictionary is saved as proper JSON, so names with quotes or symbols are fine.
+
+> **Each device needs its own name** (Settings → General → About → Name), e.g. "Alex's iPhone" and
+> "Alex's iPad" — two devices with the same name overwrite each other's file.
 
 Then open the shortcut's settings (ⓘ) and turn **off "Show When Run"**.
 
@@ -62,6 +72,8 @@ Run the shortcut once on the iPad to test.
   *Ask Where to Save* is off and the subpath is exactly `DeviceBatteries/`.
 - **Shows but very old:** Low Power Mode and poor connectivity delay iCloud sync. The widget always
   shows the age and dims readings older than 1 hour.
-- **Wrong percentage like 1 %:** make sure the Text action inserts **Battery Level**, not a rounded or
-  boolean variable.
+- **Wrong percentage like 1 %:** make sure the Dictionary's `level` value is **Battery Level** (action 1).
+- **Charging bolt never shows:** the Mac understands Yes/No, true/false and 1/0 — if your iPhone's
+  language isn't English, set the `charging` item's type to **Boolean** instead of Text.
+- **Mac log:** files the Mac can't read yet are logged as "phone files not readable yet".
 - **Mac side:** click the battery icon in the menu bar → *Refresh Now*.

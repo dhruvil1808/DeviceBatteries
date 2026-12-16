@@ -39,10 +39,17 @@ private let kindOrder: [DeviceKind] = [.mac, .iphone, .ipad, .watch, .airpods, .
 /// bluetooth rows are kept untouched. Same for `files == nil` and stored iCloud (phone) rows;
 /// a non-nil `files` array is authoritative (a deleted file removes its row).
 public func mergeReadings(previous: [DeviceReading], mac: DeviceReading?, bluetooth: [DeviceReading]?,
-                          files: [DeviceReading]?, now: Date) -> [DeviceReading] {
+                          files: [DeviceReading]?, pendingFileIDs: Set<String> = [], now: Date) -> [DeviceReading] {
     let bt = bluetooth.map { carryForward(previous: previous, current: $0) }
         ?? previous.filter { $0.source == "bluetooth" }
-    let phones = files ?? previous.filter { $0.source == "icloud" }
+    let phones: [DeviceReading]
+    if let files {
+        // Files iCloud hasn't downloaded yet (or mid-write) keep their stored row.
+        let have = Set(files.map(\.id))
+        phones = files + previous.filter { $0.source == "icloud" && pendingFileIDs.contains($0.id) && !have.contains($0.id) }
+    } else {
+        phones = previous.filter { $0.source == "icloud" }
+    }
     var out = (mac.map { [$0] } ?? []) + phones + bt
     out.sort {
         let a = kindOrder.firstIndex(of: $0.kind) ?? 99, b = kindOrder.firstIndex(of: $1.kind) ?? 99

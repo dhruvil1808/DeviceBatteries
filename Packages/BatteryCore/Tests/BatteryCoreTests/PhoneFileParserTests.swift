@@ -65,4 +65,12 @@ final class PhoneFileParserTests: XCTestCase {
         XCTAssertNil(parse("not json"))
         XCTAssertNil(parse("[1,2]"))
     }
+
+    // Review I3: a date ahead of the file's own timestamp (clock skew / typo) must not look fresh forever.
+    func testFutureDateClampedToFileTime() {
+        XCTAssertEqual(parse(file(date: #""2099-01-01T00:00:00Z""#))?.updatedAt, mtime)
+        // within 5 minutes ahead is tolerated
+        let near = ISO8601DateFormatter().string(from: mtime.addingTimeInterval(120))
+        XCTAssertEqual(parse(file(date: "\"\(near)\""))?.updatedAt, mtime.addingTimeInterval(120))
+    }
 }
