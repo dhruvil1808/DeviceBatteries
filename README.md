@@ -26,6 +26,6 @@ Click the battery icon in the menu bar → **Open at Login**.
 - `Packages/BatteryCore` — model, Bluetooth parser, freshness rules, store (`swift test --package-path Packages/BatteryCore`).
 - `Hub/` — reads IOKit + `system_profiler` every 60 s, writes `readings.json` to the App Group
   `TEAMID1234.com.example.devicebatteries`, reloads the widget only when something changed (or every 10 min).
-- iPhone/iPad files are read every 30 s from `iCloud Drive/Shortcuts/DeviceBatteries/` (and `iCloud Drive/DeviceBatteries/`).
+- iPhone/iPad files are read every 30 s from anywhere inside `iCloud Drive/Shortcuts/` (up to 3 folders deep) and `iCloud Drive/DeviceBatteries/`; only files containing a battery report are used.
 - `Widget/` — reads that file; dims readings older than 1 h and always shows their age.
 - Debug log: `/usr/bin/log stream --info --predicate 'subsystem == "com.example.devicebatteries"'`

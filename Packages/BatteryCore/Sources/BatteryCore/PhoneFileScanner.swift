@@ -17,11 +17,23 @@ public final class PhoneFileScanner: @unchecked Sendable {
         ]
     }()
 
+    /// Folders where any file that parses as a battery report is accepted, and other files are
+    /// ignored silently (the Shortcuts root, where a shortcut lands if saved without a subfolder).
+    public static let defaultLooseFolders: [URL] = [
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents"),
+    ]
+
     private let folders: [URL]
+    private let looseFolders: [URL]
     /// Last good reading per file path; used while a file is an iCloud placeholder or mid-write.
     private var lastGood: [String: DeviceReading] = [:]
 
-    public init(folders: [URL] = PhoneFileScanner.defaultFolders) { self.folders = folders }
+    public init(folders: [URL] = PhoneFileScanner.defaultFolders,
+                looseFolders: [URL] = PhoneFileScanner.defaultLooseFolders) {
+        self.folders = folders
+        self.looseFolders = looseFolders
+    }
 
     public func scan() -> ScanResult {
         let fm = FileManager.default
@@ -35,10 +47,12 @@ public final class PhoneFileScanner: @unchecked Sendable {
             byID[r.id] = r
         }
 
-        for folder in folders {
+        let all = folders.map { ($0, false) } + looseFolders.flatMap { Self.subfolders(of: $0, depth: 3) }.map { ($0, true) }
+        for (folder, loose) in all {
             guard let names = try? fm.contentsOfDirectory(atPath: folder.path) else { continue }
             for name in names {
                 if name.hasPrefix("."), name.hasSuffix(".json.icloud") {
+                    if loose { continue }
                     let real = folder.appendingPathComponent(String(name.dropFirst().dropLast(".icloud".count)))
                     try? fm.startDownloadingUbiquitousItem(at: real)
                     seen.insert(real.path)
@@ -51,6 +65,7 @@ public final class PhoneFileScanner: @unchecked Sendable {
                 // File Provider (macOS 14+) keeps evicted files under their real name: don't block on them.
                 let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey, .contentModificationDateKey])
                 if let status = values?.ubiquitousItemDownloadingStatus, status != .current {
+                    if loose { if let r = lastGood[url.path] { keep(r) }; continue }
                     try? fm.startDownloadingUbiquitousItem(at: url)
                     if let r = lastGood[url.path] { keep(r) } else { pending.insert(idFor(url)) }
                     continue
@@ -61,7 +76,7 @@ public final class PhoneFileScanner: @unchecked Sendable {
                     keep(r)
                 } else if let r = lastGood[url.path] {
                     keep(r)
-                } else {
+                } else if !loose {
                     pending.insert(idFor(url))
                 }
             }
@@ -69,6 +84,18 @@ public final class PhoneFileScanner: @unchecked Sendable {
         lastGood = lastGood.filter { seen.contains($0.key) }
         return ScanResult(readings: byID.values.sorted { $0.id < $1.id },
                           pendingIDs: pending.subtracting(byID.keys))
+    }
+
+    /// The folder itself plus its non-hidden subfolders, up to `depth` levels down.
+    static func subfolders(of root: URL, depth: Int) -> [URL] {
+        var out = [root]
+        guard depth > 0,
+              let kids = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey],
+                                                                      options: [.skipsHiddenFiles]) else { return out }
+        for kid in kids where (try? kid.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            out += subfolders(of: kid, depth: depth - 1)
+        }
+        return out
     }
 
     /// Reads through NSFileCoordinator so a file iCloud is replacing isn't read half-written.
