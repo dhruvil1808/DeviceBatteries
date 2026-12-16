@@ -4,7 +4,8 @@ A macOS desktop widget showing the battery of every device in one place, fed by 
 menu-bar helper, **Batteries Hub**.
 
 Stage 1 (done): Mac + Bluetooth devices (AirPods L/R/Case, keyboards, mice that report a level).
-Stage 2: iPhone / iPad via Shortcuts → iCloud Drive. Stage 3: Apple Watch via companion app.
+Stage 2 (done): iPhone / iPad via a Shortcuts automation → iCloud Drive — **set up your devices with [docs/phone-setup.md](docs/phone-setup.md)**.
+Stage 3: Apple Watch via companion app.
 
 ## Install / every 7 days
 Free developer accounts sign apps for 7 days. To refresh:
@@ -25,5 +26,6 @@ Click the battery icon in the menu bar → **Open at Login**.
 - `Packages/BatteryCore` — model, Bluetooth parser, freshness rules, store (`swift test --package-path Packages/BatteryCore`).
 - `Hub/` — reads IOKit + `system_profiler` every 60 s, writes `readings.json` to the App Group
   `TEAMID1234.com.example.devicebatteries`, reloads the widget only when something changed (or every 10 min).
+- iPhone/iPad files are read every 30 s from `iCloud Drive/Shortcuts/DeviceBatteries/` (and `iCloud Drive/DeviceBatteries/`).
 - `Widget/` — reads that file; dims readings older than 1 h and always shows their age.
 - Debug log: `/usr/bin/log stream --info --predicate 'subsystem == "com.example.devicebatteries"'`
