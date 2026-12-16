@@ -1,5 +1,14 @@
 import Foundation
 
+public enum SaveResult: Sendable, Equatable {
+    /// Nothing written.
+    case unchanged
+    /// Same levels, timestamps refreshed — widget picks this up on its own timeline (no reload needed).
+    case heartbeat
+    /// Levels/charging/devices changed — reload the widget.
+    case changed
+}
+
 public struct ReadingsStore: Sendable {
     public let url: URL
     public init(url: URL) { self.url = url }
@@ -25,19 +34,22 @@ public struct ReadingsStore: Sendable {
     /// Writes when something other than `updatedAt` changed, or when the stored data is
     /// `heartbeat` seconds older than the new data (keeps ages honest). Returns whether it wrote.
     @discardableResult
-    public func save(_ readings: [DeviceReading], heartbeat: TimeInterval = 600) throws -> Bool {
+    public func save(_ readings: [DeviceReading], heartbeat: TimeInterval = 600) throws -> SaveResult {
         func strip(_ rs: [DeviceReading]) -> [DeviceReading] {
             rs.map { var r = $0; r.updatedAt = .distantPast; return r }
         }
+        var result = SaveResult.changed
         if FileManager.default.fileExists(atPath: url.path) {
             let stored = load()
             let newest = { (rs: [DeviceReading]) in rs.map(\.updatedAt).max() ?? .distantPast }
-            let heartbeatDue = newest(readings).timeIntervalSince(newest(stored)) >= heartbeat
-            if strip(stored) == strip(readings), !heartbeatDue { return false }
+            if strip(stored) == strip(readings) {
+                guard newest(readings).timeIntervalSince(newest(stored)) >= heartbeat else { return .unchanged }
+                result = .heartbeat
+            }
         }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Self.encoder.encode(readings).write(to: url, options: .atomic)
-        return true
+        return result
     }
 }
 

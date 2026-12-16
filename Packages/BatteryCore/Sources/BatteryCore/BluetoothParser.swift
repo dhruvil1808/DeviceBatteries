@@ -17,7 +17,18 @@ public enum BluetoothParser {
                 }
             }
         }
-        return out
+        // A device can appear in both sections; keep one row per id, preferring the connected one.
+        var seen: [String: Int] = [:]
+        var unique: [DeviceReading] = []
+        for r in out {
+            if let i = seen[r.id] {
+                if r.isConnected && !unique[i].isConnected { unique[i] = r }
+            } else {
+                seen[r.id] = unique.count
+                unique.append(r)
+            }
+        }
+        return unique
     }
 
     static func level(_ s: Any?) -> Int? {

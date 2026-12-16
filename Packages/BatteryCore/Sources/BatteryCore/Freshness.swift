@@ -5,6 +5,7 @@ public func isStale(_ r: DeviceReading, now: Date, threshold: TimeInterval = 360
 }
 
 public func ageText(_ r: DeviceReading, now: Date) -> String {
+    if r.updatedAt == .distantPast { return "unknown" }
     let s = max(0, now.timeIntervalSince(r.updatedAt))
     switch s {
     case ..<60: return "now"
@@ -19,10 +20,32 @@ public func ageText(_ r: DeviceReading, now: Date) -> String {
 public func carryForward(previous: [DeviceReading], current: [DeviceReading]) -> [DeviceReading] {
     let old = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     return current.map { cur in
-        guard !cur.isConnected, let prev = old[cur.id],
-              prev.level == cur.level, prev.subLevels == cur.subLevels else { return cur }
+        guard !cur.isConnected else { return cur }
+        guard let prev = old[cur.id] else {
+            var r = cur
+            r.updatedAt = .distantPast   // cached level of unknown age
+            return r
+        }
+        guard prev.level == cur.level, prev.subLevels == cur.subLevels else { return cur }
         var r = cur
         r.updatedAt = prev.updatedAt
         return r
     }
+}
+
+private let kindOrder: [DeviceKind] = [.mac, .iphone, .ipad, .watch, .airpods, .headphones, .keyboard, .mouse, .other]
+
+/// Builds the full list for the widget. `bluetooth == nil` means "not polled yet": stored
+/// bluetooth rows are kept untouched. Rows from other sources (phones, watch) are carried over.
+public func mergeReadings(previous: [DeviceReading], mac: DeviceReading?, bluetooth: [DeviceReading]?,
+                          now: Date) -> [DeviceReading] {
+    let bt = bluetooth.map { carryForward(previous: previous, current: $0) }
+        ?? previous.filter { $0.source == "bluetooth" }
+    let others = previous.filter { $0.source != "bluetooth" && $0.source != "iokit" }
+    var out = (mac.map { [$0] } ?? []) + others + bt
+    out.sort {
+        let a = kindOrder.firstIndex(of: $0.kind) ?? 99, b = kindOrder.firstIndex(of: $1.kind) ?? 99
+        return a != b ? a < b : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+    }
+    return out
 }

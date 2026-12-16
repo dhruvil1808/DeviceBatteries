@@ -47,4 +47,13 @@ final class BluetoothParserTests: XCTestCase {
         XCTAssertEqual(BluetoothParser.parse(Data("nope".utf8), now: now), [])
         XCTAssertEqual(BluetoothParser.parse(Data("{}".utf8), now: now), [])
     }
+
+    // I2: same device in both sections → one row, connected wins.
+    func testDuplicateIDsPreferConnected() throws {
+        let json = #"{"SPBluetoothDataType":[{"device_connected":[{"Pad":{"device_batteryLevelMain":"40%"}}],"device_not_connected":[{"Pad":{"device_batteryLevelMain":"90%"}}]}]}"#
+        let rs = BluetoothParser.parse(Data(json.utf8), now: now)
+        XCTAssertEqual(rs.count, 1)
+        XCTAssertEqual(rs.first?.level, 40)
+        XCTAssertEqual(rs.first?.isConnected, true)
+    }
 }

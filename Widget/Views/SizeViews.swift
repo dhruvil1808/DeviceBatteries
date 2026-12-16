@@ -61,7 +61,8 @@ struct LargeRow: View {
                         Text(reading.subLevels.map { "\($0.label) \($0.level)%" }.joined(separator: " · "))
                     }
                     Spacer()
-                    Text(reading.isConnected ? ageText(reading, now: now) : "last seen \(ageText(reading, now: now))")
+                    Text(reading.isConnected ? ageText(reading, now: now)
+                         : reading.updatedAt == .distantPast ? "cached level" : "last seen \(ageText(reading, now: now))")
                 }
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)

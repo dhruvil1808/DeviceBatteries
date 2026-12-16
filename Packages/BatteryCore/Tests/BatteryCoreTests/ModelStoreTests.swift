@@ -30,31 +30,31 @@ final class ModelStoreTests: XCTestCase {
     func testStoreRoundTrip() throws {
         let store = ReadingsStore(url: tempURL())
         let rs = [reading(), reading(level: 40, id: "bt:AirPods")]
-        XCTAssertTrue(try store.save(rs))
+        XCTAssertEqual(try store.save(rs), .changed)
         XCTAssertEqual(store.load(), rs)
     }
 
     func testSaveUnchangedReturnsFalse() throws {
         let url = tempURL()
         let store = ReadingsStore(url: url)
-        XCTAssertTrue(try store.save([reading(age: 60)]))
+        XCTAssertEqual(try store.save([reading(age: 60)]), .changed)
         let mtime = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
-        XCTAssertFalse(try store.save([reading(age: 0)]))
+        XCTAssertEqual(try store.save([reading(age: 0)]), .unchanged)
         let mtime2 = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
         XCTAssertEqual(mtime, mtime2)
     }
 
     func testSaveUnchangedButHeartbeatDueWrites() throws {
         let store = ReadingsStore(url: tempURL())
-        XCTAssertTrue(try store.save([reading(age: 601)]))
-        XCTAssertTrue(try store.save([reading(age: 0)]))
+        XCTAssertEqual(try store.save([reading(age: 601)]), .changed)
+        XCTAssertEqual(try store.save([reading(age: 0)]), .heartbeat)
         XCTAssertEqual(store.load().first?.updatedAt, now)
     }
 
     func testSaveChangedReturnsTrue() throws {
         let store = ReadingsStore(url: tempURL())
-        XCTAssertTrue(try store.save([reading(level: 80)]))
-        XCTAssertTrue(try store.save([reading(level: 79)]))
+        XCTAssertEqual(try store.save([reading(level: 80)]), .changed)
+        XCTAssertEqual(try store.save([reading(level: 79)]), .changed)
         XCTAssertEqual(store.load().first?.level, 79)
     }
 

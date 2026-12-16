@@ -13,10 +13,9 @@ final class HubController: ObservableObject {
     private let store = ReadingsStore.sharedURL(groupID: AppGroup.id).map(ReadingsStore.init)
     private let mac = MacPowerSource()
     private let bluetooth = BluetoothPoller()
-    private var btReadings: [DeviceReading] = []
+    /// nil until the first Bluetooth poll finishes, so stored rows aren't wiped at launch.
+    private var btReadings: [DeviceReading]?
     private var wakeObserver: NSObjectProtocol?
-
-    private static let kindOrder: [DeviceKind] = [.mac, .iphone, .ipad, .watch, .airpods, .headphones, .keyboard, .mouse, .other]
 
     init() {
         readings = store?.load() ?? []
@@ -39,25 +38,20 @@ final class HubController: ObservableObject {
 
     func refresh() {
         let now = Date()
-        var current: [DeviceReading] = []
-        if let m = mac.current(now: now) { current.append(m) }
-        current += btReadings
-        current.sort {
-            let a = Self.kindOrder.firstIndex(of: $0.kind) ?? 99, b = Self.kindOrder.firstIndex(of: $1.kind) ?? 99
-            return a != b ? a < b : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-        }
-        let merged = carryForward(previous: store?.load() ?? readings, current: current)
+        let merged = mergeReadings(previous: store?.load() ?? readings, mac: mac.current(now: now),
+                                   bluetooth: btReadings, now: now)
         readings = merged
+        let result = (try? store?.save(merged)) ?? .unchanged
         let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")
-        let saved = (try? store?.save(merged)) == true
-        log.info("refresh saved=\(saved) \(summary, privacy: .public)")
-        if saved {
+        log.info("refresh result=\(String(describing: result), privacy: .public) \(summary, privacy: .public)")
+        // Heartbeat writes only refresh timestamps; the widget's 15-min timeline reads them without a reload.
+        if result == .changed {
             WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
     var menuSymbol: String {
-        guard let low = readings.map(\.level).min() else { return "battery.100percent" }
+        guard let low = readings.filter({ !isStale($0, now: Date()) }).map(\.level).min() else { return "battery.100percent" }
         switch low {
         case ..<13: return "battery.0percent"
         case ..<38: return "battery.25percent"

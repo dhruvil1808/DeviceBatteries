@@ -54,7 +54,7 @@ struct RingTile: View {
     var body: some View {
         let stale = isStale(reading, now: now)
         VStack(spacing: 3) {
-            RingView(level: reading.level, kind: reading.kind, charging: reading.isCharging, stale: stale, size: size)
+            RingView(level: reading.level, kind: reading.kind, charging: reading.isCharging, stale: false, size: size)
             Text("\(reading.level)%")
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .monospacedDigit()
@@ -62,6 +62,6 @@ struct RingTile: View {
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)
         }
-        .opacity(stale ? 0.6 : 1)
+        .opacity(stale ? 0.45 : 1)   // dim once for the whole tile
     }
 }
