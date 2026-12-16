@@ -3,7 +3,7 @@ import WidgetKit
 import BatteryCore
 import os
 
-private let log = Logger(subsystem: "com.example.devicebatteries", category: "hub")
+private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "DeviceBatteries", category: "hub")
 
 /// Collects readings from all sources, persists them for the widget, reloads the widget on change.
 @MainActor
@@ -21,7 +21,7 @@ final class HubController: ObservableObject {
     private var phoneReadings: [DeviceReading]?
     private var pendingPhoneIDs: Set<String> = []
     private var phoneScanInFlight = false
-    private let scanQueue = DispatchQueue(label: "com.example.devicebatteries.phonescan", qos: .utility)
+    private let scanQueue = DispatchQueue(label: "DeviceBatteries.phonescan", qos: .utility)
     private var phoneTimer: Timer?
 
     init() {

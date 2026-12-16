@@ -54,6 +54,9 @@ public struct ReadingsStore: Sendable {
 }
 
 /// macOS team-prefixed App Group shared by the Hub app and the widget.
+/// Set at build time (`DBAppGroup` in Info.plist = "<TEAM_ID>.<BUNDLE_PREFIX>").
 public enum AppGroup {
-    public static let id = "TEAMID1234.com.example.devicebatteries"
+    public static var id: String {
+        Bundle.main.object(forInfoDictionaryKey: "DBAppGroup") as? String ?? "DeviceBatteries.missing-app-group"
+    }
 }

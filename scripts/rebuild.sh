@@ -3,6 +3,23 @@
 # as long as the Apple Development certificate does (check below).
 set -euo pipefail
 cd "${0:A:h}/.."
+
+# Settings: config.env (not committed) can set TEAM_ID and BUNDLE_PREFIX; otherwise they're derived.
+[[ -f config.env ]] && source config.env
+if [[ -z "${TEAM_ID:-}" ]]; then
+  TEAM_ID=$(security find-certificate -c "Apple Development" -p 2>/dev/null \
+    | openssl x509 -noout -subject -nameopt multiline 2>/dev/null \
+    | awk -F' = ' '/organizationalUnitName/ {print $2; exit}')
+fi
+if [[ -z "${TEAM_ID:-}" ]]; then
+  echo "No Apple Development certificate found. Open Xcode → Settings → Accounts, add your Apple ID,"
+  echo "then Manage Certificates → + → Apple Development. Or set TEAM_ID in config.env."
+  exit 1
+fi
+BUNDLE_PREFIX=${BUNDLE_PREFIX:-com.devicebatteries.${(L)TEAM_ID}}
+export TEAM_ID BUNDLE_PREFIX
+echo "Building with team $TEAM_ID, bundle prefix $BUNDLE_PREFIX"
+mkdir -p build
 xcodegen generate --quiet
 xcodebuild -project DeviceBatteries.xcodeproj -scheme BatteriesHub -configuration Release \
   -destination 'platform=macOS' -derivedDataPath build -allowProvisioningUpdates build \

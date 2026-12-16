@@ -1,32 +1,89 @@
-# Device Batteries
+<p align="center"><img src="docs/images/icon.png" width="128" alt="Device Batteries icon"></p>
 
-A macOS desktop widget showing the battery of every device in one place, fed by a small
-menu-bar helper, **Batteries Hub**.
+<h1 align="center">Device Batteries</h1>
 
-Stage 1 (done): Mac + Bluetooth devices (AirPods L/R/Case, keyboards, mice that report a level).
-Stage 2 (done): iPhone / iPad via a Shortcuts automation → iCloud Drive — **set up your devices with [docs/phone-setup.md](docs/phone-setup.md)**.
-Stage 3: Apple Watch via companion app.
+<p align="center">One macOS desktop widget for the battery of <b>every</b> device you own —
+Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled like Apple's own Batteries widget.</p>
 
-## Install / update
-The Mac app is signed with the Apple Development certificate only (no provisioning profile), so it does
-**not** expire after 7 days — it stays valid until the certificate does (Sep 2027). To rebuild after changes:
+<p align="center">
+  <img src="docs/images/small-dark.png" height="190" alt="Small widget">
+  <img src="docs/images/medium-dark.png" height="190" alt="Medium widget">
+</p>
+<p align="center">
+  <img src="docs/images/large-dark.png" height="380" alt="Large widget">
+  <img src="docs/images/medium-light.png" height="190" alt="Medium widget, light mode">
+</p>
 
+## Features
+- **Desktop widget** in small, medium and large sizes, light and dark mode.
+- **Menu bar panel** (Batteries Hub) listing every device, with *Open at Login*.
+- **Mac + Bluetooth** (AirPods left/right/case, keyboards, mice that report a level): updates within about a minute.
+- **iPhone, iPad, Apple Watch** via a free Shortcuts recipe that saves a tiny file to iCloud Drive — no iOS app to install.
+- **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Disconnected
+  AirPods show their last known level.
+- Light on resources: ~0 % CPU, ~40 MB memory; the widget only reloads when a level actually changes.
+
+## Requirements
+- macOS 15 or later (built and tested on macOS 27)
+- Xcode 16 or later, signed in with any Apple ID — a **free** account works
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
+- For iPhone/iPad/Watch: iCloud Drive turned on, and the same Apple ID on all devices
+
+> Why no download? Distributing a ready-made Mac app needs a paid Apple Developer ID and notarization.
+> Building it yourself takes a couple of minutes and only needs a free Apple ID.
+
+## Install
+1. **Apple ID in Xcode:** Xcode → Settings → Accounts → **+** → Apple ID. Select your team →
+   **Manage Certificates…** → **+** → **Apple Development** (once).
+2. **Build and install:**
+   ```sh
+   git clone https://github.com/dhruvil1808/DeviceBatteries.git
+   cd DeviceBatteries
+   scripts/rebuild.sh
+   ```
+   The script detects your team, builds the app, installs it to `~/Applications/BatteriesHub.app` and starts it.
+   A battery icon appears in the menu bar.
+3. **Add the widget:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size.
+4. **Start at login:** click the menu bar battery icon → turn on **Open at Login**.
+5. **Phones, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 10 minutes).
+
+### Optional settings
+Create a `config.env` file in the project folder (it's git-ignored) to pin your own values:
 ```sh
-scripts/rebuild.sh
+TEAM_ID=ABCDE12345                       # your team id (default: read from your certificate)
+BUNDLE_PREFIX=com.yourname.devicebatteries  # default: com.devicebatteries.<team id>
 ```
 
-It rebuilds, re-signs, copies the app to `~/Applications` and relaunches it.
-
-## Add the widget
-Right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick small, medium or large.
-
-## Start at login
-Click the battery icon in the menu bar → **Open at Login**.
+### Updating and signing
+The Mac app is signed with your Apple Development certificate and has no provisioning profile, so it
+**doesn't expire after 7 days** — it stays valid as long as that certificate (usually one year). Run
+`scripts/rebuild.sh` after pulling changes or when the certificate is renewed; it prints the expiry date.
 
 ## How it works
-- `Packages/BatteryCore` — model, Bluetooth parser, freshness rules, store (`swift test --package-path Packages/BatteryCore`).
-- `Hub/` — reads IOKit + `system_profiler` every 60 s, writes `readings.json` to the App Group
-  `TEAMID1234.com.example.devicebatteries`, reloads the widget only when something changed (or every 10 min).
-- iPhone/iPad files are read every 30 s from anywhere inside `iCloud Drive/Shortcuts/` (up to 3 folders deep) and `iCloud Drive/DeviceBatteries/`; only files containing a battery report are used.
-- `Widget/` — reads that file; dims readings older than 1 h and always shows their age.
-- Debug log: `/usr/bin/log stream --info --predicate 'subsystem == "com.example.devicebatteries"'`
+| Source | How | Freshness |
+|---|---|---|
+| Mac | IOKit power-source notifications | live |
+| AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` every 60 s | ~1 min (last known level when disconnected) |
+| iPhone, iPad | Shortcuts automations save `DeviceBatteries/<Device Name>.json` to iCloud Drive; the Hub scans every 30 s | on each automation (charger, battery level, time of day) |
+| Apple Watch | the same shortcut, run on the Watch | whenever it runs (complication tap, workout start, Siri) |
+
+- `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
+- `Hub/` — menu bar app: collects readings, writes them to the App Group shared with the widget.
+- `Widget/` — WidgetKit extension (sandboxed) that only reads the shared file.
+- `SharedUI/` — the ring and row views used by both.
+
+## Privacy & security
+- Everything stays on your Mac and in your own iCloud Drive. The app opens no network ports and sends nothing anywhere.
+- The Hub runs outside the app sandbox (needed to read Bluetooth info and your iCloud Drive folder), with the hardened runtime enabled.
+  The widget is sandboxed.
+- Battery files are treated as untrusted input: only small regular files are read (no symlinks, ≤ 64 KB), values are validated,
+  and nothing from them is executed or used as a path.
+
+## Troubleshooting
+- **Widget says "Open Batteries Hub":** start the app from `~/Applications`; check the menu bar icon.
+- **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
+- **Debug log:** `/usr/bin/log stream --info --predicate 'process == "BatteriesHub"'`
+- **Keyboard/mouse missing:** some accessories (e.g. many Logitech models) don't report a battery level to macOS.
+
+## License
+[MIT](LICENSE)

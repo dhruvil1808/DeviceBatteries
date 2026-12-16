@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>TEAMID1234.com.example.devicebatteries</string>
+		<string>$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX)</string>
 	</array>
 </dict>
 </plist>
