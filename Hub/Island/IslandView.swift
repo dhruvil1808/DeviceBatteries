@@ -7,27 +7,37 @@ final class IslandModel: ObservableObject {
     @Published var closedSize = CGSize(width: 180, height: 32)
     /// Down to the bottom of the menu bar, so a click just under the notch counts too.
     @Published var clickHeight: CGFloat = 32
+    /// Shown beside the closed notch for a few seconds.
+    @Published var notice: Notice?
+    /// Shown for as long as cut files wait to be pasted.
+    @Published var cutFileCount = 0
     var toggle: () -> Void = {}
 }
 
 /// Black like the notch: grows a little under the mouse, and into the panel when clicked.
 struct IslandView: View {
     static let openWidth = NotchPanel.width
+    /// On each side of the closed notch, for live info.
+    static let earWidth: CGFloat = 54
 
     @ObservedObject var model: IslandModel
     let panel: AnyView
     @State private var isHovering = false
     @State private var panelHeight: CGFloat = 0
+    @AppStorage("liveInfo") private var showsLiveInfo = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var hasEars: Bool { showsLiveInfo && !model.isOpen && (model.notice != nil || model.cutFileCount > 0) }
 
     private var size: CGSize {
         if model.isOpen { return CGSize(width: Self.openWidth, height: max(panelHeight, model.clickHeight)) }
         let grow: CGFloat = isHovering ? 1 : 0
-        return CGSize(width: model.closedSize.width + 12 * grow, height: model.closedSize.height + 8 * grow)
+        return CGSize(width: model.closedSize.width + (hasEars ? 2 * Self.earWidth : 0) + 12 * grow, height: model.closedSize.height + 8 * grow)
     }
 
     private var shape: IslandShape {
-        model.isOpen ? IslandShape(flare: 10, radius: 24) : isHovering ? IslandShape(flare: 6, radius: 13) : IslandShape(flare: 0, radius: 9)
+        model.isOpen ? IslandShape(flare: 10, radius: 24) : isHovering ? IslandShape(flare: 6, radius: 13)
+            : hasEars ? IslandShape(flare: 5, radius: 11) : IslandShape(flare: 0, radius: 9)
     }
 
     var body: some View {
@@ -45,6 +55,7 @@ struct IslandView: View {
                 }
                 .frame(width: Self.openWidth)
             }
+            .overlay(alignment: .top) { ears }
             .frame(width: size.width, height: size.height)
             .clipShape(shape)
             .overlay(alignment: .top) { clickArea }
@@ -52,9 +63,41 @@ struct IslandView: View {
             .onChange(of: model.isOpen) { isHovering = false }
             .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.18), value: model.isOpen)
             .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0.3), value: isHovering)
+            .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.2), value: hasEars)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .ignoresSafeArea()
             .environment(\.colorScheme, .dark)
+    }
+
+    /// Live info: a symbol to the left of the notch and a level to the right.
+    @ViewBuilder private var ears: some View {
+        if hasEars {
+            HStack(spacing: 0) {
+                Group {
+                    if let notice = model.notice {
+                        Image(systemName: notice.symbol).foregroundStyle(notice.symbol.hasSuffix(".bolt") ? notice.color : .white)
+                    } else {
+                        Image(systemName: "scissors").foregroundStyle(.white)
+                    }
+                }
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: Self.earWidth)
+                Spacer(minLength: 0)
+                Group {
+                    if let notice = model.notice {
+                        if let level = notice.level { Text("\(level)%").foregroundStyle(notice.color) }
+                        else { Image(systemName: "checkmark").foregroundStyle(notice.color) }
+                    } else {
+                        Text("\(model.cutFileCount)").foregroundStyle(.white)
+                    }
+                }
+                .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                .frame(width: Self.earWidth)
+            }
+            .frame(width: model.closedSize.width + 2 * Self.earWidth, height: model.closedSize.height)
+            .transition(.opacity)
+            .accessibilityHidden(true)   // the notifications say the same
+        }
     }
 
     /// The notch itself: opens the panel, and closes it again.

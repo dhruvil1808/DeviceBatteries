@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let hub = HubController()
     let extras = Extras()
     private var island: IslandController?
+    private var liveInfo: LiveInfo?
     private var placeObserver: NSKeyValueObservation?
 
     override init() {
@@ -46,12 +47,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updatePlace() {
         if UserDefaults.standard.showIn == AppPlace.menuBar.rawValue {
+            liveInfo?.stop()
+            liveInfo = nil
             island?.remove()
             island = nil
         } else if island == nil {
             // Taking the icon away leaves its open panel behind.
             for window in NSApp.windows where NSStringFromClass(type(of: window)).contains("MenuBarExtra") { window.orderOut(nil) }
             island = IslandController { PanelHost(hub: self.hub, reminders: self.hub.reminders, extras: self.extras, island: $0) }
+            liveInfo = island.map { LiveInfo(hub: hub, extras: extras, model: $0.model) }
         }
     }
 }

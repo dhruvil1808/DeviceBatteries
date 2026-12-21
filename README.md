@@ -27,6 +27,9 @@ Click the notch and the app opens out of it; click elsewhere or press Esc to clo
 small black tab at the top instead. Or keep it in the menu bar, with a taller panel: gear → **General** → **Show In**. Macs
 without a notch start with that.
 
+While closed, the notch shows **live info** for a few seconds: the charger is plugged in, headphones connect, or a battery is
+low or full. Scissors stay there while cut files wait to be pasted. Turn it off with gear → **General** → **Live Info**.
+
 Turn each part on or off under gear → **General**.
 
 ### Batteries

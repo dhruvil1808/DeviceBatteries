@@ -4,7 +4,7 @@ import SwiftUI
 /// Keeps the island around the notch and opens the panel out of it.
 @MainActor
 final class IslandController {
-    private let model = IslandModel()
+    let model = IslandModel()
     private var isOpen = false
     private let window: IslandWindow
     private var monitor: Any?
@@ -95,7 +95,7 @@ final class IslandController {
         model.clickHeight = max(bar, model.closedSize.height)
         // Just big enough while closed, so it's never in the way.
         let size = isOpen ? CGSize(width: IslandView.openWidth + 80, height: screen.visibleFrame.height + bar)
-            : CGSize(width: model.closedSize.width + 40, height: model.clickHeight + 14)
+            : CGSize(width: model.closedSize.width + 2 * IslandView.earWidth + 40, height: model.clickHeight + 14)
         window.setFrame(CGRect(x: center - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height),
                         display: true)
     }

@@ -65,6 +65,7 @@ struct SettingsContent: View {
     let state: PanelState
     let page: SettingsPage
     @AppStorage("showIn") private var place = AppPlace.notch
+    @AppStorage("liveInfo") private var showsLiveInfo = true
     @Environment(\.isWide) private var isWide
     /// Brought back when low battery notifications are turned on again.
     @AppStorage("lowBatteryLastLimit") private var lastLimit = LowBatteryLimit.at20.rawValue
@@ -90,6 +91,11 @@ struct SettingsContent: View {
                               choices: AppPlace.allCases, name: \.title)
                     RowDivider()
                     SwitchRow(title: "Open at Login", symbol: "power", color: .gray, isOn: state.$openAtLogin)
+                    if place == .notch {
+                        RowDivider()
+                        SwitchRow(title: "Live Info", symbol: "sparkles", color: .indigo, isOn: $showsLiveInfo)
+                            .help("Shows the charger, headphones, low batteries and cut files beside the notch")
+                    }
                 }
                 // The menu bar's design has it on the main page.
                 if isWide { Button("Quit MacExtras", action: state.onQuit).controlSize(.small).padding(.horizontal, 10) }
