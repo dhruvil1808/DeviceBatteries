@@ -37,6 +37,7 @@ struct PanelSettings: View {
     @Binding var lowPowerCheck: LowPowerCheck
     @State var page = SettingsPage.general
     let onBack: () -> Void
+    @AppStorage("showsMenuBarIcon") private var showsMenuBarIcon = true
     /// Brought back when low battery notifications are turned on again.
     @AppStorage("lowBatteryLastLimit") private var lastLimit = LowBatteryLimit.at20.rawValue
 
@@ -89,6 +90,8 @@ struct PanelSettings: View {
         VStack(alignment: .leading, spacing: 12) {
             PanelCard {
                 SwitchRow(title: "Open at Login", symbol: "power", color: .gray, isOn: $openAtLogin)
+                RowDivider()
+                SwitchRow(title: "Menu Bar Icon", symbol: "menubar.rectangle", color: .blue, isOn: $showsMenuBarIcon)
             }
             PanelCard(heading: "Features", note: batteriesOn ? "Turn off what you don't use."
                       : "Devices aren't checked, and the widget is paused. If you hid the Mac's own battery icon, turn it back on in System Settings.") {

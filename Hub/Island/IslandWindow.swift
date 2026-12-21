@@ -1,0 +1,118 @@
+import AppKit
+import SwiftUI
+
+/// Keeps the island around the notch and opens the panel out of it.
+@MainActor
+final class IslandController {
+    private let model = IslandModel()
+    private var isOpen = false
+    private let window: IslandWindow
+    private var monitor: Any?
+    private var observers: [NSObjectProtocol] = []
+    private var shrinking: Task<Void, Never>?
+
+    init(panel: some View) {
+        window = IslandWindow()
+        window.contentView = IslandHostingView(rootView: IslandView(model: model, panel: AnyView(panel)))
+        model.toggle = { [weak self] in
+            guard let self else { return }
+            isOpen ? close() : open()
+        }
+        window.onEscape = { [weak self] in self?.close() }
+        observe(NSApplication.didChangeScreenParametersNotification, nil) { $0.close(); $0.place() }
+        // Something else took over, such as another app or this app's menu bar panel.
+        observe(NSWindow.didResignKeyNotification, window) { $0.close() }
+        place()
+        window.orderFrontRegardless()
+    }
+
+    private func observe(_ name: Notification.Name, _ object: AnyObject?, _ action: @escaping @MainActor (IslandController) -> Void) {
+        observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if let self { action(self) } }
+        })
+    }
+
+    func open() {
+        guard !isOpen else { return }
+        isOpen = true
+        shrinking?.cancel()
+        window.canTakeKeys = true
+        place()
+        window.makeKeyAndOrderFront(nil)
+        // Settle in the bigger window first, or the island would drift there from its old place as part of the animation.
+        window.contentView?.layoutSubtreeIfNeeded()
+        DispatchQueue.main.async { self.model.isOpen = self.isOpen }
+        // Only sees clicks in other apps, which includes everything around the island.
+        monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }
+    }
+
+    func close() {
+        guard isOpen else { return }
+        isOpen = false
+        model.isOpen = false
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        window.canTakeKeys = false
+        shrinking = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(450))   // the closing animation
+            guard !Task.isCancelled, let self else { return }
+            // Going away for a moment hands the keyboard back to the app in front.
+            if window.isKeyWindow { window.orderOut(nil) }
+            place()
+            window.orderFrontRegardless()
+        }
+    }
+
+    /// The screen with the notch, or else the one with the menu bar.
+    private func place() {
+        guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else { return }
+        let bar = max(screen.frame.maxY - screen.visibleFrame.maxY, 24)
+        var center = screen.frame.midX
+        if let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea, screen.safeAreaInsets.top > 0 {
+            model.closedSize = CGSize(width: right.minX - left.maxX, height: screen.safeAreaInsets.top)
+            center = (left.maxX + right.minX) / 2
+        } else {
+            model.closedSize = CGSize(width: 120, height: bar - 6)
+        }
+        model.clickHeight = max(bar, model.closedSize.height)
+        // Just big enough while closed, so it's never in the way.
+        let size = isOpen ? CGSize(width: IslandView.openWidth + 80, height: screen.visibleFrame.height + bar)
+            : CGSize(width: model.closedSize.width + 40, height: model.clickHeight + 14)
+        window.setFrame(CGRect(x: center - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height),
+                        display: true)
+    }
+}
+
+private final class IslandWindow: NSPanel {
+    var canTakeKeys = false
+    var onEscape: () -> Void = {}
+
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        level = .mainMenu + 3
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        appearance = NSAppearance(named: .darkAqua)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        animationBehavior = .none
+    }
+
+    override var canBecomeKey: Bool { canTakeKeys }
+    override func cancelOperation(_ sender: Any?) { onEscape() }
+    /// macOS would otherwise push it below the menu bar.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
+private final class IslandHostingView: NSHostingView<IslandView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    required init(rootView: IslandView) {
+        super.init(rootView: rootView)
+        sizingOptions = []   // the window decides
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+}

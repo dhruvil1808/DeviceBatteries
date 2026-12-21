@@ -23,6 +23,9 @@ the battery of <b>every</b> device you own, volume and speakers for each app, an
 It started as a battery widget, so this project and the widget are still called **Device Batteries**.
 
 ## Features
+Click the notch and the app opens out of it; click elsewhere or press Esc to close it. On screens without a notch there's a
+small black tab at the top instead. It also opens from the menu bar icon, which you can turn off.
+
 Turn each part on or off under gear → **General**.
 
 ### Batteries
@@ -133,6 +136,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
 - `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order (`swift test --package-path Packages/ExtrasCore`).
+- `Hub/Island/` — the window around the notch that the panel opens out of.
 - `Hub/` — menu bar app: icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
   `Hub/Sound` and `Hub/Shortcuts` hold those two parts. App volumes use Core Audio process taps, and shortcuts an event tap.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.

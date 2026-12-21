@@ -40,6 +40,7 @@ wait for the person to confirm. Never ask for their Apple ID password.
 These tools print device ids; don't post them publicly.
 
 ## Working on the code
+- `Hub/Island` opens the panel out of the notch; `MenuBarExtra` shows the same panel.
 - Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
 - `Hub/Sound` and `Hub/Shortcuts` are the other two parts, turned on and off by `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
 - Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.

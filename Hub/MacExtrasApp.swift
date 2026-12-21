@@ -4,20 +4,42 @@ import BatteryCore
 
 @main
 struct MacExtrasApp: App {
-    @StateObject private var hub = HubController()
-    @StateObject private var extras = Extras()
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    /// The app is always reachable through the island, so the icon can go.
+    @AppStorage("showsMenuBarIcon") private var showsMenuBarIcon = true
 
     var body: some Scene {
-        MenuBarExtra {
-            PanelHost(hub: hub, reminders: hub.reminders, extras: extras)
+        MenuBarExtra(isInserted: $showsMenuBarIcon) {
+            PanelHost(hub: delegate.hub, reminders: delegate.hub.reminders, extras: delegate.extras)
         } label: {
-            if let keys = extras.keys {
-                CutIcon(keys: keys, icon: hub.menuIcon)
-            } else {
-                Image(nsImage: hub.menuIcon)
-            }
+            MenuBarLabel(hub: delegate.hub, extras: delegate.extras)
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let hub = HubController()
+    let extras = Extras()
+    private var island: IslandController?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        island = IslandController(panel: PanelHost(hub: hub, reminders: hub.reminders, extras: extras))
+        // New users wouldn't know where to click.
+        if !UserDefaults.standard.bool(forKey: "welcomed") { island?.open() }
+    }
+}
+
+private struct MenuBarLabel: View {
+    @ObservedObject var hub: HubController
+    @ObservedObject var extras: Extras
+    var body: some View {
+        if let keys = extras.keys {
+            CutIcon(keys: keys, icon: hub.menuIcon)
+        } else {
+            Image(nsImage: hub.menuIcon)
+        }
     }
 }
 
