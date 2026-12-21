@@ -1,6 +1,7 @@
 # Guide for AI coding assistants
 
-Device Batteries is a macOS menu bar app plus desktop widget. There is no download; it is built from source.
+MacExtras is a macOS menu bar app (batteries, sound and shortcuts) plus a desktop widget called Device Batteries, which is also
+this project's name. There is no download; it is built from source.
 Background is in [README.md](README.md); iPhone, iPad and Watch setup is in [docs/device-setup.md](docs/device-setup.md).
 
 ## Installing it for someone
@@ -25,9 +26,9 @@ wait for the person to confirm. Never ask for their Apple ID password.
    battery icon → gear → **Open at Login**.
 9. **Person, optional:** to use this app's icon instead of Apple's, turn off **Battery** in System Settings → **Menu Bar**
    (macOS 15: **Control Center**). Do step 8 first, or no battery icon is left after a restart.
-
-10. **Person, optional:** gear → **Pages** turns on **Sound** (app volumes, preferred microphone) and **Shortcuts** (Windows
-    habits). Shortcuts need a permission: **Shortcuts** page → **Open Privacy Settings…** → turn on MacExtras.
+10. **Person, optional:** gear → **General** turns on **Sound** (volume and speakers for each app, preferred microphone) and
+    **Shortcuts** (Windows habits). Shortcuts need a permission: **Shortcuts** page → **Open Privacy Settings…** → turn on
+    MacExtras. For sound, macOS asks the first time an app's volume or speakers are changed.
 
 ### iPhone, iPad and Watch
 1. **Person:** connect the iPhone or iPad with a cable, unlock it, tap **Trust**. In Finder, select it → **General** →
@@ -39,9 +40,11 @@ wait for the person to confirm. Never ask for their Apple ID password.
 These tools print device ids; don't post them publicly.
 
 ## Working on the code
-- Panel, icon and settings are in `Hub/`; settings are saved in the app's `UserDefaults` by `HubController`.
-- `Hub/Sound` and `Hub/Shortcuts` are the extras; their rules and tests are in `Packages/ExtrasCore`.
-- Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`. Parsing, merging and ordering rules live there; add tests with changes.
+- Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
+- `Hub/Sound` and `Hub/Shortcuts` are the other two pages, turned on and off by `Hub/Extras.swift`. They save their own settings.
+- Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.
+  Battery parsing, merging and ordering rules live in the first; shortcut, snapping and device order rules in the second. Add
+  tests with changes.
 - `DeviceBatteries.xcodeproj` is generated from `project.yml` by `scripts/rebuild.sh`; edit `project.yml`, never the project.
 - `config.env` and `build/` are local and git-ignored. Keep team ids, serial numbers, and real device names out of commits.
 - `scripts/rebuild.sh` replaces the installed app, so ask before running it when you only need to check that the code builds.
