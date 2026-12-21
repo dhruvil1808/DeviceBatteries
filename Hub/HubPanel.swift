@@ -12,6 +12,7 @@ struct HubPanel: View {
     @Binding var iconShowsPercentage: Bool
     @Binding var energyModeDisplay: EnergyModeDisplay
     @Binding var lowBatteryLimit: LowBatteryLimit
+    @Binding var remindsWhenFull: Bool
     /// Notifications are turned off for this app in System Settings.
     let remindersBlocked: Bool
     @Binding var batteryCheck: BatteryCheck
@@ -34,7 +35,7 @@ struct HubPanel: View {
             if showingSettings {
                 PanelSettings(openAtLogin: $openAtLogin, iconShowsPercentage: $iconShowsPercentage,
                               energyModeDisplay: $energyModeDisplay, lowBatteryLimit: $lowBatteryLimit,
-                              remindersBlocked: remindersBlocked, batteryCheck: $batteryCheck,
+                              remindsWhenFull: $remindsWhenFull, remindersBlocked: remindersBlocked, batteryCheck: $batteryCheck,
                               lowPowerCheck: $lowPowerCheck, onBack: { showingSettings = false })
                     .page(1)
                     .transition(slide(from: Self.width))

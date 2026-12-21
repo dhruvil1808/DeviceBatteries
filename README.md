@@ -33,8 +33,8 @@ Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and Bluetooth accessories 
 - **iPhone, iPad, Apple Watch** over Wi-Fi, while they're on the same network as your Mac — no iOS app to install.
 - **Apple Pencil** through its iPad, about every 10 minutes by default.
 - **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below.
-- **Low battery reminder** for every battery in the list: one notification at 20 % (or 10 %, 30 %, or off), then none until
-  it has been charged.
+- **Notifications** for every battery in the list, each with its own switch: when it's low (10, 20 or 30 %) and when it's
+  fully charged. Once per charge, and earbuds and Apple Pencil topping up from above 80 % don't count.
 - **⚡ while charging,** including AirPods and their case separately.
 - **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Devices that
   stop answering keep their last level for up to a week.
@@ -124,8 +124,9 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
 - **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'`
 - **No Low Power Mode switch on the This Mac page:** open the gear and set **Show Energy Mode** to **Always**.
-- **No low battery reminders:** allow notifications for Batteries Hub in System Settings → **Notifications**. Batteries whose
-  last reading is over 15 minutes old are skipped.
+- **No battery notifications:** turn them on in the panel's settings, and allow notifications for Batteries Hub in
+  System Settings → **Notifications**. Batteries whose last reading is over 15 minutes old are skipped, and a device with a
+  charge limit (such as 80 %) never counts as fully charged.
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
 - **A device is in the panel but not the widget:** click ↑↓ in the panel and drag it higher.
 

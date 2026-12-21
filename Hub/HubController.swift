@@ -27,6 +27,13 @@ final class HubController: ObservableObject {
             refresh()
         }
     }
+    @Published var remindsWhenFull = UserDefaults.standard.object(forKey: "remindsWhenFull") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(remindsWhenFull, forKey: "remindsWhenFull")
+            if remindsWhenFull { reminders.requestPermission() }
+            refresh()
+        }
+    }
     let reminders = ReminderCenter()
     @Published var batteryCheck = BatteryCheck(saved: UserDefaults.standard.object(forKey: batteryCheckKey) as? Int) {
         didSet {
@@ -59,7 +66,7 @@ final class HubController: ObservableObject {
     init() {
         readings = store?.load() ?? []
         order = orderStore?.load() ?? []
-        if lowBatteryLimit != .off { reminders.requestPermission() }
+        if lowBatteryLimit != .off || remindsWhenFull { reminders.requestPermission() }
         mac.observe { [weak self] in Task { @MainActor in self?.refresh() } }
         bluetooth.start(interval: batteryCheck.interval) { [weak self] rs in
             Task { @MainActor in
@@ -103,7 +110,7 @@ final class HubController: ObservableObject {
                                    bluetooth: btReadings, wifi: Array(wifiReadings.values), now: now)
         readings = merged
         if macPower != mac.status { macPower = mac.status }
-        reminders.check(items, limit: lowBatteryLimit, now: now)
+        reminders.check(items, limit: lowBatteryLimit, remindsWhenFull: remindsWhenFull, now: now)
         let result = (try? store?.save(merged)) ?? .unchanged
         let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.isLowPower == true ? " LPM" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")
         log.info("refresh result=\(String(describing: result), privacy: .public) \(summary, privacy: .public)")
