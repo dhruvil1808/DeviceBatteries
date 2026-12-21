@@ -5,11 +5,13 @@ its iPhone. You connect each iPhone or iPad with a cable once.
 
 1. On the Mac: `brew install libimobiledevice`
 2. Connect the iPhone (or iPad) with a cable, unlock it and tap **Trust**.
-3. In Finder, select it in the sidebar → **General** → turn on **Show this iPhone when on Wi-Fi** → **Apply**.
+3. In Finder, select it in the sidebar → **General** → turn on **Show this iPhone when on Wi-Fi** (or **iPad**) → **Apply**.
 4. Unplug. It appears within a few minutes, along with a Watch paired to that iPhone. Repeat for each device.
 
 ## Good to know
 - A locked or sleeping device answers only now and then. Its last level stays, with its age, for up to a week.
+- Low Power Mode (yellow ring) can take 10 minutes or more to show or clear, longer while the device is idle. The refresh
+  button in the menu bar panel checks right away.
 - Away from your Mac's network there are no updates until you're back.
 - Give each device its own name (Settings → General → About → Name); devices with the same name share one row.
 - This uses Apple's undocumented device-sync protocol, so an iOS update could break it.

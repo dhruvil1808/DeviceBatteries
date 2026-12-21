@@ -29,14 +29,49 @@ final class AccessoryParserTests: XCTestCase {
     }
 
     // macOS 27: system_profiler lists connected mice/keyboards without any battery level.
-    func testFillsOnlyDevicesProfilerHasNoLevelFor() {
-        let airpods = DeviceReading(id: "bt:AirPods Pro", name: "AirPods Pro", kind: .airpods, level: 90,
-                                    subLevels: [SubLevel(label: "L", level: 90)], isCharging: nil,
-                                    isConnected: false, updatedAt: now, source: "bluetooth")
-        let accessories = AccessoryParser.parse([source("AirPods Pro", category: "Headset", level: 100),
-                                                 source("Logi M650 L", category: "Mouse", level: 65)], now: now)
-        let out = AccessoryParser.fillMissing(in: [airpods], from: accessories)
-        XCTAssertEqual(out.first, airpods)
-        XCTAssertEqual(out.map(\.id), ["bt:AirPods Pro", "bt:Logi M650 L"])
+    func testAddsDevicesProfilerHasNoLevelFor() {
+        let mouse = AccessoryParser.parse([source("Logi M650 L", category: "Mouse", level: 65)], now: now)
+        XCTAssertEqual(AccessoryParser.merge(profiler: [airpods], accessories: mouse), [airpods] + mouse)
+    }
+
+    var airpods: DeviceReading {
+        DeviceReading(id: "bt:AirPods Pro", name: "AirPods Pro", kind: .airpods, level: 90,
+                      subLevels: [SubLevel(label: "L", level: 90), SubLevel(label: "R", level: 95), SubLevel(label: "Case", level: 20)],
+                      isCharging: nil, isConnected: false, updatedAt: now - 60, source: "bluetooth")
+    }
+
+    func liveAirPods(budsCharging: Bool, caseCharging: Bool) -> [DeviceReading] {
+        AccessoryParser.parse([
+            source("AirPods Pro Case", category: "Audio Battery Case", level: 31,
+                   extra: ["Part Identifier": "Case", "Group Identifier": "G", "Is Charging": caseCharging]),
+            source("AirPods Pro", category: "Headset", level: 100,
+                   extra: ["Part Identifier": "Combined", "Group Identifier": "G", "Is Charging": budsCharging, "Vendor ID": 0x4C]),
+        ], now: now)
+    }
+
+    // Buds and case report charging separately; live values replace system_profiler's cached ones.
+    func testAirPodsAndCaseCharging() {
+        let out = AccessoryParser.merge(profiler: [airpods], accessories: liveAirPods(budsCharging: false, caseCharging: true))
+        XCTAssertEqual(out.count, 1)
+        XCTAssertTrue(out[0].isConnected)
+        XCTAssertEqual(out[0].updatedAt, now)
+        let items = displayItems(out)
+        XCTAssertEqual(items.map(\.level), [100, 31])
+        XCTAssertEqual(items.map(\.isCharging), [false, true])
+        XCTAssertEqual(displayItems(liveAirPods(budsCharging: true, caseCharging: false)).map(\.isCharging), [true, false])
+    }
+
+    // Once they stop reporting we can't know whether they still charge; the level's age is kept.
+    func testChargingClearedWhenNoLongerReported() {
+        let live = AccessoryParser.merge(profiler: [airpods], accessories: liveAirPods(budsCharging: true, caseCharging: true))
+        let mouse = AccessoryParser.parse([source("Mouse", category: "Mouse", level: 65)], now: now + 60)
+        var cached = live[0]
+        cached.isConnected = false; cached.isCharging = nil; cached.updatedAt = now + 60
+        cached.subLevels = cached.subLevels.map { SubLevel(label: $0.label, level: $0.level) }
+        for poll in [mouse, mouse + [cached]] {
+            let row = mergeReadings(previous: live, mac: nil, bluetooth: poll, wifi: [], now: now + 60).first { $0.kind == .airpods }
+            XCTAssertEqual(row.map { displayItems([$0]).map(\.isCharging) }, [nil, nil])
+            XCTAssertEqual(row?.updatedAt, now)
+        }
     }
 }

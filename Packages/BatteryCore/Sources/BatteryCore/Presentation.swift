@@ -1,9 +1,11 @@
 import Foundation
 
-/// Apple's battery colour rule: green, red at 20 % and below.
+/// Battery colour rule: green, yellow in Low Power Mode, red at 20 % and below (red wins).
 public enum LevelBand: Sendable {
-    case good, low
-    public init(level: Int) { self = level <= 20 ? .low : .good }
+    case good, lowPower, low
+    public init(level: Int, isLowPower: Bool = false) {
+        self = level <= 20 ? .low : isLowPower ? .lowPower : .good
+    }
 }
 
 public extension DeviceKind {
@@ -47,7 +49,7 @@ public func displayItems(_ readings: [DeviceReading]) -> [DisplayItem] {
         return [
             DisplayItem(id: r.id, title: r.name, symbol: r.kind.symbolName, level: buds, isCharging: r.isCharging, reading: r),
             DisplayItem(id: r.id + "#case", title: "Case", symbol: "airpodspro.chargingcase.wireless.fill",
-                        level: c.level, isCharging: nil, reading: r),
+                        level: c.level, isCharging: c.isCharging, reading: r),
         ]
     }
 }

@@ -2,7 +2,7 @@ import Foundation
 import BatteryCore
 
 /// Polls `system_profiler SPBluetoothDataType -json`, plus IOKit accessory power sources for devices it
-/// reports without a level, off the main thread on a fixed interval.
+/// reports without a level and for charging status, off the main thread on a fixed interval.
 final class BluetoothPoller {
     private var timer: Timer?
     private var onResult: (([DeviceReading]) -> Void)?
@@ -44,7 +44,7 @@ final class BluetoothPoller {
         killer.cancel()
         guard p.terminationStatus == 0 else { return nil }
         let now = Date()
-        return AccessoryParser.fillMissing(in: BluetoothParser.parse(data, now: now),
-                                           from: AccessoryParser.parse(AccessoryPowerSources.descriptions(), now: now))
+        return AccessoryParser.merge(profiler: BluetoothParser.parse(data, now: now),
+                                     accessories: AccessoryParser.parse(AccessoryPowerSources.descriptions(), now: now))
     }
 }

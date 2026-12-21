@@ -26,7 +26,7 @@ public func carryForward(previous: [DeviceReading], current: [DeviceReading]) ->
             r.updatedAt = .distantPast   // cached level of unknown age
             return r
         }
-        guard prev.level == cur.level, prev.subLevels == cur.subLevels else { return cur }
+        guard prev.level == cur.level, prev.subLevels.map(\.level) == cur.subLevels.map(\.level) else { return cur }
         var r = cur
         r.updatedAt = prev.updatedAt
         return r
@@ -43,6 +43,8 @@ private func lastKnown(_ stored: [DeviceReading], missingFrom polled: [DeviceRea
     return stored.filter { !have.contains($0.id) && now.timeIntervalSince($0.updatedAt) <= lastKnownLimit }.map {
         var r = $0
         r.isConnected = false
+        r.isCharging = nil   // unknown once it stops reporting
+        r.subLevels = r.subLevels.map { SubLevel(label: $0.label, level: $0.level) }
         return r
     }
 }
