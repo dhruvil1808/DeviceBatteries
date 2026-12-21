@@ -8,6 +8,7 @@ final class IslandController {
     private var isOpen = false
     private let window: IslandWindow
     private var monitor: Any?
+    private var backdrops: [Backdrop] = []
     private var observers: [NSObjectProtocol] = []
     private var shrinking: Task<Void, Never>?
 
@@ -42,7 +43,8 @@ final class IslandController {
         // Settle in the bigger window first, or the island would drift there from its old place as part of the animation.
         window.contentView?.layoutSubtreeIfNeeded()
         DispatchQueue.main.async { self.model.isOpen = self.isOpen }
-        // Only sees clicks in other apps, which includes everything around the island.
+        backdrops = NSScreen.screens.map { screen in Backdrop(screen) { [weak self] in self?.close() } }
+        // Only sees clicks in other apps.
         monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.close() }
         }
@@ -54,6 +56,8 @@ final class IslandController {
         model.isOpen = false
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        backdrops.forEach { $0.orderOut(nil) }
+        backdrops = []
         window.canTakeKeys = false
         shrinking = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(450))   // the closing animation
@@ -118,6 +122,31 @@ private final class IslandWindow: NSPanel {
     override func cancelOperation(_ sender: Any?) { onEscape() }
     /// macOS would otherwise push it below the menu bar.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
+/// Covers the desktop, below every app's windows, while the island is open. Clicking the desktop makes macOS slide all
+/// windows away, and doing that while the island closes looks like it closes twice. This way the click only closes it.
+private final class Backdrop: NSPanel {
+    private let onClick: () -> Void
+
+    init(_ screen: NSScreen, onClick: @escaping () -> Void) {
+        self.onClick = onClick
+        super.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        level = .normal - 1
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        isOpaque = false
+        backgroundColor = .black.withAlphaComponent(0.01)   // fully clear would let clicks through
+        hasShadow = false
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        animationBehavior = .none
+        setFrame(screen.frame, display: true)
+        orderFrontRegardless()
+    }
+
+    override var canBecomeKey: Bool { false }
+    override func mouseDown(with event: NSEvent) { onClick() }
+    override func rightMouseDown(with event: NSEvent) { onClick() }
 }
 
 private final class IslandHostingView: NSHostingView<IslandView> {
