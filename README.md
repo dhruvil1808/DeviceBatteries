@@ -80,6 +80,7 @@ Windows key.
 | Enter / F2 / Delete | Open / rename / move to the Trash in Finder (F2 is fn+F2 on most Mac keyboards) |
 | ⌃⌥ ← → ↑ ↓ | Snap a window to a half or quarter, fill the screen, restore, minimize |
 | ⌃⌥E, ⌃⌥D, ⌃⌥L | Open Finder, show the desktop, lock the screen |
+| ⌃⌥V | Open the Mac's own clipboard history, like Win+V (macOS 26 or later) |
 | ⌃⌥M | Mute or unmute your microphones |
 | ⌃⌥⇧S, ⌃⇧Esc | Copy part of the screen, open Activity Monitor |
 

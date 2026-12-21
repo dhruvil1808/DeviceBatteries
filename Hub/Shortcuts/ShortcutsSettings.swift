@@ -12,11 +12,14 @@ struct ShortcutsSettings: View {
             }
             Columns {
                 card("In Finder", [.cut, .open, .trash], note: keys.cutFileCount > 0 ? cutNote : nil)
-                card("Anywhere", [.snap, .finder, .desktop, .lock, .screenshot, .activity, .microphone],
+                card("Anywhere", [.snap, .finder, .desktop, .lock, .screenshot, .activity, .microphone] + (hasClipboard ? [.clipboard] : []),
                      note: "⌃⌥ (Control + Option) stands in for the Windows key.")
             }
         }
     }
+
+    /// Older versions have no clipboard history to open.
+    private var hasClipboard: Bool { if #available(macOS 26, *) { true } else { false } }
 
     private var cutNote: String {
         keys.cutFileCount == 1 ? "1 item cut. ⌘V moves it." : "\(keys.cutFileCount) items cut. ⌘V moves them."
@@ -72,6 +75,7 @@ private extension Shortcut {
         case .screenshot: "Copy Screenshot"
         case .activity: "Activity Monitor"
         case .microphone: "Mute Microphone"
+        case .clipboard: "Clipboard History"
         }
     }
 
@@ -87,6 +91,7 @@ private extension Shortcut {
         case .screenshot: "⌃⌥⇧S"
         case .activity: "⌃⇧Esc"
         case .microphone: "⌃⌥M"
+        case .clipboard: "⌃⌥V"
         }
     }
 
@@ -102,13 +107,14 @@ private extension Shortcut {
         case .screenshot: "camera.viewfinder"
         case .activity: "chart.bar.fill"
         case .microphone: "mic.slash.fill"
+        case .clipboard: "list.clipboard.fill"
         }
     }
 
     var color: Color {
         switch self {
         case .cut: .orange
-        case .open, .finder: .blue
+        case .open, .finder, .clipboard: .blue
         case .trash, .microphone: .red
         case .snap: .purple
         case .desktop: .teal

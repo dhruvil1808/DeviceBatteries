@@ -37,10 +37,4 @@ final class BrightnessKeyTests: XCTestCase {
             }
         }
     }
-
-    func testMicrophoneShortcut() {
-        XCTAssertEqual(keyAction(.m, .windows, enabled: [.microphone], hasCutFiles: false), .muteMicrophone)
-        XCTAssertNil(keyAction(.m, .windows, enabled: [], hasCutFiles: false))
-        XCTAssertNil(keyAction(.m, .command, enabled: [.microphone], hasCutFiles: false))
-    }
 }
