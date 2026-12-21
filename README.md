@@ -18,10 +18,14 @@ Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and Bluetooth accessories 
   <img src="docs/images/panel-mac.png" width="270" alt="Menu bar panel, This Mac page">
   <img src="docs/images/panel-settings.png" width="270" alt="Menu bar panel, settings">
 </p>
+<p align="center">
+  <img src="docs/images/panel-sound.png" width="270" alt="Menu bar panel, Sound page">
+  <img src="docs/images/panel-shortcuts.png" width="270" alt="Menu bar panel, Shortcuts page">
+</p>
 
 ## Features
 - **Desktop widget** in small, medium and large sizes, light and dark mode.
-- **Menu bar panel** (Batteries Hub) listing every device, with refresh and settings.
+- **Menu bar panel** (the app is called MacExtras) listing every device, with refresh and settings.
 - **Can replace the Mac's own battery icon:** same look, optional percentage, and a **This Mac** page in the panel with
   the power source, time until full, a Low Power Mode switch (macOS asks for an administrator) and the apps using
   significant energy. See [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
@@ -40,6 +44,25 @@ Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and Bluetooth accessories 
   stop answering keep their last level for up to a week.
 - **Light on resources:** measured at under 1 % of one CPU core and about 40 MB memory with the default settings; the widget
   only reloads when something it shows changes.
+
+### Extras
+Both are off until you turn them on in the panel's settings, under **Pages**.
+
+- **Sound:** a volume slider for each app that plays sound, the speakers each one plays on (with more than one connected), and a list of speakers and microphones to choose from. Sort them
+  under gear → **Sound**; with **Switch Automatically** on there, the top connected one is used when something is connected or disconnected, so AirPods don't take over
+  the Mac's microphone (which lowers their sound quality).
+- **Shortcuts:** Windows habits, each with its own switch. ⌃⌥ (Control + Option) stands in for the Windows key.
+
+| Keys | What it does |
+|---|---|
+| ⌘X, then ⌘V | Move files in Finder. Nothing moves until you paste |
+| Enter / F2 / Delete | Open / rename / move to the Trash in Finder (F2 is fn+F2 on most Mac keyboards) |
+| ⌃⌥ ← → ↑ ↓ | Snap a window to a half or quarter, fill the screen, restore, minimize |
+| ⌃⌥E, ⌃⌥D, ⌃⌥L | Open Finder, show the desktop, lock the screen |
+| ⌃⌥⇧S, ⌃⇧Esc | Copy part of the screen, open Activity Monitor |
+
+While you rename, search or use a dialog, keys work as usual. The ⌃⌥ shortcuts and ⌃⇧Esc pause while VoiceOver is on,
+because it uses the same keys.
 
 ## Requirements
 - macOS 15 or later (built and tested on macOS 27)
@@ -62,16 +85,19 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
    cd DeviceBatteries
    scripts/rebuild.sh
    ```
-   The script detects your team, builds the app, installs it to `~/Applications/BatteriesHub.app` and starts it.
+   The script detects your team, builds the app, installs it to `~/Applications/MacExtras.app` and starts it.
+   An older `BatteriesHub.app` (its former name) is replaced.
    A battery icon appears in the menu bar.
 3. **Add the widget:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size.
 4. **Start at login:** click the menu bar battery icon → the gear → turn on **Open at Login**.
-5. **iPhone, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 2 minutes).
+5. **Sound and Shortcuts (optional):** gear → **Pages**. Shortcuts need a permission: open the **Shortcuts** page →
+   **Open Privacy Settings…** → turn on MacExtras, or add it with **+**. For app volumes, macOS asks the first time you lower one.
+6. **iPhone, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 2 minutes).
 
 ### Replacing the Mac's battery icon
 The menu bar icon follows your Mac's battery and is drawn like the one in macOS 27.
 
-1. Click it → the gear → turn on **Open at Login**, so it's there after a restart. **Show Percentage** and
+1. Click it → the gear → turn on **Open at Login**, so it's there after a restart. Under **Batteries** there, **Show Percentage** and
    **Show Energy Mode** work like Apple's options of the same name.
 2. Hide Apple's icon: on macOS 26 or later, System Settings → **Menu Bar** → turn off **Battery**. On macOS 15 it's under
    System Settings → **Control Center**.
@@ -101,7 +127,9 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode and Apple Pencil come from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
+- `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order (`swift test --package-path Packages/ExtrasCore`).
 - `Hub/` — menu bar app: icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
+  `Hub/Sound` and `Hub/Shortcuts` hold the extras.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.
 - `Widget/` — WidgetKit extension (sandboxed) that only reads the shared file.
 - `SharedUI/` — the ring and row views used by both.
@@ -117,16 +145,22 @@ The Mac app is signed with your Apple Development certificate and has no provisi
   You can change how often, or turn it off, in the panel's settings.
 - The `DeviceReader` helper may load Homebrew's libimobiledevice, so library validation is off for that helper only.
 - Switching the Mac's Low Power Mode runs `pmset` through macOS's own administrator window. The app never sees your password.
+- **Shortcuts** only compares keys with the list above; nothing you type is saved or logged. **Sound** from an app whose volume
+  you lowered passes through this app on its way to the speakers and is never recorded.
 - Device names and levels appear in the Mac's own system log, for troubleshooting.
 
 ## Troubleshooting
-- **Widget says "Open Batteries Hub":** start the app from `~/Applications`; check the menu bar icon.
+- **Widget says "Open MacExtras":** start the app from `~/Applications`; check the menu bar icon.
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
 - **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'`
-- **No Low Power Mode switch on the This Mac page:** open the gear and set **Show Energy Mode** to **Always**.
-- **No battery notifications:** turn them on in the panel's settings, and allow notifications for Batteries Hub in
+- **No Low Power Mode switch on the This Mac page:** open the gear → **Batteries** and set **Show Energy Mode** to **Always**.
+- **No battery notifications:** turn them on in the panel's settings, and allow notifications for MacExtras in
   System Settings → **Notifications**. Batteries whose last reading is over 15 minutes old are skipped, and a device with a
   charge limit (such as 80 %) never counts as fully charged.
+- **An app's volume slider says "In call":** apps that are using the microphone keep their normal volume
+  and speakers. macOS turns down all
+  other sound during a call, and sound played through this app would count as that.
+- **An app is loud for a moment when it starts playing:** its lowered volume applies a fraction of a second later.
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
 - **A device is in the panel but not the widget:** click ↑↓ in the panel and drag it higher.
 

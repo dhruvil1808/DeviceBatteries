@@ -16,15 +16,18 @@ wait for the person to confirm. Never ask for their Apple ID password.
 5. **Certificate:** `security find-certificate -c "Apple Development" >/dev/null && echo ok` must print `ok`.
    **Person:** otherwise Xcode → Settings → Accounts → **+** → Apple ID, then select the team →
    **Manage Certificates…** → **+** → **Apple Development**.
-6. **Build and install:** `scripts/rebuild.sh`. It takes a few minutes, replaces `~/Applications/BatteriesHub.app`, and
+6. **Build and install:** `scripts/rebuild.sh`. It takes a few minutes, replaces `~/Applications/MacExtras.app`, and
    restarts the app. Problems are explained in its output; the full build log is `build/last-build.log`.
    **Person:** if macOS asks to use a signing key, enter the Mac password and choose **Always Allow**.
-7. **Check it runs:** `pgrep -x BatteriesHub` prints a process id, and this lists the batteries found:
+7. **Check it runs:** `pgrep -x MacExtras` prints a process id, and this lists the batteries found:
    `/usr/bin/log show --last 5m --info --predicate 'category == "hub"' --style compact | tail -1`
 8. **Person:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size. Then menu bar
    battery icon → gear → **Open at Login**.
 9. **Person, optional:** to use this app's icon instead of Apple's, turn off **Battery** in System Settings → **Menu Bar**
    (macOS 15: **Control Center**). Do step 8 first, or no battery icon is left after a restart.
+
+10. **Person, optional:** gear → **Pages** turns on **Sound** (app volumes, preferred microphone) and **Shortcuts** (Windows
+    habits). Shortcuts need a permission: **Shortcuts** page → **Open Privacy Settings…** → turn on MacExtras.
 
 ### iPhone, iPad and Watch
 1. **Person:** connect the iPhone or iPad with a cable, unlock it, tap **Trust**. In Finder, select it → **General** →
@@ -37,7 +40,8 @@ These tools print device ids; don't post them publicly.
 
 ## Working on the code
 - Panel, icon and settings are in `Hub/`; settings are saved in the app's `UserDefaults` by `HubController`.
-- Tests: `swift test --package-path Packages/BatteryCore`. Parsing, merging and ordering rules live there; add tests with changes.
+- `Hub/Sound` and `Hub/Shortcuts` are the extras; their rules and tests are in `Packages/ExtrasCore`.
+- Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`. Parsing, merging and ordering rules live there; add tests with changes.
 - `DeviceBatteries.xcodeproj` is generated from `project.yml` by `scripts/rebuild.sh`; edit `project.yml`, never the project.
 - `config.env` and `build/` are local and git-ignored. Keep team ids, serial numbers, and real device names out of commits.
 - `scripts/rebuild.sh` replaces the installed app, so ask before running it when you only need to check that the code builds.

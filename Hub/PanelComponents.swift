@@ -1,46 +1,71 @@
 import SwiftUI
 
-/// The panel's two pages.
-enum PanelPage: Int, CaseIterable {
-    case batteries, mac
+/// Something `PageSwitcher` can show.
+protocol SwitcherPage: Hashable {
+    var title: String { get }
+    var symbol: String { get }
+}
 
-    var title: String { self == .batteries ? "Batteries" : "This Mac" }
-    var symbol: String { self == .batteries ? "battery.75percent" : "laptopcomputer" }
+/// The panel's pages.
+enum PanelPage: Int, CaseIterable, SwitcherPage {
+    case batteries, mac, sound, shortcuts
+
+    var title: String {
+        switch self {
+        case .batteries: "Batteries"
+        case .mac: "This Mac"
+        case .sound: "Sound"
+        case .shortcuts: "Shortcuts"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .batteries: "battery.75percent"
+        case .mac: "laptopcomputer"
+        case .sound: "speaker.wave.2.fill"
+        case .shortcuts: "command"
+        }
+    }
 }
 
 /// Full-width page switcher with a highlight that slides to the chosen page.
-struct PageSwitcher: View {
-    @Binding var page: PanelPage
+struct PageSwitcher<Page: SwitcherPage>: View {
+    let pages: [Page]
+    @Binding var page: Page
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var namespace
 
     var body: some View {
+        // Icons go above the names when there's no room beside them.
+        let isStacked = pages.count > 2
+        let shape = RoundedRectangle(cornerRadius: isStacked ? 9 : 12)
         HStack(spacing: 0) {
-            ForEach(PanelPage.allCases, id: \.self) { choice in
+            ForEach(pages, id: \.self) { choice in
                 Button { page = choice } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: choice.symbol).font(.system(size: 11, weight: .medium))
-                        Text(choice.title).font(.system(size: 12, weight: .medium))
+                    (isStacked ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))) {
+                        Image(systemName: choice.symbol).font(.system(size: isStacked ? 13 : 11, weight: .medium)).frame(height: 15)
+                        Text(choice.title).font(.system(size: isStacked ? 10.5 : 12, weight: .medium))
                     }
                     .foregroundStyle(choice == page ? .primary : .secondary)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 24)
+                    .frame(height: isStacked ? 40 : 24)
                     .background {
                         if choice == page {
-                            Capsule().fill(.primary.opacity(0.14)).matchedGeometryEffect(id: "highlight", in: namespace)
+                            shape.fill(.primary.opacity(0.14)).matchedGeometryEffect(id: "highlight", in: namespace)
                         }
                     }
-                    .contentShape(Capsule())
+                    .contentShape(shape)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(2)
-        .background(Capsule().fill(.primary.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: isStacked ? 11 : 14).fill(.primary.opacity(0.06)))
         .animation(reduceMotion ? nil : .panelPage, value: page)
         .accessibilityRepresentation {
             Picker("Page", selection: $page) {
-                ForEach(PanelPage.allCases, id: \.self) { Text($0.title).tag($0) }
+                ForEach(pages, id: \.self) { Text($0.title).tag($0) }
             }
         }
     }

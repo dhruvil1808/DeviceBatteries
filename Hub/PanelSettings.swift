@@ -1,8 +1,30 @@
 import SwiftUI
 import BatteryCore
 
-/// The panel's settings page.
+/// The pages of the settings.
+enum SettingsPage: Int, CaseIterable, SwitcherPage {
+    case general, batteries, sound
+
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .batteries: "Batteries"
+        case .sound: "Sound"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .batteries: "battery.75percent"
+        case .sound: "speaker.wave.2.fill"
+        }
+    }
+}
+
+/// The panel's settings.
 struct PanelSettings: View {
+    @ObservedObject var extras: Extras
     @Binding var openAtLogin: Bool
     @Binding var iconShowsPercentage: Bool
     @Binding var energyModeDisplay: EnergyModeDisplay
@@ -12,6 +34,7 @@ struct PanelSettings: View {
     @Binding var batteryCheck: BatteryCheck
     @Binding var lowPowerCheck: LowPowerCheck
     let onBack: () -> Void
+    @State private var page = SettingsPage.general
     /// Brought back when low battery notifications are turned on again.
     @AppStorage("lowBatteryLastLimit") private var lastLimit = LowBatteryLimit.at20.rawValue
 
@@ -31,9 +54,41 @@ struct PanelSettings: View {
             .frame(height: 20)
             .padding(.horizontal, 14)
 
+            PageSwitcher(pages: pages, page: $page).padding(.horizontal, 10)
+
+            PageStack(current: shownPage.rawValue) {
+                switch shownPage {
+                case .general: general.page(0).transition(fade)
+                case .batteries: batteries.page(1).transition(fade)
+                case .sound: if let sound = extras.sound { SoundSettings(sound: sound).page(2).transition(fade) }
+                }
+            }
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 14)
+    }
+
+    private var fade: AnyTransition { .opacity.animation(.panelPage) }
+    private var pages: [SettingsPage] { SettingsPage.allCases.filter { $0 != .sound || extras.sound != nil } }
+    /// Falls back to General when Sound was turned off.
+    private var shownPage: SettingsPage { pages.contains(page) ? page : .general }
+
+    private var general: some View {
+        VStack(alignment: .leading, spacing: 12) {
             PanelCard {
                 SwitchRow(title: "Open at Login", symbol: "power", color: .gray, isOn: $openAtLogin)
+            }
+            PanelCard(heading: "Pages", note: "Turn off what you don't use.") {
+                SwitchRow(title: "Sound", symbol: "speaker.wave.2.fill", color: .blue, isOn: $extras.isSoundOn)
                 RowDivider()
+                SwitchRow(title: "Shortcuts", symbol: "command", color: .purple, isOn: $extras.areShortcutsOn)
+            }
+        }
+    }
+
+    private var batteries: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PanelCard(heading: "Menu Bar") {
                 SwitchRow(title: "Show Percentage", symbol: "percent", color: .green, isOn: $iconShowsPercentage)
                 RowDivider()
                 ChoiceRow(title: "Show Energy Mode", symbol: "bolt.fill", color: .orange, selection: $energyModeDisplay,
@@ -66,8 +121,6 @@ struct PanelSettings: View {
                           choices: LowPowerCheck.allCases, name: \.title)
             }
         }
-        .padding(.top, 10)
-        .padding(.bottom, 14)
     }
 
     private var isBlocked: Bool { remindersBlocked && (lowBatteryLimit != .off || remindsWhenFull) }

@@ -53,7 +53,7 @@ struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: "battery.100percent.bolt").font(.title2)
-            Text("Open Batteries Hub").font(.caption).multilineTextAlignment(.center)
+            Text("Open MacExtras").font(.caption).multilineTextAlignment(.center)
         }
         .foregroundStyle(.secondary)
     }

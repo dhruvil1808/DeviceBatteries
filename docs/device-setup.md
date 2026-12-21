@@ -14,7 +14,7 @@ its iPhone. You connect each iPhone or iPad with a cable once.
   is idle. The refresh button in the menu bar panel checks right away.
 - An Apple Pencil appears through its iPad, while it's connected to it. It's read together with Low Power Mode, so it
   updates just as often, and not at all when that is **Off**.
-- To change how often levels, charging or Low Power Mode are checked, open the gear in the panel. Checking more often uses
+- To change how often levels, charging or Low Power Mode are checked, open the gear → **Batteries**. Checking more often uses
   more of the device's battery. With Low Power Mode set to **Off**, the device's log is never read.
 - Away from your Mac's network there are no updates until you're back.
 - Give each device its own name (Settings → General → About → Name); devices with the same name share one row.

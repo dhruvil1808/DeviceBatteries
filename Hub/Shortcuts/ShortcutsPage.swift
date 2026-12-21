@@ -1,0 +1,103 @@
+import SwiftUI
+import ExtrasCore
+
+/// The panel's Shortcuts page: a switch for each one.
+struct ShortcutsPage: View {
+    @ObservedObject var keys: KeyListener
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !keys.isAllowed {
+                PanelCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Shortcuts need your permission", systemImage: "exclamationmark.triangle.fill")
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(.orange)
+                        Text("Add or turn on MacExtras in Privacy & Security, under the permission to control your Mac. What you type is never saved.")
+                            .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Button("Open Privacy Settings…") { keys.askForPermission() }.controlSize(.small)
+                    }
+                    .padding(10)
+                }
+            }
+            card("In Finder", [.cut, .open, .trash], note: keys.cutFileCount > 0 ? cutNote : nil)
+            card("Anywhere", [.snap, .finder, .desktop, .lock, .screenshot, .activity],
+                 note: "⌃⌥ (Control + Option) stands in for the Windows key.")
+        }
+    }
+
+    private var cutNote: String {
+        keys.cutFileCount == 1 ? "1 item cut. ⌘V moves it." : "\(keys.cutFileCount) items cut. ⌘V moves them."
+    }
+
+    private func card(_ heading: String, _ shortcuts: [Shortcut], note: String?) -> some View {
+        PanelCard(heading: heading, note: note) {
+            ForEach(shortcuts, id: \.self) { shortcut in
+                if shortcut != shortcuts.first { RowDivider() }
+                PanelRow(title: shortcut.title, symbol: shortcut.symbol, color: shortcut.color) {
+                    Text(shortcut.keys).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
+                    Toggle(shortcut.title, isOn: Binding(
+                        get: { keys.enabled.contains(shortcut) },
+                        set: { if $0 { keys.enabled.insert(shortcut) } else { keys.enabled.remove(shortcut) } }))
+                        .labelsHidden().toggleStyle(.switch).controlSize(.mini)
+                }
+            }
+        }
+    }
+}
+
+private extension Shortcut {
+    var title: String {
+        switch self {
+        case .cut: "Cut and Paste Files"
+        case .open: "Open and Rename"
+        case .trash: "Move to Trash"
+        case .snap: "Snap Windows"
+        case .finder: "Open Finder"
+        case .desktop: "Show Desktop"
+        case .lock: "Lock Screen"
+        case .screenshot: "Copy Screenshot"
+        case .activity: "Activity Monitor"
+        }
+    }
+
+    var keys: String {
+        switch self {
+        case .cut: "⌘X ⌘V"
+        case .open: "Enter, F2"
+        case .trash: "Delete"
+        case .snap: "⌃⌥ ← → ↑ ↓"
+        case .finder: "⌃⌥E"
+        case .desktop: "⌃⌥D"
+        case .lock: "⌃⌥L"
+        case .screenshot: "⌃⌥⇧S"
+        case .activity: "⌃⇧Esc"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .cut: "scissors"
+        case .open: "return"
+        case .trash: "trash.fill"
+        case .snap: "rectangle.split.2x1.fill"
+        case .finder: "folder.fill"
+        case .desktop: "desktopcomputer"
+        case .lock: "lock.fill"
+        case .screenshot: "camera.viewfinder"
+        case .activity: "chart.bar.fill"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .cut: .orange
+        case .open, .finder: .blue
+        case .trash: .red
+        case .snap: .purple
+        case .desktop: .teal
+        case .lock: .gray
+        case .screenshot: .indigo
+        case .activity: .green
+        }
+    }
+}
