@@ -85,7 +85,8 @@ struct BatteryRow: View {
         if r.updatedAt == .distantPast { return "Last known level" }
         if !r.isConnected { return "Not connected · \(ageText(r, now: now))" }
         if showsAge(r, now: now) { return ageText(r, now: now).capitalizedFirst }
-        let parts = [item.isCharging == true ? "Charging" : nil, r.isLowPower == true ? "Low Power Mode" : nil].compactMap { $0 }
+        let parts = [item.isCharging == true ? "Charging" : nil, r.isLowPower == true ? "Low Power Mode" : nil,
+                     item.earbudText].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

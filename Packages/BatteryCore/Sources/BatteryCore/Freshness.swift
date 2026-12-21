@@ -49,7 +49,7 @@ private func lastKnown(_ stored: [DeviceReading], missingFrom polled: [DeviceRea
     }
 }
 
-private let kindOrder: [DeviceKind] = [.mac, .iphone, .ipad, .watch, .airpods, .headphones, .keyboard, .mouse, .other]
+private let kindOrder: [DeviceKind] = [.mac, .iphone, .ipad, .pencil, .watch, .airpods, .headphones, .keyboard, .mouse, .other]
 
 /// Builds the full list for the widget. `bluetooth == nil` means "not polled yet": stored
 /// bluetooth rows are kept untouched. `wifi` holds the iPhone/iPad/Watch readings so far; devices

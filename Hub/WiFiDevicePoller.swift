@@ -2,7 +2,7 @@ import Foundation
 import BatteryCore
 
 /// Reads trusted iPhones, iPads and paired Watches through the bundled DeviceReader helper.
-/// Also picks up their Low Power Mode, as often as the user chose.
+/// Also picks up their Low Power Mode and an iPad's Apple Pencil, as often as the user chose.
 /// Locked phones are only reachable now and then, so it looks often but reads each device only as often as the user chose.
 final class WiFiDevicePoller {
     private static let lookInterval: TimeInterval = 15
@@ -94,7 +94,10 @@ final class WiFiDevicePoller {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.lowPowerInFlight = false
-                if self.lowPowerCheck != .off, self.lowPower.record(output, now: Date()) { self.publish() }
+                guard self.lowPowerCheck != .off else { return }
+                let pencils = PencilLog.readings(output, now: Date())
+                for r in pencils { self.latest[r.id] = r }
+                if self.lowPower.record(output, now: Date()) || !pencils.isEmpty { self.publish() }
             }
         }
     }

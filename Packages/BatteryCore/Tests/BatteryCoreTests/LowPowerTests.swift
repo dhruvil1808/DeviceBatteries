@@ -39,4 +39,34 @@ final class LowPowerTests: XCTestCase {
         XCTAssertEqual(tracker.apply(to: [reading("iPhone"), reading("iPad")], now: t0 + 60).map(\.isLowPower), [true, nil])
         XCTAssertEqual(tracker.apply(to: [reading("iPhone")], now: t0 + 3601).map(\.isLowPower), [nil])
     }
+
+    private func pencil(_ percent: Int = 80, connected: String = "YES", category: String = "Pencil") -> String {
+        "Found device: <BCBatteryDevice: 0x2; vendor = Apple; name = Apple Pencil; groupName =Apple Pencil; percentCharge = \(percent); lowBattery = NO; lowPowerModeActive = NO; connected = \(connected); charging = YES; internal = NO; accessoryCategory = \(category); >"
+    }
+
+    func testParsesPencil() {
+        XCTAssertEqual(PencilLog.parse(pencil()), PencilLog(level: 80, isCharging: true))
+        XCTAssertNil(PencilLog.parse(pencil(connected: "NO")))
+        XCTAssertNil(PencilLog.parse(pencil(-1)))
+        XCTAssertNil(PencilLog.parse(pencil(category: "Headphone")))
+        XCTAssertNil(PencilLog.parse(message("Alex’s iPad", "YES")))
+    }
+
+    // Each iPad has its own Pencil row, kept across restarts like the iPad's.
+    func testPencilReading() {
+        let output = Data(#"{"name":"iPad","isLowPower":true}"#.utf8) + Data("\n".utf8)
+            + Data(#"{"level":80,"isCharging":true,"iPad":"Alex’s iPad"}"#.utf8)
+        let r = PencilLog.readings(output, now: t0)
+        XCTAssertEqual(r.map(\.id), ["file:alex’s ipad pencil"])
+        XCTAssertEqual(r.map(\.name), ["Apple Pencil"])
+        XCTAssertEqual(r.map(\.kind), [.pencil])
+        XCTAssertEqual(r.map(\.level), [80])
+        XCTAssertEqual(r.map(\.isCharging), [true])
+        XCTAssertEqual(mergeReadings(previous: r, mac: nil, bluetooth: nil, wifi: [], now: t0 + 60).map(\.id), r.map(\.id))
+    }
+
+    func testFindsTheIPadItself() {
+        XCTAssertTrue(LowPowerLog.isDeviceItself("<BCBatteryDevice: 0x2; name = iPad; internal = YES; powerSource = YES; >"))
+        XCTAssertFalse(LowPowerLog.isDeviceItself(pencil()))
+    }
 }

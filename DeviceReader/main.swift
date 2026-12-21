@@ -3,7 +3,7 @@
 // Runs as a separate process so a hang or crash in the library can't affect the Hub.
 //
 // Usage: DeviceReader [udid to skip ...]       battery levels
-//        DeviceReader --low-power <udid>       Low Power Mode of that device and its Watch
+//        DeviceReader --low-power <udid>       Low Power Mode of that device and its Watch, and its Apple Pencil
 // Exit codes: 0 ok, 2 library not installed (or too old for the requested mode).
 import Foundation
 import BatteryCore
@@ -119,7 +119,7 @@ func read(_ udid: String) -> [String: Any]? {
 }
 
 /// Listens to the home screen process's log until it mentions Low Power Mode, for at most `listenLimit` seconds.
-/// Every other message is discarded right away; only device names and on/off are printed.
+/// Every other message is discarded right away; only device names and on/off, and an Apple Pencil's battery, are printed.
 func printLowPowerMode(_ udid: String) {
     typealias Callback = @convention(c) (UnsafeRawPointer?, Int, Ptr?) -> Void
     let open = symbol("ostrace_client_start_service", (@convention(c) (Ptr, UnsafeMutablePointer<Ptr?>, CStr) -> Int32).self)
@@ -153,7 +153,11 @@ func printLowPowerMode(_ udid: String) {
     let callback: Callback = { buffer, length, _ in
         guard let buffer, let message = logMessage(UnsafeRawBufferPointer(start: buffer, count: length)),
               let entry = LowPowerLog.parse(message) else { return }
-        lowPowerLock.withLock { lowPowerFound[entry.name] = entry.isLowPower }
+        lowPowerLock.withLock {
+            if let pencil = PencilLog.parse(message) { pencilFound = pencil; return }
+            lowPowerFound[entry.name] = entry.isLowPower
+            if LowPowerLog.isDeviceItself(message) { ownName = entry.name }
+        }
     }
     guard start(client, options, callback, nil) == 0 else { return }
 
@@ -164,11 +168,18 @@ func printLowPowerMode(_ udid: String) {
         guard let json = try? JSONEncoder().encode(LowPowerLog(name: name, isLowPower: on)) else { continue }
         FileHandle.standardOutput.write(json + Data("\n".utf8))
     }
+    let (pencil, iPad) = lowPowerLock.withLock { (pencilFound, ownName) }
+    if var pencil, let iPad {
+        pencil.iPad = iPad
+        if let json = try? JSONEncoder().encode(pencil) { FileHandle.standardOutput.write(json + Data("\n".utf8)) }
+    }
     exit(0)   // ends the stream; tearing it down politely can block on a phone that went away
 }
 
 let lowPowerLock = NSLock()
 var lowPowerFound: [String: Bool] = [:]
+var pencilFound: PencilLog?
+var ownName: String?
 
 /// The text of an os_trace_relay packet (layout: `ostrace_packet_header_t` in libimobiledevice).
 func logMessage(_ p: UnsafeRawBufferPointer) -> String? {

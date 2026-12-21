@@ -29,4 +29,9 @@ public struct LowBatteryReminder {
 public extension DisplayItem {
     /// A name that makes sense on its own: "AirPods Pro Case" instead of "Case".
     var fullName: String { title == reading.name ? title : "\(reading.name) \(title)" }
+
+    var reminderText: String {
+        let side = earbuds.map { $0.left < $0.right ? "Left earbud: " : "Right earbud: " } ?? ""
+        return "\(side)\(level)% left. Charge it soon."
+    }
 }
