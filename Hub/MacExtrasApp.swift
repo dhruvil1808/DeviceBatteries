@@ -49,6 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             island?.remove()
             island = nil
         } else if island == nil {
+            // Taking the icon away leaves its open panel behind.
+            for window in NSApp.windows where NSStringFromClass(type(of: window)).contains("MenuBarExtra") { window.orderOut(nil) }
             island = IslandController { PanelHost(hub: self.hub, reminders: self.hub.reminders, extras: self.extras, island: $0) }
         }
     }

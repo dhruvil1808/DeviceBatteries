@@ -48,6 +48,8 @@ struct IslandView: View {
             .frame(width: size.width, height: size.height)
             .clipShape(shape)
             .overlay(alignment: .top) { clickArea }
+            // The window changes under the mouse, so macOS may not say that it left. The island would close in two steps.
+            .onChange(of: model.isOpen) { isHovering = false }
             .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.18), value: model.isOpen)
             .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0.3), value: isHovering)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -61,7 +63,7 @@ struct IslandView: View {
             // Beside the notch are the panel's buttons.
             .frame(width: model.isOpen ? model.closedSize.width : size.width, height: model.isOpen ? model.closedSize.height : max(size.height, model.clickHeight))
             .contentShape(Rectangle())
-            .onHover { isHovering = $0 }
+            .onHover { isHovering = $0 && !model.isOpen }
             .onTapGesture { model.toggle() }
             .accessibilityElement()
             .accessibilityLabel("MacExtras")
