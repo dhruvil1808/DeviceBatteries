@@ -128,6 +128,11 @@ final class HubController: ObservableObject {
         refresh()
     }
 
+    /// When headphones connect; the other devices keep to their schedule.
+    func pollBluetooth() {
+        if isOn { bluetooth.pollNow() }
+    }
+
     func refresh() {
         guard isOn else { return }
         let now = Date()

@@ -14,6 +14,8 @@ final class ReminderCenter: NSObject, ObservableObject, UNUserNotificationCenter
     private var permission: UNAuthorizationStatus?
     /// macOS already reports "denied" while its question is still on screen.
     private var isAsking = false
+    /// Also told about each reminder; the notch shows them.
+    var onRemind: ((_ item: DisplayItem, _ isFull: Bool) -> Void)?
     private var reminder = LowBatteryReminder(
         reminded: Set(UserDefaults.standard.stringArray(forKey: remindedKey) ?? []))
     private static let remindedKey = "lowBatteryReminded"
@@ -48,17 +50,17 @@ final class ReminderCenter: NSObject, ObservableObject, UNUserNotificationCenter
 
     func check(_ items: [DisplayItem], limit: LowBatteryLimit, remindsWhenFull: Bool, now: Date) {
         // Without permission a reminder would be lost, so leave it due. Look again in case it was just given.
-        guard permission == .authorized else {
-            if limit != .off || remindsWhenFull { Task { await updatePermission() } }
-            return
-        }
+        if permission != .authorized, limit != .off || remindsWhenFull { Task { await updatePermission() } }
+        guard permission == .authorized || (permission == .denied && !isAsking && onRemind != nil) else { return }
         let before = (reminder.reminded, fullReminder.charging)
         for item in reminder.due(items, limit: limit, now: now) {
             send(id: item.id, title: "\(item.fullName) battery is low", body: item.reminderText)
+            onRemind?(item, false)
         }
         if remindsWhenFull {
             for item in fullReminder.due(items, now: now) {
                 send(id: item.id, title: "\(item.fullName) battery is full", body: "You can take it off the charger.")
+                onRemind?(item, true)
             }
         } else {
             fullReminder = FullBatteryReminder()
@@ -73,6 +75,7 @@ final class ReminderCenter: NSObject, ObservableObject, UNUserNotificationCenter
 
     /// The same id replaces an earlier reminder for this battery.
     private func send(id: String, title: String, body: String) {
+        guard permission == .authorized else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body

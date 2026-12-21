@@ -19,9 +19,11 @@ struct ShortcutsSettings: View {
                     .padding(10)
                 }
             }
-            card("In Finder", [.cut, .open, .trash], note: keys.cutFileCount > 0 ? cutNote : nil)
-            card("Anywhere", [.snap, .finder, .desktop, .lock, .screenshot, .activity],
-                 note: "⌃⌥ (Control + Option) stands in for the Windows key.")
+            Columns {
+                card("In Finder", [.cut, .open, .trash], note: keys.cutFileCount > 0 ? cutNote : nil)
+                card("Anywhere", [.snap, .finder, .desktop, .lock, .screenshot, .activity],
+                     note: "⌃⌥ (Control + Option) stands in for the Windows key.")
+            }
         }
     }
 

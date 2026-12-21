@@ -7,40 +7,53 @@ struct WelcomePage: View {
     @Binding var openAtLogin: Bool
     let onDone: () -> Void
 
+    @Environment(\.isWide) private var isWide
+
     var body: some View {
-        VStack(spacing: 14) {
-            VStack(spacing: 6) {
-                Image(nsImage: NSApplication.shared.applicationIconImage).resizable().frame(width: 60, height: 60)
-                    .accessibilityHidden(true)
-                Text("Welcome to MacExtras").font(.system(size: 17, weight: .semibold))
-                Text("Choose what you'd like to use.")
-                    .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+        if isWide {
+            HStack(spacing: 6) {
+                VStack(spacing: 14) { title; done.frame(width: 180); later }.frame(maxWidth: .infinity)
+                choices.frame(width: 330)
             }
-            .padding(.horizontal, 24)
-
-            PanelCard {
-                row("Batteries", "Levels of all your devices", "battery.75percent", .green, $batteriesOn)
-                RowDivider()
-                row("Sound", "Volume and speakers for each app", "speaker.wave.2.fill", .blue, $extras.isSoundOn)
-                RowDivider()
-                row("Shortcuts", "Cut files, snap windows", "command", .purple, $extras.areShortcutsOn)
-                RowDivider()
-                row("Open at Login", "Ready when you start your Mac", "power", .gray, $openAtLogin)
-            }
-
-            Button(action: onDone) {
-                Text("Get Started").font(.system(size: 13, weight: .medium)).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .keyboardShortcut(.defaultAction)
-            .padding(.horizontal, 10)
-
-            Text("You can change these later in the settings.").font(.system(size: 11)).foregroundStyle(.secondary)
+            .padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 18)
+        } else {
+            VStack(spacing: 14) { title; choices; done; later }.padding(.top, 18).padding(.bottom, 14)
         }
-        .padding(.top, 18)
-        .padding(.bottom, 14)
+    }
+
+    private var title: some View {
+        VStack(spacing: 6) {
+            Image(nsImage: NSApplication.shared.applicationIconImage).resizable().frame(width: 60, height: 60)
+                .accessibilityHidden(true)
+            Text("Welcome to MacExtras").font(.system(size: 17, weight: .semibold))
+            Text("Choose what you'd like to use.").font(.system(size: 12)).foregroundStyle(.secondary)
+        }
+    }
+
+    private var choices: some View {
+        PanelCard {
+            row("Batteries", "Levels of all your devices", "battery.75percent", .green, $batteriesOn)
+            RowDivider()
+            row("Sound", "Volume and speakers for each app", "speaker.wave.2.fill", .blue, $extras.isSoundOn)
+            RowDivider()
+            row("Shortcuts", "Cut files, snap windows", "command", .purple, $extras.areShortcutsOn)
+            RowDivider()
+            row("Open at Login", "Ready when you start your Mac", "power", .gray, $openAtLogin)
+        }
+    }
+
+    private var done: some View {
+        Button(action: onDone) {
+            Text("Get Started").font(.system(size: 13, weight: .medium)).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .keyboardShortcut(.defaultAction)
+        .padding(.horizontal, 10)
+    }
+
+    private var later: some View {
+        Text("You can change these later in the settings.").font(.system(size: 11)).foregroundStyle(.secondary)
     }
 
     private func row(_ title: String, _ detail: String, _ symbol: String, _ color: Color, _ isOn: Binding<Bool>) -> some View {

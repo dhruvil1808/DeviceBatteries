@@ -1,23 +1,10 @@
 import SwiftUI
 import BatteryCore
 
-/// The menu bar panel. Pages: every device in the user's order, and the extras that are turned on.
+/// The panel's design for the menu bar. Pages: every device in the user's order, and the extras that are turned on.
 struct HubPanel: View {
     @ObservedObject var extras: Extras
-    @Binding var batteriesOn: Bool
-    let items: [DisplayItem]
-    let now: Date
-    @Binding var openAtLogin: Bool
-    @Binding var iconShowsPercentage: Bool
-    @Binding var lowBatteryLimit: LowBatteryLimit
-    @Binding var remindsWhenFull: Bool
-    /// Notifications are turned off for this app in System Settings.
-    let remindersBlocked: Bool
-    @Binding var batteryCheck: BatteryCheck
-    @Binding var lowPowerCheck: LowPowerCheck
-    let onRefresh: () -> Void
-    let onMove: (_ id: String, _ index: Int) -> Void
-    let onQuit: () -> Void
+    let state: PanelState
     private static let width: CGFloat = 320
     /// Kept, so the panel opens where it was left.
     @AppStorage("lastPage") private var page = PanelPage.batteries
@@ -31,7 +18,7 @@ struct HubPanel: View {
     var body: some View {
         PageStack(current: !welcomed ? 2 : settingsPage != nil ? 1 : 0) {
             if !welcomed {
-                WelcomePage(extras: extras, batteriesOn: $batteriesOn, openAtLogin: $openAtLogin) {
+                WelcomePage(extras: extras, batteriesOn: state.$batteriesOn, openAtLogin: state.$openAtLogin) {
                     welcomed = true
                     // Shortcuts do nothing until they're allowed.
                     if extras.keys?.isAllowed == false { settingsPage = .shortcuts }
@@ -39,10 +26,7 @@ struct HubPanel: View {
                 .page(2)
                 .transition(fade)
             } else if let settingsPage {
-                PanelSettings(extras: extras, batteriesOn: $batteriesOn, openAtLogin: $openAtLogin, iconShowsPercentage: $iconShowsPercentage,
-                              lowBatteryLimit: $lowBatteryLimit,
-                              remindsWhenFull: $remindsWhenFull, remindersBlocked: remindersBlocked, batteryCheck: $batteryCheck,
-                              lowPowerCheck: $lowPowerCheck, page: settingsPage, onBack: { self.settingsPage = nil })
+                PanelSettings(extras: extras, state: state, page: settingsPage, onBack: { self.settingsPage = nil })
                     .page(1)
                     .transition(slide(from: Self.width))
             } else {
@@ -75,36 +59,19 @@ struct HubPanel: View {
             switch shownPage {
             case .batteries: VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(fade)
             case .sound: soundPage.page(1).transition(fade)
-            case nil: nothingOn.page(-1).transition(fade)
+            case nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(-1).transition(fade)
             }
         }
         Divider().padding(.top, 10)
-        menuButton("Quit MacExtras", action: onQuit).keyboardShortcut("q")
+        menuButton("Quit MacExtras", action: state.onQuit).keyboardShortcut("q")
     }
 
     private var fade: AnyTransition { .opacity.animation(.panelPage) }
 
-    private var pages: [PanelPage] {
-        PanelPage.allCases.filter {
-            switch $0 {
-            case .batteries: batteriesOn
-            case .sound: extras.sound != nil
-            }
-        }
-    }
+    private var pages: [PanelPage] { state.pages(extras) }
 
     /// Falls back to the other page when the chosen one was turned off; nil when both are.
     private var shownPage: PanelPage? { pages.contains(page) ? page : pages.first }
-
-    private var nothingOn: some View {
-        VStack(spacing: 10) {
-            Text(extras.keys != nil ? "Only shortcuts are turned on" : "Everything is turned off")
-                .font(.system(size: 12)).foregroundStyle(.secondary)
-            Button("Choose Features…") { settingsPage = .general }.controlSize(.small)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
-    }
 
     @ViewBuilder private var soundPage: some View {
         if let sound = extras.sound {
@@ -123,10 +90,10 @@ struct HubPanel: View {
                     .buttonStyle(.borderless)
                     .keyboardShortcut(.defaultAction)
             } else {
-                if shownPage == .batteries, items.count > 1 {
+                if shownPage == .batteries, state.items.count > 1 {
                     headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
                 }
-                if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: onRefresh) }
+                if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: state.onRefresh) }
                 headerButton("gearshape", "Settings") { settingsPage = .general }
                     .keyboardShortcut(",")
                     .overlay(alignment: .topTrailing) {
@@ -141,14 +108,14 @@ struct HubPanel: View {
     }
 
     @ViewBuilder private var batteries: some View {
-        if items.isEmpty {
+        if state.items.isEmpty {
             Text("No batteries found yet")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 20)
         } else {
-            ReorderableBatteryList(items: items, now: now, isEnabled: reordering, onMove: onMove)
+            ReorderableBatteryList(items: state.items, now: state.now, isEnabled: reordering, onMove: state.onMove)
                 .padding(.horizontal, 10)
             if reordering {
                 Text("Drag to reorder. Widgets show the top \(WidgetCapacity.medium) or \(WidgetCapacity.large).")
@@ -181,17 +148,6 @@ struct HubPanel: View {
         .buttonStyle(PanelButtonStyle(shape: .icon))
         .help(label)
         .accessibilityLabel(label)
-    }
-}
-
-/// On the gear while shortcuts are turned on but macOS hasn't allowed them.
-private struct PermissionDot: View {
-    @ObservedObject var keys: KeyListener
-    var body: some View {
-        if !keys.isAllowed {
-            Circle().fill(.orange).frame(width: 6, height: 6).offset(x: 2, y: -2)
-                .allowsHitTesting(false).accessibilityLabel("Shortcuts need your permission")
-        }
     }
 }
 
