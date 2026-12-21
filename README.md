@@ -30,6 +30,8 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
 - **Choose how often to check** devices and Low Power Mode, with a warning when a choice uses more battery.
 - **iPhone, iPad, Apple Watch** over Wi-Fi, while they're on the same network as your Mac — no iOS app to install.
 - **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below.
+- **Low battery reminder** for every battery in the list: one notification at 20 % (or 10 %, 30 %, or off), then none until
+  it has been charged.
 - **⚡ while charging,** including AirPods and their case separately.
 - **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Devices that
   stop answering keep their last level for up to a week.
@@ -118,6 +120,8 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
 - **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'`
 - **No Low Power Mode switch on the This Mac page:** open the gear and set **Show Energy Mode** to **Always**.
+- **No low battery reminders:** allow notifications for Batteries Hub in System Settings → **Notifications**. Batteries whose
+  last reading is over 15 minutes old are skipped.
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
 - **A device is in the panel but not the widget:** click ↑↓ in the panel and drag it higher.
 

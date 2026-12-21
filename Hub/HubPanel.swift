@@ -11,6 +11,9 @@ struct HubPanel: View {
     let energyApps: [EnergyApp]?
     @Binding var iconShowsPercentage: Bool
     @Binding var energyModeDisplay: EnergyModeDisplay
+    @Binding var lowBatteryLimit: LowBatteryLimit
+    /// Notifications are turned off for this app in System Settings.
+    let remindersBlocked: Bool
     @Binding var batteryCheck: BatteryCheck
     @Binding var lowPowerCheck: LowPowerCheck
     /// Runs while the This Mac page is showing.
@@ -201,15 +204,29 @@ struct HubPanel: View {
 
         Divider()
 
-        FrequencyRow(title: "Battery and charging", selection: $batteryCheck, choices: BatteryCheck.allCases, name: \.title,
-                     note: "How often to check levels and ⚡ on other devices. This Mac updates by itself.",
-                     warning: batteryCheck.usesMoreBattery ? "Uses more battery on your iPhone, iPad and Mac." : nil)
+        ChoiceRow(title: "Low battery reminder", selection: $lowBatteryLimit, choices: LowBatteryLimit.allCases, name: \.title,
+                  note: lowBatteryLimit == .off ? "No reminders." : "One notification when any battery in your list runs low.",
+                  warning: remindersBlocked && lowBatteryLimit != .off ? "Notifications are turned off for this app." : nil)
+        if remindersBlocked, lowBatteryLimit != .off {
+            Button("Open Notification Settings…") {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
+            }
+            .controlSize(.small)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 10)
+        }
 
         Divider()
 
-        FrequencyRow(title: "Low Power Mode", selection: $lowPowerCheck, choices: LowPowerCheck.allCases, name: \.title,
-                     note: lowPowerCheck.note,
-                     warning: lowPowerCheck.usesMoreBattery ? "Uses more battery on your iPhone and iPad." : nil)
+        ChoiceRow(title: "Battery and charging", selection: $batteryCheck, choices: BatteryCheck.allCases, name: \.title,
+                  note: "How often to check levels and ⚡ on other devices. This Mac updates by itself.",
+                  warning: batteryCheck.usesMoreBattery ? "Uses more battery on your iPhone, iPad and Mac." : nil)
+
+        Divider()
+
+        ChoiceRow(title: "Low Power Mode", selection: $lowPowerCheck, choices: LowPowerCheck.allCases, name: \.title,
+                  note: lowPowerCheck.note,
+                  warning: lowPowerCheck.usesMoreBattery ? "Uses more battery on your iPhone and iPad." : nil)
     }
 
     private func switchRow(_ title: String, isOn: Binding<Bool>) -> some View {
@@ -231,8 +248,8 @@ struct HubPanel: View {
     }
 }
 
-/// A setting for how often something is checked, with a warning when the choice costs battery.
-private struct FrequencyRow<Choice: Hashable>: View {
+/// A setting with a few choices, a note, and a warning when there's something to know about the choice.
+private struct ChoiceRow<Choice: Hashable>: View {
     let title: String
     @Binding var selection: Choice
     let choices: [Choice]
@@ -265,6 +282,10 @@ private struct FrequencyRow<Choice: Hashable>: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
     }
+}
+
+private extension LowBatteryLimit {
+    var title: String { self == .off ? "Off" : "At \(rawValue)%" }
 }
 
 private extension BatteryCheck {
