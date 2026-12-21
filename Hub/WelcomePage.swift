@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Shown once, before anything else: what the app does, and a switch for each part that's off at first.
+/// Shown once, before anything else: what the app does, and a switch for each part.
 struct WelcomePage: View {
     @ObservedObject var extras: Extras
+    @Binding var batteriesOn: Bool
     @Binding var openAtLogin: Bool
     let onDone: () -> Void
 
@@ -12,13 +13,15 @@ struct WelcomePage: View {
                 Image(nsImage: NSApplication.shared.applicationIconImage).resizable().frame(width: 60, height: 60)
                     .accessibilityHidden(true)
                 Text("Welcome to MacExtras").font(.system(size: 17, weight: .semibold))
-                Text("All your batteries in one place. Turn on anything else you'd like.")
+                Text("Choose what you'd like to use.")
                     .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 24)
 
             PanelCard {
+                row("Batteries", "Levels of all your devices", "battery.75percent", .green, $batteriesOn)
+                RowDivider()
                 row("Sound", "Volume and speakers for each app", "speaker.wave.2.fill", .blue, $extras.isSoundOn)
                 RowDivider()
                 row("Shortcuts", "Cut files, snap windows", "command", .purple, $extras.areShortcutsOn)

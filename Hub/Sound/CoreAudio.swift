@@ -35,10 +35,37 @@ extension AudioObjectID {
         var address = address(selector, kAudioObjectPropertyScopeGlobal), value = value
         return AudioObjectSetPropertyData(self, &address, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &value) == noErr
     }
+}
 
-    /// Calls back on the main queue for as long as the object exists.
-    func onChange(_ selector: AudioObjectPropertySelector, _ handler: @escaping @MainActor () -> Void) {
-        var address = address(selector, kAudioObjectPropertyScopeGlobal)
-        AudioObjectAddPropertyListenerBlock(self, &address, .main) { _, _ in MainActor.assumeIsolated(handler) }
+/// Calls back on the main queue when a Core Audio property changes, until it's stopped.
+@MainActor
+final class ChangeListener {
+    /// Core Audio only gets a number, so a late callback can't reach something that's gone.
+    private static var handlers: [Int: @MainActor () -> Void] = [:]
+    private static var lastID = 0
+    // A function, not a block: Swift wraps a block anew each time, so Core Audio couldn't find it to remove it.
+    private static let callback: AudioObjectPropertyListenerProc = { _, _, _, info in
+        let id = Int(bitPattern: info)
+        DispatchQueue.main.async { MainActor.assumeIsolated { ChangeListener.handlers[id]?() } }
+        return noErr
+    }
+
+    private let object: AudioObjectID
+    private var address: AudioObjectPropertyAddress
+    private let id: Int
+
+    init(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ handler: @escaping @MainActor () -> Void) {
+        Self.lastID += 1
+        id = Self.lastID
+        self.object = object
+        address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+                                             mElement: kAudioObjectPropertyElementMain)
+        Self.handlers[id] = handler
+        AudioObjectAddPropertyListener(object, &address, Self.callback, UnsafeMutableRawPointer(bitPattern: id))
+    }
+
+    func stop() {
+        Self.handlers[id] = nil
+        AudioObjectRemovePropertyListener(object, &address, Self.callback, UnsafeMutableRawPointer(bitPattern: id))
     }
 }

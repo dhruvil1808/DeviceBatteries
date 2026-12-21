@@ -4,6 +4,7 @@ import BatteryCore
 /// The menu bar panel. Pages: every device in the user's order, and the extras that are turned on.
 struct HubPanel: View {
     @ObservedObject var extras: Extras
+    @Binding var batteriesOn: Bool
     let items: [DisplayItem]
     let now: Date
     @Binding var openAtLogin: Bool
@@ -30,7 +31,7 @@ struct HubPanel: View {
     var body: some View {
         PageStack(current: !welcomed ? 2 : settingsPage != nil ? 1 : 0) {
             if !welcomed {
-                WelcomePage(extras: extras, openAtLogin: $openAtLogin) {
+                WelcomePage(extras: extras, batteriesOn: $batteriesOn, openAtLogin: $openAtLogin) {
                     welcomed = true
                     // Shortcuts do nothing until they're allowed.
                     if extras.keys?.isAllowed == false { settingsPage = .shortcuts }
@@ -38,7 +39,7 @@ struct HubPanel: View {
                 .page(2)
                 .transition(fade)
             } else if let settingsPage {
-                PanelSettings(extras: extras, openAtLogin: $openAtLogin, iconShowsPercentage: $iconShowsPercentage,
+                PanelSettings(extras: extras, batteriesOn: $batteriesOn, openAtLogin: $openAtLogin, iconShowsPercentage: $iconShowsPercentage,
                               lowBatteryLimit: $lowBatteryLimit,
                               remindsWhenFull: $remindsWhenFull, remindersBlocked: remindersBlocked, batteryCheck: $batteryCheck,
                               lowPowerCheck: $lowPowerCheck, page: settingsPage, onBack: { self.settingsPage = nil })
@@ -69,11 +70,12 @@ struct HubPanel: View {
         if pages.count > 1, !reordering {
             PageSwitcher(pages: pages, page: $page).padding(.horizontal, 10).padding(.bottom, 10)
         }
-        PageStack(current: shownPage.rawValue) {
+        PageStack(current: shownPage?.rawValue ?? -1) {
             // One branch per page, so each fades in and out.
             switch shownPage {
             case .batteries: VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(fade)
             case .sound: soundPage.page(1).transition(fade)
+            case nil: nothingOn.page(-1).transition(fade)
             }
         }
         Divider().padding(.top, 10)
@@ -85,14 +87,24 @@ struct HubPanel: View {
     private var pages: [PanelPage] {
         PanelPage.allCases.filter {
             switch $0 {
-            case .batteries: true
+            case .batteries: batteriesOn
             case .sound: extras.sound != nil
             }
         }
     }
 
-    /// Falls back to Batteries when the chosen page was turned off.
-    private var shownPage: PanelPage { pages.contains(page) ? page : .batteries }
+    /// Falls back to the other page when the chosen one was turned off; nil when both are.
+    private var shownPage: PanelPage? { pages.contains(page) ? page : pages.first }
+
+    private var nothingOn: some View {
+        VStack(spacing: 10) {
+            Text(extras.keys != nil ? "Only shortcuts are turned on" : "Everything is turned off")
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+            Button("Choose Features…") { settingsPage = .general }.controlSize(.small)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 20)
+    }
 
     @ViewBuilder private var soundPage: some View {
         if let sound = extras.sound {

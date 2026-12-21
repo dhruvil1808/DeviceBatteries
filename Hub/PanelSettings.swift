@@ -27,6 +27,7 @@ enum SettingsPage: Int, CaseIterable, SwitcherPage {
 /// The panel's settings.
 struct PanelSettings: View {
     @ObservedObject var extras: Extras
+    @Binding var batteriesOn: Bool
     @Binding var openAtLogin: Bool
     @Binding var iconShowsPercentage: Bool
     @Binding var lowBatteryLimit: LowBatteryLimit
@@ -72,7 +73,14 @@ struct PanelSettings: View {
 
     private var fade: AnyTransition { .opacity.animation(.panelPage) }
     private var pages: [SettingsPage] {
-        SettingsPage.allCases.filter { ($0 != .sound || extras.sound != nil) && ($0 != .shortcuts || extras.keys != nil) }
+        SettingsPage.allCases.filter {
+            switch $0 {
+            case .general: true
+            case .batteries: batteriesOn
+            case .sound: extras.sound != nil
+            case .shortcuts: extras.keys != nil
+            }
+        }
     }
     /// Falls back to General when the page was turned off.
     private var shownPage: SettingsPage { pages.contains(page) ? page : .general }
@@ -82,7 +90,10 @@ struct PanelSettings: View {
             PanelCard {
                 SwitchRow(title: "Open at Login", symbol: "power", color: .gray, isOn: $openAtLogin)
             }
-            PanelCard(heading: "Features", note: "Turn off what you don't use.") {
+            PanelCard(heading: "Features", note: batteriesOn ? "Turn off what you don't use."
+                      : "Devices aren't checked, and the widget is paused. If you hid the Mac's own battery icon, turn it back on in System Settings.") {
+                SwitchRow(title: "Batteries", symbol: "battery.75percent", color: .green, isOn: $batteriesOn)
+                RowDivider()
                 SwitchRow(title: "Sound", symbol: "speaker.wave.2.fill", color: .blue, isOn: $extras.isSoundOn)
                 RowDivider()
                 SwitchRow(title: "Shortcuts", symbol: "command", color: .purple, isOn: $extras.areShortcutsOn)

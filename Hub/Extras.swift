@@ -28,7 +28,7 @@ final class Extras: ObservableObject {
 
     private func update() {
         if isSoundOn, sound == nil { sound = Sound() }
-        if !isSoundOn, let old = sound { old.volumes.stop(); sound = nil }
+        if !isSoundOn, let old = sound { old.stop(); sound = nil }
         if areShortcutsOn, keys == nil { keys = KeyListener() }
         if !areShortcutsOn, let old = keys { old.stop(); keys = nil }
     }
@@ -43,5 +43,11 @@ final class Sound {
     init() {
         volumes = AppVolumes(speakers: speakers)
         speakers.onChange = { [weak volumes] in volumes?.refreshSoon() }
+    }
+
+    func stop() {
+        volumes.stop()
+        microphones.stop()
+        speakers.stop()
     }
 }

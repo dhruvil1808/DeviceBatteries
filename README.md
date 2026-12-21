@@ -23,6 +23,8 @@ the battery of <b>every</b> device you own, volume and speakers for each app, an
 It started as a battery widget, so this project and the widget are still called **Device Batteries**.
 
 ## Features
+Turn each part on or off under gear → **General**.
+
 ### Batteries
 - **Your devices:** Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and their case, and Bluetooth keyboards and mice that
   report a level. iPhone, iPad and Watch are read over Wi-Fi on the same network as your Mac, with no iOS app to install.
@@ -155,6 +157,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - Device names and levels appear in the Mac's own system log, for troubleshooting.
 
 ## Troubleshooting
+- **Widget says batteries are turned off:** turn on gear → **General** → **Batteries**.
 - **Widget says "Open MacExtras":** start the app from `~/Applications`; check the menu bar icon.
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
 - **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'` for batteries, or `"extras"` for sound and shortcuts.

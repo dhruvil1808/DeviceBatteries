@@ -41,7 +41,7 @@ These tools print device ids; don't post them publicly.
 
 ## Working on the code
 - Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
-- `Hub/Sound` and `Hub/Shortcuts` are the other two parts, turned on and off by `Hub/Extras.swift`. They save their own settings.
+- `Hub/Sound` and `Hub/Shortcuts` are the other two parts, turned on and off by `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
 - Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.
   Battery parsing, merging and ordering rules live in the first; shortcut, snapping and device order rules in the second. Add
   tests with changes.
