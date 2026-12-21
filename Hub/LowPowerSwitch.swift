@@ -8,7 +8,7 @@ enum LowPowerSwitch {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         process.arguments = ["-e", """
             do shell script "/usr/bin/pmset -a lowpowermode \(on ? 1 : 0)" \
-            with prompt "Batteries Hub wants to turn Low Power Mode \(on ? "on" : "off")." with administrator privileges
+            with prompt "MacExtras wants to turn Low Power Mode \(on ? "on" : "off")." with administrator privileges
             """]
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice

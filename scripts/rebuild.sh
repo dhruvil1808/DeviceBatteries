@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Rebuild and relaunch Batteries Hub. The Mac app has no provisioning profile, so it stays valid
+# Rebuild and relaunch MacExtras. The Mac app has no provisioning profile, so it stays valid
 # as long as the Apple Development certificate does (check below).
 set -euo pipefail
 cd "${0:A:h}/.."
@@ -36,19 +36,20 @@ export TEAM_ID BUNDLE_PREFIX
 echo "Building with team $TEAM_ID, bundle prefix $BUNDLE_PREFIX"
 mkdir -p build
 xcodegen generate --quiet
-xcodebuild -project DeviceBatteries.xcodeproj -scheme BatteriesHub -configuration Release \
+xcodebuild -project DeviceBatteries.xcodeproj -scheme MacExtras -configuration Release \
   -destination 'platform=macOS' -derivedDataPath build -allowProvisioningUpdates build \
   > build/last-build.log 2>&1 || { tail -20 build/last-build.log; exit 1; }
-pkill -x BatteriesHub 2>/dev/null || true
+pkill -x MacExtras 2>/dev/null || true
+pkill -x BatteriesHub 2>/dev/null || true   # the app's name before it got sound and shortcuts
 mkdir -p ~/Applications
-rm -rf ~/Applications/BatteriesHub.app
-cp -R build/Build/Products/Release/BatteriesHub.app ~/Applications/
+rm -rf ~/Applications/MacExtras.app ~/Applications/BatteriesHub.app
+cp -R build/Build/Products/Release/MacExtras.app ~/Applications/
 # Keep only the installed copy registered, so Spotlight/widget gallery show the right app and icon.
 LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-"$LSREG" -u build/Build/Products/Release/BatteriesHub.app 2>/dev/null || true
-"$LSREG" -f ~/Applications/BatteriesHub.app
+"$LSREG" -u build/Build/Products/Release/MacExtras.app 2>/dev/null || true
+"$LSREG" -f ~/Applications/MacExtras.app
 # macOS keeps the old widget process (and its old code) running after an update; it restarts on demand.
 pkill -x BatteriesWidget 2>/dev/null || true
-open ~/Applications/BatteriesHub.app
+open ~/Applications/MacExtras.app
 CERT_END=$(security find-certificate -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2) || true
-echo "Batteries Hub rebuilt and relaunched from ~/Applications (signing certificate valid until ${CERT_END:-unknown})."
+echo "MacExtras rebuilt and relaunched from ~/Applications (signing certificate valid until ${CERT_END:-unknown})."

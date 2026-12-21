@@ -1,8 +1,10 @@
 import SwiftUI
 import BatteryCore
 
-/// The menu bar panel. Two pages: every device in the user's order, and what macOS's own battery menu shows.
+/// The menu bar panel. Pages: every device in the user's order, what macOS's own battery menu shows, and the extras that
+/// are turned on.
 struct HubPanel: View {
+    @ObservedObject var extras: Extras
     let items: [DisplayItem]
     let now: Date
     @Binding var openAtLogin: Bool
@@ -33,7 +35,7 @@ struct HubPanel: View {
     var body: some View {
         PageStack(current: showingSettings ? 1 : 0) {
             if showingSettings {
-                PanelSettings(openAtLogin: $openAtLogin, iconShowsPercentage: $iconShowsPercentage,
+                PanelSettings(extras: extras, openAtLogin: $openAtLogin, iconShowsPercentage: $iconShowsPercentage,
                               energyModeDisplay: $energyModeDisplay, lowBatteryLimit: $lowBatteryLimit,
                               remindsWhenFull: $remindsWhenFull, remindersBlocked: remindersBlocked, batteryCheck: $batteryCheck,
                               lowPowerCheck: $lowPowerCheck, onBack: { showingSettings = false })
@@ -62,23 +64,52 @@ struct HubPanel: View {
 
     @ViewBuilder private var main: some View {
         header
-        if macPower != nil, !reordering {
-            PageSwitcher(page: $page).padding(.horizontal, 10).padding(.bottom, 10)
+        if pages.count > 1, !reordering {
+            PageSwitcher(pages: pages, page: $page).padding(.horizontal, 10).padding(.bottom, 10)
         }
-        PageStack(current: page == .mac ? 1 : 0) {
-            if page == .mac, let macPower {
-                VStack(alignment: .leading, spacing: 10) { macPage(macPower) }.page(1).transition(.opacity.animation(.panelPage))
-            } else {
-                VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(.opacity.animation(.panelPage))
+        PageStack(current: shownPage.rawValue) {
+            // One branch per page, so each fades in and out.
+            switch shownPage {
+            case .batteries: VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(fade)
+            case .mac: VStack(alignment: .leading, spacing: 10) { if let macPower { macPage(macPower) } }.page(1).transition(fade)
+            case .sound: soundPage.page(2).transition(fade)
+            case .shortcuts: shortcutsPage.page(3).transition(fade)
             }
         }
         Divider().padding(.top, 10)
-        menuButton("Quit Batteries Hub", action: onQuit).keyboardShortcut("q")
+        menuButton("Quit MacExtras", action: onQuit).keyboardShortcut("q")
+    }
+
+    private var fade: AnyTransition { .opacity.animation(.panelPage) }
+
+    private var pages: [PanelPage] {
+        PanelPage.allCases.filter {
+            switch $0 {
+            case .batteries: true
+            case .mac: macPower != nil
+            case .sound: extras.sound != nil
+            case .shortcuts: extras.keys != nil
+            }
+        }
+    }
+
+    /// Falls back to Batteries when the chosen page was turned off.
+    private var shownPage: PanelPage { pages.contains(page) ? page : .batteries }
+
+    @ViewBuilder private var soundPage: some View {
+        if let sound = extras.sound {
+            SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes)
+                .onAppear { sound.volumes.refresh() }
+        }
+    }
+
+    @ViewBuilder private var shortcutsPage: some View {
+        if let keys = extras.keys { ShortcutsPage(keys: keys) }
     }
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text(reordering ? "Change Order" : "Batteries Hub").font(.system(size: 15, weight: .semibold))
+            Text(reordering ? "Change Order" : "MacExtras").font(.system(size: 15, weight: .semibold))
             Spacer()
             if reordering {
                 Button("Done") { reordering = false }
@@ -86,12 +117,10 @@ struct HubPanel: View {
                     .buttonStyle(.borderless)
                     .keyboardShortcut(.defaultAction)
             } else {
-                if page == .batteries || macPower == nil {
-                    if items.count > 1 {
-                        headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
-                    }
-                    headerButton("arrow.clockwise", "Refresh now", action: onRefresh)
+                if shownPage == .batteries, items.count > 1 {
+                    headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
                 }
+                if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: onRefresh) }
                 headerButton("gearshape", "Settings") { showingSettings = true }
                     .keyboardShortcut(",")
             }
