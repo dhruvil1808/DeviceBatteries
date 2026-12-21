@@ -31,7 +31,7 @@ struct ShelfPage: View {
         }
         .frame(height: 104)
         .background {
-            let shape = RoundedRectangle(cornerRadius: 14)
+            let shape = RoundedRectangle(cornerRadius: 10)
             shape.fill(.white.opacity(store.isTargeted ? 0.12 : 0.05))
             shape.strokeBorder(.white.opacity(store.isTargeted ? 0.6 : files.isEmpty ? 0.2 : 0), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
         }

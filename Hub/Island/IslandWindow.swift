@@ -15,8 +15,8 @@ final class IslandController {
     var shelf: () -> ShelfStore? = { nil }
     /// While files are dragged, the window is no bigger than the panel, so they can be dropped on what's below it.
     private var isDragging = false
-    /// Opened by files dragged onto the notch, and what to go back to.
-    private var pageBeforeDrop: Int?
+    /// Opened by files dragged onto the notch, so it closes again by itself.
+    private var isForDrop = false
     private var closing: Task<Void, Never>?
 
     init(panel: (IslandModel) -> some View) {
@@ -50,7 +50,7 @@ final class IslandController {
         guard !isOpen else { return }
         isOpen = true
         shrinking?.cancel()
-        if !forDrop { pageBeforeDrop = nil }
+        isForDrop = forDrop
         shelf()?.onDragOut = { [weak self] in
             guard let self, isOpen else { return }
             isDragging = $0
@@ -88,8 +88,6 @@ final class IslandController {
             if window.isKeyWindow { window.orderOut(nil) }
             place()
             window.orderFrontRegardless()
-            if let page = pageBeforeDrop { UserDefaults.standard.set(page, forKey: "lastPage") }
-            pageBeforeDrop = nil
         }
     }
 
@@ -99,16 +97,12 @@ final class IslandController {
         if !isOpen {
             // Only at the notch itself: the window is still bigger while the panel closes.
             guard abs(point.x) < model.closedSize.width / 2 + 24, point.y < model.clickHeight + 14 else { return false }
-            pageBeforeDrop = pageBeforeDrop ?? UserDefaults.standard.integer(forKey: "lastPage")
             isDragging = true
             open(forDrop: true)
         }
         closing?.cancel()
         if !isDragging { isDragging = true; place() }
-        if UserDefaults.standard.integer(forKey: "lastPage") != PanelPage.shelf.rawValue {
-            UserDefaults.standard.set(PanelPage.shelf.rawValue, forKey: "lastPage")
-        }
-        if !shelf.isTargeted { shelf.isTargeted = true }
+        if !shelf.isTargeted { shelf.isTargeted = true }   // also shows its page
         return true
     }
 
@@ -118,7 +112,7 @@ final class IslandController {
         shelf.isTargeted = false
         isDragging = false
         if let files { shelf.add(files) }
-        guard pageBeforeDrop != nil else { return place() }   // opened by hand, so it stays
+        guard isForDrop else { return place() }   // opened by hand, so it stays
         closing = Task { [weak self] in
             // Long enough to see the files arrive, or to come back after slipping off the edge.
             try? await Task.sleep(for: .seconds(files == nil ? 0.3 : 1.2))

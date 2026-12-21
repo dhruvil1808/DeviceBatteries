@@ -52,13 +52,11 @@ final class KeepAwake: ObservableObject {
     }
 }
 
-/// The cup beside the other buttons; filled and orange while the Mac is kept awake.
-struct KeepAwakeMenu: View {
+/// The menu for `KeepAwake`, on any button.
+struct KeepAwakeChoices<Label: View>: View {
     @ObservedObject var awake: KeepAwake
-    @State private var isHovering = false
-    @Environment(\.isWide) private var isWide
+    @ViewBuilder let label: Label
 
-    private var isOn: Bool { awake.state != .off }
     private var status: String {
         switch awake.state {
         case .off: "Keep Awake"
@@ -70,21 +68,34 @@ struct KeepAwakeMenu: View {
     var body: some View {
         Menu {
             Section(status) {
-                if isOn { Button("Turn Off") { awake.stop() } }
+                if awake.state != .off { Button("Turn Off") { awake.stop() } }
                 Button("For 1 Hour") { awake.start(for: 3600) }
                 Button("Until Turned Off") { awake.start(for: nil) }
             }
-        } label: {
+        } label: { label }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        .help(status)
+        .accessibilityLabel("Keep Awake")
+        .accessibilityValue(awake.state == .off ? "Off" : status)
+    }
+}
+
+/// The cup beside the other buttons; filled and orange while the Mac is kept awake.
+struct KeepAwakeMenu: View {
+    @ObservedObject var awake: KeepAwake
+    @State private var isHovering = false
+    @Environment(\.isWide) private var isWide
+
+    var body: some View {
+        let isOn = awake.state != .off
+        KeepAwakeChoices(awake: awake) {
             Image(systemName: isOn ? "cup.and.saucer.fill" : "cup.and.saucer").font(.system(size: 12, weight: .medium))
                 .foregroundStyle(isOn ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary.opacity(isWide ? 0.6 : 1)))
                 .frame(width: isWide ? 32 : 24, height: 22)
                 .background(Capsule().fill(.primary.opacity(isHovering ? 0.1 : 0)))
                 .contentShape(Capsule())
         }
-        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+        .fixedSize()
         .onHover { isHovering = $0 }
-        .help(status)
-        .accessibilityLabel("Keep Awake")
-        .accessibilityValue(isOn ? status : "Off")
     }
 }

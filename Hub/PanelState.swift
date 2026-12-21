@@ -22,14 +22,17 @@ struct PanelState {
     let onQuit: () -> Void
 
     func pages(_ extras: Extras) -> [PanelPage] {
-        PanelPage.allCases.filter {
+        let pages = PanelPage.allCases.filter {
             switch $0 {
+            case .home: true
             case .batteries: batteriesOn
             case .sound: extras.sound != nil
             case .displays: extras.displays != nil && extras.hasDisplays
             case .shelf: extras.shelf != nil && UserDefaults.standard.showIn != AppPlace.menuBar.rawValue
             }
         }
+        // With a single part there's nothing to put together.
+        return pages.count > 2 ? pages : Array(pages.dropFirst())
     }
 
     func settingsPages(_ extras: Extras) -> [SettingsPage] {

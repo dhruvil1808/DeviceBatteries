@@ -6,7 +6,7 @@
 the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts,<br>
 brightness of your monitors, and a shelf for files.</p>
 
-<p align="center"><img src="docs/images/notch-batteries.png" width="700" alt="The app open in the notch: a ring for every device"></p>
+<p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: a ring for every device, the song, brightness, microphone and Keep Awake"></p>
 <p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, brightness, muted microphone, cut files"></p>
 <p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: volume for each app, speakers and microphone"></p>
 
@@ -16,34 +16,40 @@ It started as a battery widget, so this project and the widget are still called 
 Turn each part on or off under gear → **General**.
 
 ### In the notch or the menu bar
+- **Home:** the app always opens here, with every battery, the song or the apps that play sound, brightness of up to two screens,
+  the microphone and Keep Awake. The other pages have the details. Parts you turn off disappear from it, and with a single part
+  there's no Home.
 - **Notch:** click it, or just under it, and the app opens out of it. Click elsewhere or press Esc to close it. The pages are to
-  the left of the notch; change order, refresh, Keep Awake and settings to the right.
+  the left of the notch, settings and the page's own buttons to the right.
 - **Live info:** the closed notch widens for a few seconds when the charger is plugged in, Bluetooth headphones connect, or a
   battery is low or full, and when you use the brightness keys on a monitor. Scissors stay there while cut files wait to be
   pasted, and a red microphone while you're muted. Gear → **General** → **Live Info** turns it off.
 - **Menu bar:** a battery icon and a taller panel instead. Choose with gear → **General** → **Show In**. Macs without a notch
   start with this; if you pick the notch there, it's a small black tab at the top of the screen.
-- **Keep Awake:** the cup stops your Mac and its screen from going to sleep by themselves, for an hour or until you turn it off.
+- **Keep Awake:** on Home, or the cup on the other pages. It stops your Mac and its screen from going to sleep by themselves, for an hour or until you turn it off.
   Closing the lid still puts a MacBook to sleep.
 
 <p align="center"><img src="docs/images/notch-settings.png" width="560" alt="Settings in the notch"></p>
 <p align="center">
+  <img src="docs/images/panel-home.png" width="240" alt="Menu bar panel, Home">
   <img src="docs/images/panel-batteries.png" width="240" alt="Menu bar panel, Batteries page">
   <img src="docs/images/panel-sound.png" width="240" alt="Menu bar panel, Sound page">
 </p>
 
 ### Batteries
+<p align="center"><img src="docs/images/notch-batteries.png" width="560" alt="Batteries page: a card for every device"></p>
+
 - **Your devices:** Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and their case, and Bluetooth keyboards and mice that
   report a level. iPhone, iPad and Watch are read over Wi-Fi on the same network as your Mac, with no iOS app to install.
 - **Desktop widget** styled like Apple's own, in small, medium and large sizes, light and dark mode ([pictures](#the-widget)).
 - **Can replace the Mac's own battery icon:** same look, with an optional percentage. See
   [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
-- **Your order:** click the two arrows at the top of the app and drag the batteries. Small and medium widgets show the first 4, large the first 6.
+- **Your order:** click the two arrows on the Batteries page and drag the batteries. Small and medium widgets show the first 4, large the first 6.
 - **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below, and ⚡ while charging. A battery that needs charging stands
   out in the app.
 - **Time left:** how long until your Mac's battery is empty or full.
-- **Left and right earbuds** are both listed in the app and large widget, whenever macOS reports them. The ring shows the
-  lower one.
+- **Left and right earbuds** are both listed in the app and large widget, whenever macOS reports them. The level shown is
+  the lower one.
 - **Notifications** when any battery in the list is low (10, 20 or 30 %) or fully charged. Each of the two has its own switch. Once per charge, and earbuds and Apple Pencil topping up from above 80 % don't count.
 - **Choose how often to check,** with a warning when a choice uses more battery.
 - **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Devices that
@@ -237,7 +243,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **A monitor says "Not available":** turn on **DDC/CI** in its own menu, or try another cable or port. Docks and adapters can
   block it too.
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
-- **A device is in the app but not the widget:** click the two arrows at the top of the app and drag it closer to the start.
+- **A device is in the app but not the widget:** click the two arrows on the Batteries page and drag it closer to the start.
 - **Clicking the desktop while the notch is open only closes it:** click again to show the desktop. Otherwise macOS would slide
   all windows away while the app closes.
 - **The app is gone from the menu bar:** it's in the notch, or in the small black tab at the top of the screen.

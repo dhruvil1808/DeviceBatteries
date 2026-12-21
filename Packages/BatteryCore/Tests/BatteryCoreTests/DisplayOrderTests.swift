@@ -27,17 +27,22 @@ final class DisplayOrderTests: XCTestCase {
         XCTAssertEqual(DisplayOrder.moving("c", to: 0, visible: ["a", "b", "c"], saved: ["gone", "a", "b"]), ["gone", "c", "a", "b"])
     }
 
-    // A dragged row lands on the slot its middle is over, and never outside the list.
+    // A dragged card lands on the slot its middle is over, and never outside the grid.
     func testDropIndex() {
-        func drop(_ from: Int, _ distance: Double) -> Int {
-            DisplayOrder.dropIndex(from: from, distance: distance, rowHeight: 40, count: 5)
-        }
-        XCTAssertEqual(drop(2, 0), 2)
-        XCTAssertEqual(drop(2, 19), 2)
-        XCTAssertEqual(drop(2, 21), 3)
-        XCTAssertEqual(drop(2, -85), 0)
-        XCTAssertEqual(drop(2, -900), 0)
-        XCTAssertEqual(drop(2, 900), 4)
+        // 0 1 2 3
+        // 4 5 6
+        func drop(_ from: Int, _ x: Double, _ y: Double) -> Int { DisplayOrder.dropIndex(from: from, x: x, y: y, columns: 4, count: 7) }
+        XCTAssertEqual(drop(1, 0, 0), 1)
+        XCTAssertEqual(drop(1, 0.45, 0.45), 1)
+        XCTAssertEqual(drop(1, 0.55, 0), 2)
+        XCTAssertEqual(drop(1, 0, 0.55), 5)
+        XCTAssertEqual(drop(6, -2, -1), 0)
+        XCTAssertEqual(drop(1, -9, 0), 0)     // not onto the row before
+        XCTAssertEqual(drop(4, -9, 0), 4)
+        XCTAssertEqual(drop(1, 9, 0), 3)
+        XCTAssertEqual(drop(3, 0, 1), 6)      // the empty place: the last card
+        XCTAssertEqual(drop(2, 9, 9), 6)
+        XCTAssertEqual(DisplayOrder.dropIndex(from: 0, x: 1, y: 1, columns: 0, count: 0), 0)
     }
 
     func testStoreRoundTripAndMissingFile() throws {

@@ -64,26 +64,28 @@ struct SoundPage: View {
     private var rows: some View {
         VStack(spacing: 6) {
             ForEach(volumes.apps) { app in
-                AppVolumeRow(app: app,
-                             volume: Binding(get: { volumes.volume(app.id) }, set: { volumes.set($0, for: app.id) }),
-                             speakers: speakers,
-                             output: Binding(get: { volumes.outputs[app.id] }, set: { volumes.setOutput($0, for: app.id) }))
+                AppVolumeRow(app: app, volumes: volumes, speakers: speakers)
             }
         }
     }
 }
 
 /// One wide slider with the app's icon and name inside, like the ones in Control Center. The icon mutes.
-private struct AppVolumeRow: View {
+struct AppVolumeRow: View {
     let app: SoundApp
-    @Binding var volume: Double
+    @ObservedObject var volumes: AppVolumes
     @ObservedObject var speakers: SoundDevices
-    /// nil for the ones the Mac uses.
-    @Binding var output: String?
     @State private var beforeMute = 1.0
     @State private var isHovering = false
     static let height: CGFloat = 38
     private static let iconWidth: CGFloat = 40
+
+    private var volume: Double {
+        get { volumes.volume(app.id) }
+        nonmutating set { volumes.set(newValue, for: app.id) }
+    }
+    /// nil for the ones the Mac uses.
+    private var output: String? { volumes.outputs[app.id] }
 
     var body: some View {
         HStack(spacing: 6) {
@@ -165,7 +167,7 @@ private struct AppVolumeRow: View {
 
     private var outputMenu: some View {
         Menu {
-            Picker("Play \(app.name) on", selection: $output) {
+            Picker("Play \(app.name) on", selection: Binding(get: { output }, set: { volumes.setOutput($0, for: app.id) })) {
                 Text("Same as Mac").tag(String?.none)
                 ForEach(speakers.list(all: false)) { Label($0.name, systemImage: speakers.symbol($0.id)).tag(String?.some($0.id)) }
                 if let output, speakers.connected[output] == nil {
