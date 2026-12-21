@@ -1,7 +1,7 @@
 # Guide for AI coding assistants
 
-MacExtras is a macOS app in the notch (batteries, sound, shortcuts, brightness and a shelf for files) plus a desktop widget called Device Batteries, which is also
-the name of the Xcode project. There is no download; it is built from source.
+MacExtras is a macOS app in the notch or menu bar (batteries, sound, shortcuts, brightness and a shelf for files) plus a
+desktop widget called Device Batteries, which is also the name of the Xcode project. There is no download; it is built from source.
 Background is in [README.md](README.md); iPhone, iPad and Watch setup is in [docs/device-setup.md](docs/device-setup.md).
 
 ## Installing it for someone
@@ -24,13 +24,15 @@ wait for the person to confirm. Never ask for their Apple ID password.
    `/usr/bin/log show --last 5m --info --predicate 'category == "hub"' --style compact | tail -1`
 8. **Person:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size. Then click
    the notch (without one: the battery icon in the menu bar) → gear → **Open at Login**.
-9. **Person, optional:** to use this app's battery icon instead of Apple's, set gear → **General** → **Show In** to **Menu Bar** and turn off **Battery** in System Settings → **Menu Bar**
-   (macOS 15: **Control Center**). Do step 8 first, or no battery icon is left after a restart.
-10. **Person, optional:** gear → **General** turns on **Sound** (volume and speakers for each app, preferred microphone) and
-    **Shortcuts** (Windows habits). Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on
+9. **Person, optional:** to use this app's battery icon instead of Apple's, set gear → **General** → **Show In** to **Menu
+   Bar** and turn off **Battery** in System Settings → **Menu Bar** (macOS 15: **Control Center**). Do step 8 first, or no battery icon is left after a restart.
+10. **Person, optional:** gear → **General** turns on **Sound** (volume and speakers for each app, the song, preferred
+    microphone) and **Shortcuts** (Windows habits and a window switcher). Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on
     MacExtras. For sound, macOS asks the first time an app's volume or speakers are changed. **Displays** (brightness of
     screens, monitors and the keyboard) needs no permission, except for the brightness keys, which use the same one as shortcuts.
-    **Shelf** (files dragged onto the notch) needs none.
+    **Shelf** (files dragged onto the notch) needs none. Pictures in the window switcher (gear → **Shortcuts** → **Show
+    Previews**) need Screen Recording, and macOS asks before the song's buttons can control Spotify or Music.
+11. **Person, optional:** the sliders button on Home chooses what's on the app's first page.
 
 ### iPhone, iPad and Watch
 1. **Person:** connect the iPhone or iPad with a cable, unlock it, tap **Trust**. In Finder, select it → **General** →
@@ -43,16 +45,18 @@ These tools print device ids; don't post them publicly.
 
 ## Working on the code
 - The app is in the notch (`Hub/Island`, wide `NotchPanel`) or the menu bar (`HubPanel`), chosen by `AppPlace`. Both get a
-  `PanelState` and share the pages and `SettingsContent`, which use `\.isWide` to lay themselves out. `Hub/HomePage.swift` comes first and
-  reuses rows of the other pages; `Hub/HomeEditor.swift` changes what's on it, with the layout rules in `ExtrasCore`.
+  `PanelState` and share the pages and `SettingsContent`, which use `\.isWide` to lay themselves out.
+- `Hub/HomePage.swift` is the first page and reuses rows of the others; `Hub/HomeEditor.swift` changes what's on it.
+  `HomeLayout` in `ExtrasCore` has the layout rules. New parts of Home that aren't in the standard layout are `isExtra`.
 - `Hub/Island/LiveInfo.swift` decides what the closed notch shows. Check changes to either design in both places.
 - Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
 - The pictures in `docs/images` show made-up devices; keep it that way.
 - `Hub/Switcher` is the ⌥Tab window switcher, run by `Hub/Shortcuts/KeyListener.swift`.
-- `Hub/Sound`, `Hub/Shortcuts`, `Hub/Displays` and `Hub/Shelf` (notch only) are the other parts, turned on and off by `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
+- `Hub/Sound`, `Hub/Shortcuts`, `Hub/Displays` and `Hub/Shelf` (notch only) are the other parts, turned on and off by
+  `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
 - Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.
-  Battery parsing, merging and ordering rules live in the first; shortcut, snapping, device order, monitor message, shelf, window switcher and Home layout rules in the second. Add
-  tests with changes.
+  Battery parsing, merging and ordering rules live in the first; shortcut, snapping, device order, monitor
+  message, shelf, window switcher and Home layout rules in the second. Add tests with changes.
 - `DeviceBatteries.xcodeproj` is generated from `project.yml` by `scripts/rebuild.sh`; edit `project.yml`, never the project.
 - `config.env` and `build/` are local and git-ignored. Keep team ids, serial numbers, and real device names out of commits.
 - `scripts/rebuild.sh` replaces the installed app, so ask before running it when you only need to check that the code builds.

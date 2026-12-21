@@ -4,7 +4,7 @@
 
 <p align="center">An app in your Mac's notch, and a desktop widget, with things macOS leaves out:<br>
 the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts,<br>
-brightness of your monitors, and a shelf for files.</p>
+a window switcher, brightness of your monitors, and a shelf for files.</p>
 
 <p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: rings for four devices, the song, brightness, microphone and Keep Awake"></p>
 <p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, brightness, muted microphone, cut files"></p>
@@ -13,14 +13,15 @@ brightness of your monitors, and a shelf for files.</p>
 It started as a battery widget, so this project and the widget are still called **Device Batteries**.
 
 ## Features
-Turn each part on or off under gear → **General**.
+Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear → **General**.
 
 ### In the notch or the menu bar
-- **Home:** the app always opens here, with the first four batteries in your order (besides the Mac's), the song or the apps that play sound, brightness of up to two screens,
-  the microphone and Keep Awake. The other pages have the details. Parts you turn off disappear from it, and with a single part
-  there's no Home.
+- **Home:** the app always opens here, with the first four batteries in your order (besides the Mac's), the song or the apps
+  that play sound, brightness of up to two screens, the microphone and Keep Awake. The other pages have the details. What you
+  turn off in the settings also disappears from Home. With only one page left, the app opens on that instead.
 - **Customize Home:** the sliders button beside the gear. Drag the parts into your order, turn each on or off, and choose which
-  batteries, screens and how many apps to show. You can also add buttons to choose speakers and a microphone, and the shelf.
+  batteries, which screens and how many apps to show. You can also add buttons to choose speakers and a microphone, and the
+  shelf (in the notch).
   **Reset to Standard** brings back the original.
 - **Notch:** click it, or just under it, and the app opens out of it. Click elsewhere or press Esc to close it. The pages are to
   the left of the notch, settings and the page's own buttons to the right.
@@ -29,8 +30,8 @@ Turn each part on or off under gear → **General**.
   pasted, and a red microphone while you're muted. Gear → **General** → **Live Info** turns it off.
 - **Menu bar:** a battery icon and a taller panel instead. Choose with gear → **General** → **Show In**. Macs without a notch
   start with this; if you pick the notch there, it's a small black tab at the top of the screen.
-- **Keep Awake:** on Home, or the cup on the other pages. It stops your Mac and its screen from going to sleep by themselves, for an hour or until you turn it off.
-  Closing the lid still puts a MacBook to sleep.
+- **Keep Awake:** on Home, or the cup on the other pages. It stops your Mac and its screen from going to sleep by themselves, for
+  an hour or until you turn it off. Closing the lid still puts a MacBook to sleep.
 
 <p align="center"><img src="docs/images/notch-settings.png" width="560" alt="Settings in the notch"></p>
 <p align="center">
@@ -49,13 +50,15 @@ Turn each part on or off under gear → **General**.
 - **Desktop widget** styled like Apple's own, in small, medium and large sizes, light and dark mode ([pictures](#the-widget)).
 - **Can replace the Mac's own battery icon:** same look, with an optional percentage. See
   [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
-- **Your order:** click the two arrows on the Batteries page and drag the batteries. Small and medium widgets show the first 4, large the first 6.
-- **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below, and ⚡ while charging. A battery that needs charging stands
-  out in the app.
+- **Your order:** click the two arrows on the Batteries page and drag the cards. The order counts for Home and
+  the widgets too: small and medium ones show the first 4, large the first 6.
+- **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below, and ⚡ while charging. The card of
+  a battery that needs charging is red.
 - **Time left:** how long until your Mac's battery is empty or full.
 - **Left and right earbuds** are both listed in the app and large widget, whenever macOS reports them. The level shown is
   the lower one.
-- **Notifications** when any battery in the list is low (10, 20 or 30 %) or fully charged. Each of the two has its own switch. Once per charge, and earbuds and Apple Pencil topping up from above 80 % don't count.
+- **Notifications** when any battery in the list is low (10, 20 or 30 %) or fully charged. Each of the two has
+  its own switch. Once per charge, and earbuds and Apple Pencil topping up from above 80 % don't count.
 - **Choose how often to check,** with a warning when a choice uses more battery.
 - **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Devices that
   stop answering keep their last level for up to a week.
@@ -73,8 +76,8 @@ Turn each part on or off under gear → **General**.
 ### Sound
 Off until you turn it on, in the welcome page or under gear → **General**.
 
-- **Now playing:** the song in Spotify or Apple Music, with play and skip buttons. macOS doesn't tell apps like this one what's
-  playing elsewhere, such as in a browser.
+- **Now playing:** the song in Spotify or Apple Music, with play and skip buttons. macOS asks once for each player before
+  they work. It doesn't tell apps like this one what's playing elsewhere, such as in a browser.
 - **Volume for each app** that plays sound: drag anywhere on its row, or click its icon to mute it. Volumes are remembered.
 - **Speakers for each app,** when more than one is connected: music on one, everything else on another.
 - **Choose the Mac's speakers and microphone** in one click.
@@ -84,8 +87,8 @@ Off until you turn it on, in the welcome page or under gear → **General**.
   lowers their sound quality.
 
 ### Shortcuts
-Off until you turn it on, in the welcome page or under gear → **General**. Each one has its own switch, and ⌃⌥ (Control + Option) stands in for the
-Windows key.
+Off until you turn it on, in the welcome page or under gear → **General**. Each one has its own switch, and
+⌃⌥ (Control + Option) stands in for the Windows key.
 
 | Keys | What it does |
 |---|---|
@@ -106,8 +109,8 @@ of the windows, which needs the Screen Recording permission.
 
 <p align="center"><img src="docs/images/switcher.png" width="560" alt="Window switcher with seven windows"></p>
 
-While you rename, search or use a dialog, keys work as usual. The ⌃⌥ shortcuts and ⌃⇧Esc pause while VoiceOver is on,
-because it uses the same keys.
+While you rename, search or use a dialog, keys work as usual. All shortcuts outside Finder pause while VoiceOver is on, because it
+uses some of the same keys.
 
 ### Displays
 Off until you turn it on, in the welcome page or under gear → **General**.
@@ -132,7 +135,8 @@ leave the shelf once they're dropped somewhere. Double-click one to open it.
 <p align="center"><img src="docs/images/notch-shelf.png" width="560" alt="Shelf page with four files"></p>
 
 ### Light on resources
-About 1 % of one CPU core in the background and 40 MB of memory, measured with everything turned on and default settings.
+About 1 % of one CPU core in the background, helpers included, and 40 MB of memory, measured with everything turned on and
+default settings. It uses more while it's open or changing an app's sound.
 
 ## Requirements
 - macOS 15 or later (built and tested on macOS 27)
@@ -160,8 +164,9 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
    It opens out of the notch, with a welcome page the first time. Without a notch, a battery icon appears in the menu bar.
 3. **Add the widget:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size.
 4. **Start at login:** click the notch (or the menu bar icon) → the gear → turn on **Open at Login**.
-5. **Sound and Shortcuts (optional):** turn them on in the welcome page, or later under gear → **General**.
+5. **Sound, Shortcuts, Displays and Shelf (optional):** turn them on in the welcome page, or later under gear → **General**.
    - Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on MacExtras, or add it with **+**.
+     The brightness keys for monitors use the same one; the sliders and the shelf need none.
    - Window previews need Screen Recording, and the play and skip buttons ask to control Spotify or Music. Both are optional.
    - For sound, macOS asks the first time you change an app's volume or speakers.
 6. **iPhone, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 2 minutes).
@@ -197,11 +202,11 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode and Apple Pencil come from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
-- `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order, messages to monitors and the shelf (`swift test --package-path Packages/ExtrasCore`).
+- `Packages/ExtrasCore` — rules for shortcuts, window snapping and switching, device order, messages to monitors, the shelf and Home's layout (`swift test --package-path Packages/ExtrasCore`).
 - `Hub/Island/` — the window around the notch, the wide panel that opens out of it, and live info.
 - `Hub/` — the app: menu bar icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
-  `Hub/Sound`, `Hub/Shortcuts`, `Hub/Displays` and `Hub/Shelf` hold those parts. App volumes use Core Audio process taps, shortcuts an event
-  tap, and monitors DDC/CI messages over the display cable.
+  `Hub/Sound`, `Hub/Shortcuts`, `Hub/Switcher`, `Hub/Displays` and `Hub/Shelf` hold those parts. App volumes use Core Audio
+  process taps, the song the players' own announcements, shortcuts an event tap, and monitors DDC/CI messages over the display cable.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.
 - `Widget/` — WidgetKit extension (sandboxed) that only reads the shared file.
 - `SharedUI/` — the ring and row views used by both.
@@ -219,6 +224,8 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **Shortcuts** and **Brightness Keys** only compare keys with the ones listed above; nothing you type is saved or logged.
 - **Sound** from an app whose volume or speakers you changed passes through this app on its way out, and is never recorded.
   Other apps' sound isn't touched.
+- **Now playing** only listens to Spotify and Music on this Mac. Album covers aren't shown, since Spotify's would have to come
+  from the internet.
 - **Window previews** are off until you turn them on. The pictures are only made while the switcher is open, stay in memory, and
   are never saved.
 - A few things use undocumented parts of macOS, so an update could break them: checking the sound permission, finding which app
@@ -230,17 +237,23 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **Widget says batteries are turned off:** turn on gear → **General** → **Batteries**.
 - **Widget says "Open MacExtras":** start the app from `~/Applications`; click the notch to check that it's running.
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
-- **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'` for batteries, or `"extras"` for sound and shortcuts.
+- **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'` for batteries, or `"extras"` for
+  everything else.
 - **No battery notifications:** turn them on under gear → **Batteries**, and allow notifications for MacExtras in
   System Settings → **Notifications**. Batteries whose last reading is over 15 minutes old are skipped, and a device with a
   charge limit (such as 80 %) never counts as fully charged.
 - **An app's volume slider says "In call":** apps that are using the microphone keep their normal volume and
   speakers. macOS turns down all other sound during a call, and sound played through this app would count as that.
 - **An app is loud, or on the wrong speakers, for a moment when it starts playing:** your choice applies a fraction of a second later.
+- **The song doesn't show up:** only Spotify and Apple Music are supported, and it may take until the next song or pause.
+- **The play and skip buttons do nothing:** allow MacExtras to control the player in System Settings → **Privacy & Security** →
+  **Automation**.
 - **All browser tabs share one volume:** browsers mix them before macOS gets the sound.
 - **Shortcuts do nothing:** check the permission under gear → **Shortcuts**. An orange dot on the gear means it's missing.
 - **A window is missing from the switcher:** windows on other Spaces or in full screen show up as one entry for their app, and
   only when the app has no window on this Space.
+- **The switcher shows icons but no pictures:** turn on **Show Previews** under gear → **Shortcuts** and allow Screen Recording,
+  then quit and reopen MacExtras. Minimized windows usually have none.
 - **⌃⌥V opens Spotlight but shows nothing:** the clipboard history is part of Spotlight and has to be turned on there. MacExtras
   only opens it, and never reads or saves what you copy.
 - **A file on the shelf is gone:** it was dropped somewhere, deleted, or is on a drive that's not connected.
@@ -248,6 +261,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **A monitor says "Not available":** turn on **DDC/CI** in its own menu, or try another cable or port. Docks and adapters can
   block it too.
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
+- **A device isn't on Home:** click the sliders button on Home → **Batteries**, and turn it on.
 - **A device is in the app but not the widget:** click the two arrows on the Batteries page and drag it closer to the start.
 - **Clicking the desktop while the notch is open only closes it:** click again to show the desktop. Otherwise macOS would slide
   all windows away while the app closes.
