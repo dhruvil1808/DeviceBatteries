@@ -16,8 +16,8 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
 
 ## Features
 - **Desktop widget** in small, medium and large sizes, light and dark mode.
-- **Menu bar panel** (Batteries Hub) listing every device, with refresh and *Open at Login*.
-- **Your order:** click ↑↓ in the panel to rank your batteries. Small and medium widgets show the first 4, large the first 6.
+- **Menu bar panel** (Batteries Hub) listing every device, with refresh and settings.
+- **Your order:** click ↑↓ in the panel and drag batteries up or down. Small and medium widgets show the first 4, large the first 6.
 - **Mac + Bluetooth** (AirPods left/right/case, keyboards, mice that report a level): updates within about a minute.
 - **iPhone, iPad, Apple Watch** over Wi-Fi, while they're on the same network as your Mac — no iOS app to install.
 - **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below.
@@ -47,7 +47,7 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
    The script detects your team, builds the app, installs it to `~/Applications/BatteriesHub.app` and starts it.
    A battery icon appears in the menu bar.
 3. **Add the widget:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size.
-4. **Start at login:** click the menu bar battery icon → turn on **Open at Login**.
+4. **Start at login:** click the menu bar battery icon → the gear → turn on **Open at Login**.
 5. **iPhone, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 2 minutes).
 
 ### Optional settings
@@ -90,7 +90,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
 - **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'`
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
-- **A device is in the panel but not the widget:** move it higher with ↑↓ in the panel.
+- **A device is in the panel but not the widget:** click ↑↓ in the panel and drag it higher.
 
 ## License
 [MIT](LICENSE)
