@@ -49,6 +49,7 @@ struct NotchPanel: View {
                             DisplaysPage(displays: displays).frame(maxWidth: 460).frame(maxWidth: .infinity)
                                 .padding(.top, 10).padding(.bottom, 20).page(2).transition(fade)
                         }
+                    case .shelf: if let shelf = extras.shelf { ShelfPage(store: shelf).page(3).transition(fade) }
                     case nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(9).transition(fade)
                     }
                 }

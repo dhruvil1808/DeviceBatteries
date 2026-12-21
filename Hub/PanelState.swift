@@ -27,6 +27,7 @@ struct PanelState {
             case .batteries: batteriesOn
             case .sound: extras.sound != nil
             case .displays: extras.displays != nil && extras.hasDisplays
+            case .shelf: extras.shelf != nil && UserDefaults.standard.showIn != AppPlace.menuBar.rawValue
             }
         }
     }

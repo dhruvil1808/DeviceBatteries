@@ -127,12 +127,13 @@ final class KeyListener: ObservableObject {
         case .takeScreenshot:   // the Mac's own "copy part of the screen"
             for event in Self.events(CGKeyCode(kVK_ANSI_4), [.maskCommand, .maskShift, .maskControl]) { event.post(tap: .cghidEventTap) }
         case .muteMicrophone: DispatchQueue.main.async { self.onMuteMicrophone() }
+        case .openClipboard: Task { await SystemClipboard.open() }
         case .openActivityMonitor:
             NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
         }
     }
 
-    private static func events(_ code: CGKeyCode, _ flags: CGEventFlags) -> [CGEvent] {
+    fileprivate static func events(_ code: CGKeyCode, _ flags: CGEventFlags) -> [CGEvent] {
         [true, false].compactMap { down in
             let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
             event?.flags = flags
@@ -166,6 +167,43 @@ final class KeyListener: ObservableObject {
         // The desktop has no window.
         guard let window = focus.element(kAXWindowAttribute) else { return true }
         return window.string(kAXSubroleAttribute).map { $0 == kAXStandardWindowSubrole } ?? true
+    }
+}
+
+/// The clipboard history that's part of Spotlight since macOS 26.
+@MainActor
+private enum SystemClipboard {
+    static func open() async {
+        guard #available(macOS 26, *) else { return NSSound.beep() }
+        let address = URL(string: "spotlight://apps")!
+        // On macOS 27 it's part of the Siri app.
+        let owner = NSWorkspace.shared.urlForApplication(toOpen: address).flatMap(Bundle.init(url:))?.bundleIdentifier
+        let owners = Set(["com.apple.Spotlight", owner].compactMap { $0 })
+        if !isOpen(owners) {
+            // The address works whatever the keys for Spotlight are.
+            if owner != nil { NSWorkspace.shared.open(address) } else { press(kVK_Space) }
+            for _ in 0..<40 where !isOpen(owners) { try? await Task.sleep(for: .milliseconds(50)) }
+            guard isOpen(owners) else { return extrasLog.error("Spotlight didn't open") }
+            try? await Task.sleep(for: .milliseconds(150))   // until it listens to keys
+        }
+        press(kVK_ANSI_4)   // its own way to the clipboard
+        extrasLog.info("opened the clipboard")
+    }
+
+    private static func press(_ code: Int) {
+        for event in KeyListener.events(CGKeyCode(code), .maskCommand) { event.post(tap: .cghidEventTap) }
+    }
+
+    /// Whether one of these apps has a big floating window on screen.
+    private static func isOpen(_ owners: Set<String>) -> Bool {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        return windows.contains { window in
+            guard let layer = window[kCGWindowLayer as String] as? Int, layer > 0,
+                  let bounds = window[kCGWindowBounds as String] as? [String: Double], bounds["Width"] ?? 0 > 400,
+                  let pid = window[kCGWindowOwnerPID as String] as? pid_t,
+                  let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier else { return false }
+            return owners.contains(id)
+        }
     }
 }
 

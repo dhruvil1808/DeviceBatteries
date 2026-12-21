@@ -2,7 +2,7 @@ import Foundation
 
 /// The Windows habits that can be switched on and off.
 public enum Shortcut: String, CaseIterable, Sendable {
-    case cut, open, trash, snap, finder, desktop, lock, screenshot, activity, microphone
+    case cut, open, trash, snap, finder, desktop, lock, screenshot, activity, microphone, clipboard
 }
 
 public enum Key: Equatable, Sendable {
@@ -24,7 +24,7 @@ public enum KeyAction: Equatable, Sendable {
     // Only when files, not text, have the keyboard focus in Finder.
     case cutFiles, moveFiles, openFiles, renameFile, trashFiles
     // Anywhere.
-    case snap(Direction), openFinder, showDesktop, lockScreen, takeScreenshot, openActivityMonitor, muteMicrophone
+    case snap(Direction), openFinder, showDesktop, lockScreen, takeScreenshot, openActivityMonitor, muteMicrophone, openClipboard
 
     public var isForFiles: Bool {
         switch self {
@@ -50,6 +50,7 @@ public func keyAction(_ key: Key, _ modifiers: Modifiers, enabled: Set<Shortcut>
     case (.e, .windows): (.finder, .openFinder)
     case (.d, .windows): (.desktop, .showDesktop)
     case (.l, .windows): (.lock, .lockScreen)
+    case (.v, .windows): (.clipboard, .openClipboard)
     case (.m, .windows): (.microphone, .muteMicrophone)
     case (.s, [.control, .option, .shift]): (.screenshot, .takeScreenshot)
     case (.escape, [.control, .shift]): (.activity, .openActivityMonitor)

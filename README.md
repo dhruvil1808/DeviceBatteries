@@ -3,7 +3,8 @@
 <h1 align="center">MacExtras</h1>
 
 <p align="center">An app in your Mac's notch, and a desktop widget, with things macOS leaves out:<br>
-the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts, and brightness of your monitors.</p>
+the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts,<br>
+brightness of your monitors, and a shelf for files.</p>
 
 <p align="center"><img src="docs/images/notch-batteries.png" width="700" alt="The app open in the notch: a ring for every device"></p>
 <p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, brightness, muted microphone, cut files"></p>
@@ -16,7 +17,7 @@ Turn each part on or off under gear → **General**.
 
 ### In the notch or the menu bar
 - **Notch:** click it, or just under it, and the app opens out of it. Click elsewhere or press Esc to close it. The pages are to
-  the left of the notch; change order, refresh and settings to the right.
+  the left of the notch; change order, refresh, Keep Awake and settings to the right.
 - **Live info:** the closed notch widens for a few seconds when the charger is plugged in, Bluetooth headphones connect, or a
   battery is low or full, and when you use the brightness keys on a monitor. Scissors stay there while cut files wait to be
   pasted, and a red microphone while you're muted. Gear → **General** → **Live Info** turns it off.
@@ -43,8 +44,7 @@ Turn each part on or off under gear → **General**.
 - **Time left:** how long until your Mac's battery is empty or full.
 - **Left and right earbuds** are both listed in the app and large widget, whenever macOS reports them. The ring shows the
   lower one.
-- **Notifications** for every battery in the list, each with its own switch: when it's low (10, 20 or 30 %) and when it's
-  fully charged. Once per charge, and earbuds and Apple Pencil topping up from above 80 % don't count.
+- **Notifications** when any battery in the list is low (10, 20 or 30 %) or fully charged. Each of the two has its own switch. Once per charge, and earbuds and Apple Pencil topping up from above 80 % don't count.
 - **Choose how often to check,** with a warning when a choice uses more battery.
 - **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Devices that
   stop answering keep their last level for up to a week.
@@ -80,6 +80,7 @@ Windows key.
 | Enter / F2 / Delete | Open / rename / move to the Trash in Finder (F2 is fn+F2 on most Mac keyboards) |
 | ⌃⌥ ← → ↑ ↓ | Snap a window to a half or quarter, fill the screen, restore, minimize |
 | ⌃⌥E, ⌃⌥D, ⌃⌥L | Open Finder, show the desktop, lock the screen |
+| ⌃⌥V | Open the Mac's own clipboard history, like Win+V (macOS 26 or later) |
 | ⌃⌥M | Mute or unmute your microphones |
 | ⌃⌥⇧S, ⌃⇧Esc | Copy part of the screen, open Activity Monitor |
 
@@ -100,6 +101,15 @@ Off until you turn it on, in the welcome page or under gear → **General**.
 Monitors need to support DDC/CI, which most computer monitors do and most TVs don't.
 
 <p align="center"><img src="docs/images/notch-displays.png" width="560" alt="Displays page: brightness of the screens and the keyboard"></p>
+
+### Shelf
+Only in the notch, and off until you turn it on, in the welcome page or under gear → **General**.
+
+Drag files or folders onto the notch to keep them at hand, then drag them out again somewhere else, one by one or all together.
+They stay where they are on your Mac: the shelf only points to them, and finds them again when they're moved or renamed. Files
+leave the shelf once they're dropped somewhere. Double-click one to open it.
+
+<p align="center"><img src="docs/images/notch-shelf.png" width="560" alt="Shelf page with four files"></p>
 
 ### Light on resources
 About 1 % of one CPU core in the background and 40 MB of memory, measured with everything turned on and default settings.
@@ -166,10 +176,10 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode and Apple Pencil come from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
-- `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order, and the messages to monitors (`swift test --package-path Packages/ExtrasCore`).
+- `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order, messages to monitors and the shelf (`swift test --package-path Packages/ExtrasCore`).
 - `Hub/Island/` — the window around the notch, the wide panel that opens out of it, and live info.
 - `Hub/` — the app: menu bar icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
-  `Hub/Sound`, `Hub/Shortcuts` and `Hub/Displays` hold those parts. App volumes use Core Audio process taps, shortcuts an event
+  `Hub/Sound`, `Hub/Shortcuts`, `Hub/Displays` and `Hub/Shelf` hold those parts. App volumes use Core Audio process taps, shortcuts an event
   tap, and monitors DDC/CI messages over the display cable.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.
 - `Widget/` — WidgetKit extension (sandboxed) that only reads the shared file.
@@ -189,7 +199,8 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **Sound** from an app whose volume or speakers you changed passes through this app on its way out, and is never recorded.
   Other apps' sound isn't touched.
 - A few things use undocumented parts of macOS, so an update could break them: checking the sound permission, finding which app
-  a helper process belongs to, locking the screen, and changing the brightness of screens and the keyboard.
+  a helper process belongs to, locking the screen, opening the clipboard history, and changing
+  the brightness of screens and the keyboard.
 - Device names and levels appear in the Mac's own system log, for troubleshooting.
 
 ## Troubleshooting
@@ -205,6 +216,9 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **An app is loud, or on the wrong speakers, for a moment when it starts playing:** your choice applies a fraction of a second later.
 - **All browser tabs share one volume:** browsers mix them before macOS gets the sound.
 - **Shortcuts do nothing:** check the permission under gear → **Shortcuts**. An orange dot on the gear means it's missing.
+- **⌃⌥V opens Spotlight but shows nothing:** the clipboard history is part of Spotlight and has to be turned on there. MacExtras
+  only opens it, and never reads or saves what you copy.
+- **A file on the shelf is gone:** it was dropped somewhere, deleted, or is on a drive that's not connected.
 - **The brightness keys don't change the monitor:** move the mouse onto it, and check the permission under gear → **Displays**.
 - **A monitor says "Not available":** turn on **DDC/CI** in its own menu, or try another cable or port. Docks and adapters can
   block it too.
