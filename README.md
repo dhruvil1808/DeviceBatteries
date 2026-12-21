@@ -3,7 +3,7 @@
 <h1 align="center">Device Batteries</h1>
 
 <p align="center">One macOS desktop widget for the battery of <b>every</b> device you own —
-Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled like Apple's own Batteries widget.</p>
+Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and Bluetooth accessories — styled like Apple's own Batteries widget.</p>
 
 <p align="center">
   <img src="docs/images/small-dark.png" height="190" alt="Small widget">
@@ -26,9 +26,11 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
   the power source, time until full, a Low Power Mode switch (macOS asks for an administrator) and the apps using
   significant energy. See [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
 - **Your order:** click ↑↓ in the panel and drag batteries up or down. Small and medium widgets show the first 4, large the first 6.
-- **Mac + Bluetooth** (AirPods left/right/case, keyboards, mice that report a level): updates within about a minute.
+- **Mac + Bluetooth** (AirPods and their case, keyboards, mice that report a level): updates within about a minute.
+- **Earbuds at different levels** show the lower one, with both sides listed in the panel and large widget.
 - **Choose how often to check** devices and Low Power Mode, with a warning when a choice uses more battery.
 - **iPhone, iPad, Apple Watch** over Wi-Fi, while they're on the same network as your Mac — no iOS app to install.
+- **Apple Pencil** through its iPad, about every 10 minutes by default.
 - **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below.
 - **Low battery reminder** for every battery in the list: one notification at 20 % (or 10 %, 30 %, or off), then none until
   it has been charged.
@@ -95,7 +97,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | Mac | IOKit power-source notifications | live |
 | Apps using significant energy | `top`, adding up each app's processes | every 10–15 s, only while the This Mac page is open |
 | AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` + IOKit accessory power sources, every minute by default | ~1 min (last known level when disconnected) |
-| iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode comes from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
+| iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode and Apple Pencil come from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
 - `Hub/` — menu bar app: icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
@@ -109,7 +111,8 @@ The Mac app is signed with your Apple Development certificate and has no provisi
   The widget is sandboxed.
 - Only iPhones and iPads that already trust this Mac are contacted, and they're only asked for name, model and battery.
 - iOS doesn't answer questions about Low Power Mode, so every 10 minutes by default the app listens to the log of the device's
-  home screen process for up to 45 seconds. It keeps only device names and on/off, and discards everything else.
+  home screen process for up to 45 seconds. It keeps only device names, on/off and an Apple Pencil's
+  battery, and discards everything else.
   You can change how often, or turn it off, in the panel's settings.
 - The `DeviceReader` helper may load Homebrew's libimobiledevice, so library validation is off for that helper only.
 - Switching the Mac's Low Power Mode runs `pmset` through macOS's own administrator window. The app never sees your password.

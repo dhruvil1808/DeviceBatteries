@@ -18,7 +18,12 @@ public struct LowPowerLog: Codable, Equatable, Sendable {
         }
     }
 
-    private static func field(_ key: String, in s: String) -> String? {
+    /// Whether the message is about the iPhone or iPad that logged it, not something paired with it.
+    public static func isDeviceItself(_ message: String) -> Bool {
+        message.contains("BCBatteryDevice") && field("; internal = ", in: message) == "YES"
+    }
+
+    static func field(_ key: String, in s: String) -> String? {
         guard let start = s.range(of: key)?.upperBound, let end = s[start...].firstIndex(of: ";") else { return nil }
         return String(s[start..<end])
     }

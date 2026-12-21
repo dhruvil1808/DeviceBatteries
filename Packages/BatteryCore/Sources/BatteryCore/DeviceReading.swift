@@ -1,7 +1,7 @@
 import Foundation
 
 public enum DeviceKind: String, Codable, Sendable {
-    case mac, iphone, ipad, watch, airpods, headphones, keyboard, mouse, other
+    case mac, iphone, ipad, pencil, watch, airpods, headphones, keyboard, mouse, other
 }
 
 public struct SubLevel: Codable, Equatable, Sendable {

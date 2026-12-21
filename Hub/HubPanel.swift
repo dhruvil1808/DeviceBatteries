@@ -308,8 +308,8 @@ private extension LowPowerCheck {
     }
 
     var note: String {
-        self == .off ? "iPhone, iPad and Apple Watch aren't checked, so their rings won't turn yellow."
-            : "How often to check iPhone, iPad and Apple Watch. Each check reads the device's log for up to 45 seconds."
+        self == .off ? "iPhone, iPad and Apple Watch rings won't turn yellow, and Apple Pencil won't update."
+            : "How often to check iPhone, iPad and Apple Watch, and Apple Pencil's battery. Each check reads the device's log for up to 45 seconds."
     }
 }
 

@@ -53,7 +53,7 @@ final class ReminderCenter: NSObject, ObservableObject, UNUserNotificationCenter
         for item in reminder.due(items, limit: limit, now: now) {
             let content = UNMutableNotificationContent()
             content.title = "\(item.fullName) battery is low"
-            content.body = "\(item.level)% left. Charge it soon."
+            content.body = item.reminderText
             content.sound = .default
             // The same id replaces an earlier reminder for this battery.
             center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: nil)) { error in
