@@ -71,7 +71,8 @@ final class Displays: ObservableObject {
             if let level = AppleScreen.brightness(of: id) {
                 return Monitor(id: id, name: screen.localizedName, state: .ready, brightness: level, isApple: true)
             }
-            guard CGDisplayIsBuiltin(id) == 0 else { return nil }
+            // Sidecar and AirPlay screens ("aapl") have no cable; real monitors have a much smaller number.
+            guard CGDisplayIsBuiltin(id) == 0, CGDisplayVendorNumber(id) != 0x6161_706C else { return nil }
             return monitors.first { $0.id == id && !$0.isApple } ?? Monitor(id: id, name: screen.localizedName)
         }
         .sorted { CGDisplayIsBuiltin($0.id) > CGDisplayIsBuiltin($1.id) }
