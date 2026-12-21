@@ -12,6 +12,22 @@ final class HubController: ObservableObject {
     /// The user's order (DisplayItem ids), shared with the widget.
     @Published private(set) var order: [String] = []
 
+    @Published var batteryCheck = BatteryCheck(saved: UserDefaults.standard.object(forKey: batteryCheckKey) as? Int) {
+        didSet {
+            UserDefaults.standard.set(batteryCheck.rawValue, forKey: Self.batteryCheckKey)
+            wifi.batteryCheck = batteryCheck
+            bluetooth.setInterval(batteryCheck.interval)
+        }
+    }
+    private static let batteryCheckKey = "batteryCheckSeconds"
+    @Published var lowPowerCheck = LowPowerCheck(saved: UserDefaults.standard.object(forKey: lowPowerCheckKey) as? Int) {
+        didSet {
+            UserDefaults.standard.set(lowPowerCheck.rawValue, forKey: Self.lowPowerCheckKey)
+            wifi.lowPowerCheck = lowPowerCheck
+        }
+    }
+    private static let lowPowerCheckKey = "lowPowerCheckMinutes"
+
     private let store = ReadingsStore.sharedURL(groupID: AppGroup.id).map(ReadingsStore.init)
     private let orderStore = DisplayOrderStore.shared(groupID: AppGroup.id)
     private let mac = MacPowerSource()
@@ -28,13 +44,15 @@ final class HubController: ObservableObject {
         readings = store?.load() ?? []
         order = orderStore?.load() ?? []
         mac.observe { [weak self] in Task { @MainActor in self?.refresh() } }
-        bluetooth.start(interval: 60) { [weak self] rs in
+        bluetooth.start(interval: batteryCheck.interval) { [weak self] rs in
             Task { @MainActor in
                 self?.btReadings = rs
                 self?.refresh()
             }
         }
-        wifi.start { [weak self] rs in
+        wifi.batteryCheck = batteryCheck
+        wifi.lowPowerCheck = lowPowerCheck
+        wifi.start(stored: readings) { [weak self] rs in
             Task { @MainActor in
                 guard let self else { return }
                 for r in rs { self.wifiReadings[r.id] = r }

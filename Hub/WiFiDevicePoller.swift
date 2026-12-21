@@ -2,19 +2,25 @@ import Foundation
 import BatteryCore
 
 /// Reads trusted iPhones, iPads and paired Watches through the bundled DeviceReader helper.
-/// Also picks up their Low Power Mode every 10 minutes.
-/// Locked phones are only reachable now and then, so it looks often but reads each device at most once a minute.
+/// Also picks up their Low Power Mode, as often as the user chose.
+/// Locked phones are only reachable now and then, so it looks often but reads each device only as often as the user chose.
 final class WiFiDevicePoller {
     private static let lookInterval: TimeInterval = 15
-    private static let minReadInterval: TimeInterval = 55
     private static let timeout: TimeInterval = 30
-    /// Low Power Mode comes from the phone's log, which costs it more than a battery query: check rarely, briefly.
-    private static let lowPowerInterval: TimeInterval = 600
     private static let lowPowerTimeout: TimeInterval = 70
     /// How long to wait before looking for libimobiledevice again when it isn't installed.
     private static let missingLibraryDelay: TimeInterval = 600
 
     // All main-thread only.
+    var batteryCheck = BatteryCheck.standard
+    /// Low Power Mode comes from the phone's log, which costs it more than a battery query.
+    var lowPowerCheck = LowPowerCheck.standard {
+        didSet {
+            guard lowPowerCheck == .off, oldValue != .off else { return }
+            lowPower = LowPowerTracker()   // forget what we knew, so rings don't stay yellow
+            if !latest.isEmpty { publish() }
+        }
+    }
     private var timer: Timer?
     private var onResult: (([DeviceReading]) -> Void)?
     private var inFlight = false
@@ -25,8 +31,10 @@ final class WiFiDevicePoller {
     private var lowPowerChecked: [String: Date] = [:]
     private var lowPowerInFlight = false
 
-    func start(_ onResult: @escaping ([DeviceReading]) -> Void) {
+    /// `stored`: rows saved before a restart, for the last known Low Power Mode.
+    func start(stored: [DeviceReading], _ onResult: @escaping ([DeviceReading]) -> Void) {
         self.onResult = onResult
+        if lowPowerCheck != .off { lowPower = LowPowerTracker(stored: stored) }
         poll()
         timer = Timer.scheduledTimer(withTimeInterval: Self.lookInterval, repeats: true) { [weak self] _ in self?.poll() }
     }
@@ -44,7 +52,11 @@ final class WiFiDevicePoller {
         let now = Date()
         guard !inFlight, now >= notBefore else { return }
         inFlight = true
-        lastRead = lastRead.filter { now.timeIntervalSince($0.value) < Self.minReadInterval }
+        // Slightly under the interval, so timer jitter doesn't skip a turn. A due Low Power Mode check needs
+        // the device to be reachable, so it brings the next reading forward.
+        lastRead = lastRead.filter {
+            now.timeIntervalSince($0.value) < batteryCheck.interval - 5 && !isLowPowerDue($0.key, now: now)
+        }
         let skip = Array(lastRead.keys)
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let (output, status) = Self.runHelper(skip, timeout: Self.timeout)
@@ -66,12 +78,15 @@ final class WiFiDevicePoller {
         onResult?(lowPower.apply(to: Array(latest.values), now: Date()))
     }
 
+    private func isLowPowerDue(_ udid: String, now: Date) -> Bool {
+        guard !lowPowerInFlight, let interval = lowPowerCheck.interval else { return false }
+        return now.timeIntervalSince(lowPowerChecked[udid] ?? .distantPast) >= interval
+    }
+
     /// Checks one device that just answered and is due.
     private func checkLowPower(_ udids: [String]) {
         let now = Date()
-        guard !lowPowerInFlight, let udid = udids.first(where: {
-            now.timeIntervalSince(lowPowerChecked[$0] ?? .distantPast) >= Self.lowPowerInterval
-        }) else { return }
+        guard let udid = udids.first(where: { isLowPowerDue($0, now: now) }) else { return }
         lowPowerInFlight = true
         lowPowerChecked[udid] = now
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -79,7 +94,7 @@ final class WiFiDevicePoller {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.lowPowerInFlight = false
-                if self.lowPower.record(output, now: Date()) { self.publish() }
+                if self.lowPowerCheck != .off, self.lowPower.record(output, now: Date()) { self.publish() }
             }
         }
     }

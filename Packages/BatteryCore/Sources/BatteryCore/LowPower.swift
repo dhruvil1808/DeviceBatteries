@@ -28,7 +28,12 @@ public struct LowPowerLog: Codable, Equatable, Sendable {
 public struct LowPowerTracker: Sendable {
     private static let lifetime: TimeInterval = 3600
     private var known: [String: (value: Bool, at: Date)] = [:]
-    public init() {}
+    /// `stored`: rows saved before a restart.
+    public init(stored: [DeviceReading] = []) {
+        for r in stored where r.id.hasPrefix(WiFiDeviceParser.idPrefix) {
+            if let on = r.isLowPower { known[r.id] = (on, r.updatedAt) }
+        }
+    }
 
     /// Takes the DeviceReader helper's `--low-power` output (one JSON object per line). False if it had nothing.
     @discardableResult
