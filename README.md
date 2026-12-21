@@ -36,10 +36,13 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
 > Building it yourself takes a couple of minutes and only needs a free Apple ID.
 
 ## Install
+Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
+
 1. **Apple ID in Xcode:** Xcode → Settings → Accounts → **+** → Apple ID. Select your team →
    **Manage Certificates…** → **+** → **Apple Development** (once).
 2. **Build and install:**
    ```sh
+   brew install xcodegen
    git clone https://github.com/dhruvil1808/DeviceBatteries.git
    cd DeviceBatteries
    scripts/rebuild.sh

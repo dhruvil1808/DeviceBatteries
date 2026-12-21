@@ -1,0 +1,40 @@
+# Guide for AI coding assistants
+
+Device Batteries is a macOS menu bar app plus desktop widget. There is no download; it is built from source.
+Background is in [README.md](README.md); iPhone, iPad and Watch setup is in [docs/device-setup.md](docs/device-setup.md).
+
+## Installing it for someone
+Run the commands yourself. Steps marked **person** need clicks, a sign-in or a device in hand: explain them, then
+wait for the person to confirm. Never ask for their Apple ID password.
+
+1. **Check the Mac:** `sw_vers -productVersion` must be 15 or later.
+2. **Xcode:** `xcodebuild -version` must succeed.
+   **Person:** otherwise install Xcode from the App Store (a very large download) and open it once.
+3. **Homebrew:** `brew --version` must succeed.
+   **Person:** otherwise install it from https://brew.sh (it asks for the Mac password).
+4. **Tools:** `brew install xcodegen`. For iPhone, iPad or Watch also `brew install libimobiledevice`.
+5. **Certificate:** `security find-certificate -c "Apple Development" >/dev/null && echo ok` must print `ok`.
+   **Person:** otherwise Xcode → Settings → Accounts → **+** → Apple ID, then select the team →
+   **Manage Certificates…** → **+** → **Apple Development**.
+6. **Build and install:** `scripts/rebuild.sh`. It takes a few minutes, replaces `~/Applications/BatteriesHub.app`, and
+   restarts the app. Problems are explained in its output; the full build log is `build/last-build.log`.
+   **Person:** if macOS asks to use a signing key, enter the Mac password and choose **Always Allow**.
+7. **Check it runs:** `pgrep -x BatteriesHub` prints a process id, and this lists the batteries found:
+   `/usr/bin/log show --last 5m --info --predicate 'category == "hub"' --style compact | tail -1`
+8. **Person:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size. Then menu bar
+   battery icon → gear → **Open at Login**.
+
+### iPhone, iPad and Watch
+1. **Person:** connect the iPhone or iPad with a cable, unlock it, tap **Trust**. In Finder, select it → **General** →
+   **Show this iPhone when on Wi-Fi** (or **iPad**) → **Apply**.
+2. `idevice_id -l` lists devices on a cable. After unplugging, `idevice_id -n` lists them over Wi-Fi; try it several times
+   over a few minutes with the device unlocked, since locked devices answer only now and then.
+3. Run the log command from step 7 again: the device should be listed. A Watch appears through its paired iPhone.
+
+These tools print device ids; don't post them publicly.
+
+## Working on the code
+- Tests: `swift test --package-path Packages/BatteryCore`. Parsing, merging and ordering rules live there; add tests with changes.
+- `DeviceBatteries.xcodeproj` is generated from `project.yml` by `scripts/rebuild.sh`; edit `project.yml`, never the project.
+- `config.env` and `build/` are local and git-ignored. Keep team ids, serial numbers, and real device names out of commits.
+- `scripts/rebuild.sh` replaces the installed app, so ask before running it when you only need to check that the code builds.
