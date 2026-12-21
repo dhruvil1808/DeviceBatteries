@@ -7,10 +7,13 @@ struct PanelSettings: View {
     @Binding var iconShowsPercentage: Bool
     @Binding var energyModeDisplay: EnergyModeDisplay
     @Binding var lowBatteryLimit: LowBatteryLimit
+    @Binding var remindsWhenFull: Bool
     let remindersBlocked: Bool
     @Binding var batteryCheck: BatteryCheck
     @Binding var lowPowerCheck: LowPowerCheck
     let onBack: () -> Void
+    /// Brought back when low battery notifications are turned on again.
+    @AppStorage("lowBatteryLastLimit") private var lastLimit = LowBatteryLimit.at20.rawValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -37,10 +40,15 @@ struct PanelSettings: View {
                           choices: EnergyModeDisplay.allCases, name: \.title)
             }
 
-            PanelCard(note: lowBatteryLimit == .off ? nil : "Notifies you once when any battery in your list runs low.",
-                      warning: isBlocked ? "Notifications are turned off for this app." : nil) {
-                ChoiceRow(title: "Low Battery Reminder", symbol: "bell.badge.fill", color: .red, selection: $lowBatteryLimit,
-                          choices: LowBatteryLimit.allCases, name: \.title)
+            PanelCard(heading: "Notifications", warning: isBlocked ? "Notifications are turned off for this app." : nil) {
+                SwitchRow(title: "Low Battery", symbol: "battery.25percent", color: .red, isOn: remindsWhenLow)
+                if lowBatteryLimit != .off {
+                    RowDivider()
+                    ChoiceRow(title: "Notify At", symbol: "bell.fill", color: .red, selection: $lowBatteryLimit,
+                              choices: LowBatteryLimit.allCases.filter { $0 != .off }, name: \.title)
+                }
+                RowDivider()
+                SwitchRow(title: "Fully Charged", symbol: "battery.100percent.bolt", color: .green, isOn: $remindsWhenFull)
             }
             if isBlocked {
                 Button("Open Notification Settings…") {
@@ -62,7 +70,15 @@ struct PanelSettings: View {
         .padding(.bottom, 14)
     }
 
-    private var isBlocked: Bool { remindersBlocked && lowBatteryLimit != .off }
+    private var isBlocked: Bool { remindersBlocked && (lowBatteryLimit != .off || remindsWhenFull) }
+
+    private var remindsWhenLow: Binding<Bool> {
+        Binding(get: { lowBatteryLimit != .off }, set: { on in
+            if !on { lastLimit = lowBatteryLimit.rawValue }
+            let last = LowBatteryLimit(saved: lastLimit)
+            lowBatteryLimit = !on ? .off : last == .off ? .at20 : last
+        })
+    }
 
     private var batteryWarning: String? {
         if batteryCheck.usesMoreBattery { return "Checking this often uses more battery on your iPhone, iPad and Mac." }
@@ -76,7 +92,7 @@ private extension EnergyModeDisplay {
 }
 
 private extension LowBatteryLimit {
-    var title: String { self == .off ? "Off" : "At \(rawValue)%" }
+    var title: String { "\(rawValue)%" }
 }
 
 private extension BatteryCheck {
