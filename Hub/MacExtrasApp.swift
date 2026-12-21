@@ -5,8 +5,8 @@ import BatteryCore
 @main
 struct MacExtrasApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
-    /// The app is always reachable through the island, so the icon can go.
-    @AppStorage("showsMenuBarIcon") private var showsMenuBarIcon = true
+    /// Extra: the app is always reachable through the island.
+    @AppStorage("showsMenuBarIcon") private var showsMenuBarIcon = false
 
     var body: some Scene {
         MenuBarExtra(isInserted: $showsMenuBarIcon) {

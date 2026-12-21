@@ -1,6 +1,6 @@
 # Guide for AI coding assistants
 
-MacExtras is a macOS menu bar app (batteries, sound and shortcuts) plus a desktop widget called Device Batteries, which is also
+MacExtras is a macOS app in the notch (batteries, sound and shortcuts) plus a desktop widget called Device Batteries, which is also
 the name of the Xcode project. There is no download; it is built from source.
 Background is in [README.md](README.md); iPhone, iPad and Watch setup is in [docs/device-setup.md](docs/device-setup.md).
 
@@ -22,9 +22,9 @@ wait for the person to confirm. Never ask for their Apple ID password.
    **Person:** if macOS asks to use a signing key, enter the Mac password and choose **Always Allow**.
 7. **Check it runs:** `pgrep -x MacExtras` prints a process id, and this lists the batteries found:
    `/usr/bin/log show --last 5m --info --predicate 'category == "hub"' --style compact | tail -1`
-8. **Person:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size. Then menu bar
-   battery icon → gear → **Open at Login**.
-9. **Person, optional:** to use this app's icon instead of Apple's, turn off **Battery** in System Settings → **Menu Bar**
+8. **Person:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size. Then click
+   the notch → gear → **Open at Login**.
+9. **Person, optional:** to use this app's battery icon instead of Apple's, turn on gear → **General** → **Menu Bar Icon** and turn off **Battery** in System Settings → **Menu Bar**
    (macOS 15: **Control Center**). Do step 8 first, or no battery icon is left after a restart.
 10. **Person, optional:** gear → **General** turns on **Sound** (volume and speakers for each app, preferred microphone) and
     **Shortcuts** (Windows habits). Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on

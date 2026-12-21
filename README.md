@@ -2,7 +2,7 @@
 
 <h1 align="center">MacExtras</h1>
 
-<p align="center">A macOS menu bar app and desktop widget with things macOS leaves out:<br>
+<p align="center">An app in your Mac's notch, and a desktop widget, with things macOS leaves out:<br>
 the battery of <b>every</b> device you own, volume and speakers for each app, and Windows-style shortcuts.</p>
 
 <p align="center">
@@ -24,7 +24,7 @@ It started as a battery widget, so this project and the widget are still called 
 
 ## Features
 Click the notch and the app opens out of it; click elsewhere or press Esc to close it. On screens without a notch there's a
-small black tab at the top instead. It also opens from the menu bar icon, which you can turn off.
+small black tab at the top instead. A menu bar icon is optional: gear → **General** → **Menu Bar Icon**.
 
 Turn each part on or off under gear → **General**.
 
@@ -96,19 +96,19 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
    ```
    The script detects your team, builds the app, installs it to `~/Applications/MacExtras.app` and starts it.
    An older `BatteriesHub.app` (its former name) is replaced.
-   A battery icon appears in the menu bar.
+   It opens out of the notch, with a welcome page the first time.
 3. **Add the widget:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size.
-4. **Start at login:** click the menu bar battery icon → the gear → turn on **Open at Login**.
+4. **Start at login:** click the notch → the gear → turn on **Open at Login**.
 5. **Sound and Shortcuts (optional):** turn them on in the welcome page, or later under gear → **General**.
    - Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on MacExtras, or add it with **+**.
    - For sound, macOS asks the first time you change an app's volume or speakers.
 6. **iPhone, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 2 minutes).
 
 ### Replacing the Mac's battery icon
-The menu bar icon follows your Mac's battery and is drawn like the one in macOS 27.
+The optional menu bar icon follows your Mac's battery and is drawn like the one in macOS 27.
 
-1. Click it → the gear → turn on **Open at Login**, so it's there after a restart. **Show Percentage** is
-   there too, under **Batteries**.
+1. Click the notch → the gear → turn on **Menu Bar Icon**, and **Open at Login** so it's there after a restart.
+   **Show Percentage** is under **Batteries**.
 2. Hide Apple's icon: on macOS 26 or later, System Settings → **Menu Bar** → turn off **Battery**. On macOS 15 it's under
    System Settings → **Control Center**.
 
@@ -137,7 +137,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
 - `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order (`swift test --package-path Packages/ExtrasCore`).
 - `Hub/Island/` — the window around the notch that the panel opens out of.
-- `Hub/` — menu bar app: icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
+- `Hub/` — the app: menu bar icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
   `Hub/Sound` and `Hub/Shortcuts` hold those two parts. App volumes use Core Audio process taps, and shortcuts an event tap.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.
 - `Widget/` — WidgetKit extension (sandboxed) that only reads the shared file.
@@ -162,7 +162,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 
 ## Troubleshooting
 - **Widget says batteries are turned off:** turn on gear → **General** → **Batteries**.
-- **Widget says "Open MacExtras":** start the app from `~/Applications`; check the menu bar icon.
+- **Widget says "Open MacExtras":** start the app from `~/Applications`; click the notch to check that it's running.
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
 - **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'` for batteries, or `"extras"` for sound and shortcuts.
 - **No battery notifications:** turn them on in the panel's settings, and allow notifications for MacExtras in

@@ -37,7 +37,7 @@ struct PanelSettings: View {
     @Binding var lowPowerCheck: LowPowerCheck
     @State var page = SettingsPage.general
     let onBack: () -> Void
-    @AppStorage("showsMenuBarIcon") private var showsMenuBarIcon = true
+    @AppStorage("showsMenuBarIcon") private var showsMenuBarIcon = false
     /// Brought back when low battery notifications are turned on again.
     @AppStorage("lowBatteryLastLimit") private var lastLimit = LowBatteryLimit.at20.rawValue
 
@@ -106,8 +106,10 @@ struct PanelSettings: View {
 
     private var batteries: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PanelCard(heading: "Menu Bar") {
-                SwitchRow(title: "Show Percentage", symbol: "percent", color: .green, isOn: $iconShowsPercentage)
+            if showsMenuBarIcon {
+                PanelCard(heading: "Menu Bar") {
+                    SwitchRow(title: "Show Percentage", symbol: "percent", color: .green, isOn: $iconShowsPercentage)
+                }
             }
 
             PanelCard(heading: "Notifications", warning: isBlocked ? "Notifications are turned off for this app." : nil) {
