@@ -17,6 +17,11 @@ public enum DisplayOrder {
         }.map(\.element)
     }
 
+    /// Where a row lands after being dragged `distance` points down (negative: up).
+    public static func dropIndex(from index: Int, distance: Double, rowHeight: Double, count: Int) -> Int {
+        min(max(0, index + Int((distance / rowHeight).rounded())), max(0, count - 1))
+    }
+
     /// New saved order after moving `id` to `index` among the visible items.
     /// Saved devices that aren't visible right now keep their place.
     public static func moving(_ id: String, to index: Int, visible: [String], saved: [String]) -> [String] {

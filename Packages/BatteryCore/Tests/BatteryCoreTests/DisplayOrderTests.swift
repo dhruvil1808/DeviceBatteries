@@ -27,6 +27,19 @@ final class DisplayOrderTests: XCTestCase {
         XCTAssertEqual(DisplayOrder.moving("c", to: 0, visible: ["a", "b", "c"], saved: ["gone", "a", "b"]), ["gone", "c", "a", "b"])
     }
 
+    // A dragged row lands on the slot its middle is over, and never outside the list.
+    func testDropIndex() {
+        func drop(_ from: Int, _ distance: Double) -> Int {
+            DisplayOrder.dropIndex(from: from, distance: distance, rowHeight: 40, count: 5)
+        }
+        XCTAssertEqual(drop(2, 0), 2)
+        XCTAssertEqual(drop(2, 19), 2)
+        XCTAssertEqual(drop(2, 21), 3)
+        XCTAssertEqual(drop(2, -85), 0)
+        XCTAssertEqual(drop(2, -900), 0)
+        XCTAssertEqual(drop(2, 900), 4)
+    }
+
     func testStoreRoundTripAndMissingFile() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }

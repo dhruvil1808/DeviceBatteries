@@ -9,104 +9,178 @@ struct HubPanel: View {
     let onRefresh: () -> Void
     let onMove: (_ id: String, _ index: Int) -> Void
     let onQuit: () -> Void
+    @State private var showingSettings = false
     @State private var reordering = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Batteries").font(.system(size: 13, weight: .semibold))
-                Spacer()
-                if items.count > 1 {
-                    Button { reordering.toggle() } label: {
-                        if reordering {
-                            Text("Done").font(.system(size: 12, weight: .medium))
-                        } else {
-                            Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .medium))
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Choose the order used by the widgets")
-                    .accessibilityLabel(reordering ? "Done" : "Change order")
-                }
-                Button(action: onRefresh) {
-                    Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .medium))
-                }
-                .buttonStyle(.borderless)
-                .help("Refresh now")
-            }
-            .padding(.horizontal, 14)
-            .padding(.top, 12)
-            .padding(.bottom, 6)
-
-            if reordering {
-                Text("Small and medium widgets show the first \(WidgetCapacity.medium), large shows the first \(WidgetCapacity.large).")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 6)
-            }
-
-            if items.isEmpty {
-                Text("No batteries found yet")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 20)
-            } else {
-                VStack(spacing: 2) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        HStack(spacing: 6) {
-                            BatteryRow(item: item, now: now, ringSize: 30)
-                            if reordering { moveButtons(item, at: index) }
-                        }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary.opacity(0.5)))
-                    }
-                }
-                .padding(.horizontal, 6)
-            }
-
-            Divider().padding(.top, 10)
-
-            Toggle(isOn: $openAtLogin) {
-                Text("Open at Login").font(.system(size: 13))
-            }
-            .toggleStyle(.switch)
-            .controlSize(.mini)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-
-            Divider()
-
-            Button(action: onQuit) {
-                Text("Quit Batteries Hub").font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.borderless)
-            .keyboardShortcut("q")
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
+            if showingSettings { settings } else { batteries }
         }
         .frame(width: 290)
-        .onDisappear { reordering = false }
-    }
-
-    private func moveButtons(_ item: DisplayItem, at index: Int) -> some View {
-        HStack(spacing: 4) {
-            moveButton("arrow.up.to.line", "Move \(item.title) to top", disabled: index == 0) { onMove(item.id, 0) }
-            moveButton("chevron.up", "Move \(item.title) up", disabled: index == 0) { onMove(item.id, index - 1) }
-            moveButton("chevron.down", "Move \(item.title) down", disabled: index == items.count - 1) { onMove(item.id, index + 1) }
+        .onDisappear {
+            showingSettings = false
+            reordering = false
         }
     }
 
-    private func moveButton(_ symbol: String, _ label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).frame(width: 18, height: 22).contentShape(Rectangle())
+    @ViewBuilder private var batteries: some View {
+        HStack(spacing: 10) {
+            Text("Batteries").font(.system(size: 13, weight: .semibold))
+            Spacer()
+            if reordering {
+                Button("Done") { reordering = false }
+                    .font(.system(size: 12, weight: .medium))
+                    .buttonStyle(.borderless)
+                    .keyboardShortcut(.defaultAction)
+            } else {
+                if items.count > 1 {
+                    headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
+                }
+                headerButton("arrow.clockwise", "Refresh now", action: onRefresh)
+                headerButton("gearshape", "Settings") { showingSettings = true }
+                    .keyboardShortcut(",")
+            }
+        }
+        .frame(height: 16)
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .padding(.bottom, 6)
+
+        if items.isEmpty {
+            Text("No batteries found yet")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 20)
+        } else {
+            ReorderableBatteryList(items: items, now: now, isEnabled: reordering, onMove: onMove)
+                .padding(.horizontal, 6)
+            if reordering {
+                Text("Drag to reorder. Widgets show the top \(WidgetCapacity.medium) or \(WidgetCapacity.large).")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
+            }
+        }
+
+        Divider().padding(.top, 10)
+        Button(action: onQuit) {
+            Text("Quit Batteries Hub").font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .disabled(disabled)
+        .keyboardShortcut("q")
+    }
+
+    @ViewBuilder private var settings: some View {
+        HStack(spacing: 6) {
+            Button { showingSettings = false } label: {
+                Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
+                    .frame(width: 16, height: 16).contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .keyboardShortcut(.cancelAction)
+            .help("Back")
+            .accessibilityLabel("Back")
+            Text("Settings").font(.system(size: 13, weight: .semibold))
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+
+        Divider()
+
+        Toggle(isOn: $openAtLogin) {
+            Text("Open at Login").font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toggleStyle(.switch)
+        .controlSize(.mini)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private func headerButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 12, weight: .medium))
+                .frame(width: 16, height: 16).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+/// Battery rows. While enabled they can be dragged up and down; the others make room while dragging.
+private struct ReorderableBatteryList: View {
+    let items: [DisplayItem]
+    let now: Date
+    let isEnabled: Bool
+    let onMove: (_ id: String, _ index: Int) -> Void
+
+    private static let rowHeight: CGFloat = 38
+    private static let spacing: CGFloat = 2
+    private static let step = rowHeight + spacing
+
+    @State private var draggedID: String?
+    @State private var distance: CGFloat = 0
+
+    private var from: Int? { items.firstIndex { $0.id == draggedID } }
+    private var target: Int? {
+        from.map { DisplayOrder.dropIndex(from: $0, distance: distance, rowHeight: Self.step, count: items.count) }
+    }
+
+    var body: some View {
+        VStack(spacing: Self.spacing) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                let isDragged = item.id == draggedID
+                HStack(spacing: 8) {
+                    BatteryRow(item: item, now: now, ringSize: 30)
+                    if isEnabled {
+                        Image(systemName: "line.3.horizontal").font(.system(size: 12)).foregroundStyle(.tertiary)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .frame(height: Self.rowHeight)
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: 8)
+                    // Opaque while dragged, so the rows underneath don't show through.
+                    if isDragged { shape.fill(.background).shadow(color: .black.opacity(0.3), radius: 4, y: 1) }
+                    shape.fill(.quaternary.opacity(0.5))
+                }
+                .contentShape(Rectangle())
+                .offset(y: isDragged ? distance : shift(index))
+                .animation(isDragged || draggedID == nil ? nil : .easeOut(duration: 0.15), value: target)
+                .zIndex(isDragged ? 1 : 0)
+                .gesture(drag(item), isEnabled: isEnabled)
+                .accessibilityElement(children: .combine)
+                .accessibilityAction(named: "Move up") { onMove(item.id, index - 1) }
+                .accessibilityAction(named: "Move down") { onMove(item.id, index + 1) }
+            }
+        }
+    }
+
+    /// How far a row moves aside for the dragged one.
+    private func shift(_ index: Int) -> CGFloat {
+        guard let from, let target else { return 0 }
+        if from < index, index <= target { return -Self.step }
+        if target <= index, index < from { return Self.step }
+        return 0
+    }
+
+    private func drag(_ item: DisplayItem) -> some Gesture {
+        // Global: the row itself moves, so distances in its own space would jitter.
+        DragGesture(minimumDistance: 4, coordinateSpace: .global)
+            .onChanged {
+                draggedID = item.id
+                distance = $0.translation.height
+            }
+            .onEnded { _ in
+                if let from, let target, from != target { onMove(item.id, target) }
+                draggedID = nil
+                distance = 0
+            }
     }
 }
