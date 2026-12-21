@@ -13,7 +13,7 @@ extension LevelBand {
 }
 
 /// Apple-style battery ring: tinted track, coloured arc, device glyph in the middle,
-/// bolt in a notch at the top while charging.
+/// bolt in a gap at the top while charging.
 struct BatteryRing: View {
     let item: DisplayItem
     var size: CGFloat = 52
@@ -21,22 +21,26 @@ struct BatteryRing: View {
     var body: some View {
         let color = LevelBand(level: item.level, isLowPower: item.reading.isLowPower == true).color
         let line = max(3, size * 0.1)
+        // While charging the ring is open at the top, so the bolt stands clear of it on any background.
+        let gap: CGFloat = item.isCharging == true ? 0.085 : 0
         ZStack {
-            Circle().stroke(color.opacity(0.28), lineWidth: line)
             Circle()
-                .trim(from: 0, to: max(0.02, CGFloat(item.level) / 100))
+                .trim(from: gap, to: 1 - gap)
+                .stroke(color.opacity(0.28), style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Circle()
+                .trim(from: gap, to: gap + (1 - 2 * gap) * max(0.02, CGFloat(item.level) / 100))
                 .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Image(systemName: item.symbol)
                 .font(.system(size: size * 0.5, weight: .regular))
                 .foregroundStyle(.primary)
+                .offset(y: item.isCharging == true ? size * 0.04 : 0)   // room for the bolt
             if item.isCharging == true {
                 Image(systemName: "bolt.fill")
-                    .font(.system(size: size * 0.2, weight: .bold))
+                    .font(.system(size: size * 0.29, weight: .bold))
                     .foregroundStyle(color)
-                    .padding(size * 0.03)
-                    .background(Circle().fill(.background))
-                    .offset(y: -size / 2)
+                    .offset(y: -size * 0.46)
             }
         }
         .frame(width: size, height: size)
