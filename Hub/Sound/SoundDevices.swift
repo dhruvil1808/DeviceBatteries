@@ -35,6 +35,17 @@ final class SoundDevices: ObservableObject {
 
     func name(_ id: String) -> String { order.devices.first { $0.id == id }?.name ?? "Unknown device" }
 
+    func symbol(_ id: String) -> String {
+        let connection: DeviceConnection = switch connected[id]?.number(kAudioDevicePropertyTransportType) {
+        case kAudioDeviceTransportTypeBuiltIn: .builtIn
+        case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: .bluetooth
+        case kAudioDeviceTransportTypeHDMI, kAudioDeviceTransportTypeDisplayPort, kAudioDeviceTransportTypeThunderbolt: .display
+        case kAudioDeviceTransportTypeAirPlay: .airPlay
+        default: .other
+        }
+        return deviceSymbol(name: name(id), connection: connection, isMicrophone: kind == .input)
+    }
+
     func use(_ id: String) {
         recentChange = nil   // picked by hand
         select(id)
