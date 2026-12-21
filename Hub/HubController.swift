@@ -9,8 +9,11 @@ private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "DeviceBatte
 @MainActor
 final class HubController: ObservableObject {
     @Published private(set) var readings: [DeviceReading] = []
+    /// The user's order (DisplayItem ids), shared with the widget.
+    @Published private(set) var order: [String] = []
 
     private let store = ReadingsStore.sharedURL(groupID: AppGroup.id).map(ReadingsStore.init)
+    private let orderStore = DisplayOrderStore.shared(groupID: AppGroup.id)
     private let mac = MacPowerSource()
     private let bluetooth = BluetoothPoller()
     /// nil until the first Bluetooth poll finishes, so stored rows aren't wiped at launch.
@@ -26,6 +29,7 @@ final class HubController: ObservableObject {
 
     init() {
         readings = store?.load() ?? []
+        order = orderStore?.load() ?? []
         mac.observe { [weak self] in Task { @MainActor in self?.refresh() } }
         bluetooth.start(interval: 60) { [weak self] rs in
             Task { @MainActor in
@@ -80,6 +84,21 @@ final class HubController: ObservableObject {
         // Heartbeat writes only refresh timestamps; the widget's 15-min timeline reads them without a reload.
         if result == .changed {
             WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
+    /// Every battery in the user's order.
+    var items: [DisplayItem] { DisplayOrder.apply(order, to: displayItems(readings)) }
+
+    func move(_ id: String, to index: Int) {
+        let new = DisplayOrder.moving(id, to: index, visible: items.map(\.id), saved: order)
+        guard new != order else { return }
+        do {
+            try orderStore?.save(new)
+            order = new
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch {
+            log.error("saving order failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 

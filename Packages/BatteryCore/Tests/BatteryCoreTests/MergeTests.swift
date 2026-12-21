@@ -77,4 +77,22 @@ final class MergeTests: XCTestCase {
         let out = mergeReadings(previous: stored, mac: nil, bluetooth: [], files: nil, now: t0 + 600)
         XCTAssertEqual(out, stored)
     }
+
+    // macOS stops reporting AirPods when they're away, while a mouse still reports: keep the last known level.
+    func testDeviceMissingFromPollKeepsLastKnownRow() {
+        let stored = [bt("AirPods", 100, connected: true, at: t0)]
+        let out = mergeReadings(previous: stored, mac: nil, bluetooth: [bt("Mouse", 65, connected: true, at: t0 + 600)],
+                                files: nil, now: t0 + 600)
+        XCTAssertEqual(out.map(\.id), ["bt:AirPods", "bt:Mouse"])
+        XCTAssertEqual(out.first?.updatedAt, t0)
+        XCTAssertEqual(out.first?.isConnected, false)
+    }
+
+    // Unpaired devices don't stay forever.
+    func testDeviceMissingForAWeekIsDropped() {
+        let week: TimeInterval = 7 * 86400
+        let out = mergeReadings(previous: [bt("Old", 50, connected: false, at: t0)], mac: nil,
+                                bluetooth: [bt("Mouse", 65, connected: true, at: t0 + week + 1)], files: nil, now: t0 + week + 1)
+        XCTAssertEqual(out.map(\.id), ["bt:Mouse"])
+    }
 }

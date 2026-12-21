@@ -17,6 +17,7 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
 ## Features
 - **Desktop widget** in small, medium and large sizes, light and dark mode.
 - **Menu bar panel** (Batteries Hub) listing every device, with *Open at Login*.
+- **Your order:** click ↑↓ in the panel to rank your batteries. Small and medium widgets show the first 4, large the first 6.
 - **Mac + Bluetooth** (AirPods left/right/case, keyboards, mice that report a level): updates within about a minute.
 - **iPhone, iPad, Apple Watch** via a free Shortcuts recipe that saves a tiny file to iCloud Drive — no iOS app to install.
 - **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Disconnected
@@ -63,7 +64,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | Source | How | Freshness |
 |---|---|---|
 | Mac | IOKit power-source notifications | live |
-| AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` every 60 s | ~1 min (last known level when disconnected) |
+| AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` + IOKit accessory power sources, every 60 s | ~1 min (last known level when disconnected) |
 | iPhone, iPad | Shortcuts automations save `DeviceBatteries/<Device Name>.json` to iCloud Drive; the Hub scans every 30 s | on each automation (charger, battery level, time of day) |
 | Apple Watch | the same shortcut, run on the Watch | whenever it runs (complication tap, workout start, Siri) |
 
@@ -83,7 +84,8 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **Widget says "Open Batteries Hub":** start the app from `~/Applications`; check the menu bar icon.
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
 - **Debug log:** `/usr/bin/log stream --info --predicate 'process == "BatteriesHub"'`
-- **Keyboard/mouse missing:** some accessories (e.g. many Logitech models) don't report a battery level to macOS.
+- **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
+- **A device is in the panel but not the widget:** move it higher with ↑↓ in the panel.
 
 ## License
 [MIT](LICENSE)
