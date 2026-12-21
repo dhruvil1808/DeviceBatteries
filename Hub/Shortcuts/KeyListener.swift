@@ -17,6 +17,7 @@ final class KeyListener: ObservableObject {
     private var held: Set<Int64> = []
     private var timer: Timer?
     private let snapper = WindowSnapper()
+    private let switcher = WindowSwitcher()
     /// Marks key presses sent by this app, so it doesn't react to them.
     private static let mark: Int64 = 0x4D455854
 
@@ -33,6 +34,7 @@ final class KeyListener: ObservableObject {
     }
 
     func stop() {
+        switcher.cancel()
         timer?.invalidate()
         if let tap { CFMachPortInvalidate(tap) }
         tap = nil
@@ -48,7 +50,8 @@ final class KeyListener: ObservableObject {
     }
 
     private func start() {
-        let events = CGEventMask(1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue)
+        let events = CGEventMask(1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue
+                                 | 1 << CGEventType.flagsChanged.rawValue)
         tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: events,
                                 callback: { proxy, type, event, info in
             let listener = Unmanaged<KeyListener>.fromOpaque(info!).takeUnretainedValue()
@@ -66,8 +69,16 @@ final class KeyListener: ObservableObject {
             return false
         }
         guard event.getIntegerValueField(.eventSourceUserData) != Self.mark else { return false }
+        if type == .flagsChanged {
+            if !event.flags.contains(.maskAlternate) { switcher.release() }
+            return false
+        }
         let code = event.getIntegerValueField(.keyboardEventKeycode)
         if type == .keyUp { return held.remove(code) != nil }
+        if switcher.isActive, steerSwitcher(code, backward: event.flags.contains(.maskShift)) {
+            held.insert(code)
+            return true
+        }
         let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
         if isRepeat, held.contains(code) { return true }   // holding Delete shouldn't empty the folder
 
@@ -84,12 +95,28 @@ final class KeyListener: ObservableObject {
         return true
     }
 
+    /// Keys while the switcher is open. Returns false for those it doesn't use.
+    private func steerSwitcher(_ code: Int64, backward: Bool) -> Bool {
+        switch Int(code) {
+        case kVK_Tab: switcher.move(by: backward ? -1 : 1)
+        case kVK_LeftArrow: switcher.move(by: -1)
+        case kVK_RightArrow: switcher.move(by: 1)
+        case kVK_UpArrow: switcher.moveRow(by: -1)
+        case kVK_DownArrow: switcher.moveRow(by: 1)
+        case kVK_Return, kVK_ANSI_KeypadEnter: switcher.release()
+        case kVK_Escape: switcher.cancel()
+        default: return false
+        }
+        return true
+    }
+
     private func key(_ code: Int64, _ modifiers: Modifiers, _ event: CGEvent) -> Key? {
         switch Int(code) {
         case kVK_Return, kVK_ANSI_KeypadEnter: return .enter
         case kVK_F2: return .f2
         case kVK_Delete, kVK_ForwardDelete: return .delete
         case kVK_Escape: return .escape
+        case kVK_Tab: return .tab
         case kVK_LeftArrow: return .left
         case kVK_RightArrow: return .right
         case kVK_UpArrow: return .up
@@ -127,6 +154,7 @@ final class KeyListener: ObservableObject {
         case .takeScreenshot:   // the Mac's own "copy part of the screen"
             for event in Self.events(CGKeyCode(kVK_ANSI_4), [.maskCommand, .maskShift, .maskControl]) { event.post(tap: .cghidEventTap) }
         case .muteMicrophone: DispatchQueue.main.async { self.onMuteMicrophone() }
+        case .switchWindows(let backward): switcher.press(backward: backward)
         case .openClipboard: Task { await SystemClipboard.open() }
         case .openActivityMonitor:
             NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))

@@ -2,11 +2,11 @@ import Foundation
 
 /// The Windows habits that can be switched on and off.
 public enum Shortcut: String, CaseIterable, Sendable {
-    case cut, open, trash, snap, finder, desktop, lock, screenshot, activity, microphone, clipboard
+    case cut, open, trash, snap, finder, desktop, lock, screenshot, activity, microphone, clipboard, windows
 }
 
 public enum Key: Equatable, Sendable {
-    case x, v, e, d, l, s, m, enter, f2, delete, escape, left, right, up, down
+    case x, v, e, d, l, s, m, tab, enter, f2, delete, escape, left, right, up, down
 }
 
 public struct Modifiers: OptionSet, Hashable, Sendable {
@@ -24,7 +24,7 @@ public enum KeyAction: Equatable, Sendable {
     // Only when files, not text, have the keyboard focus in Finder.
     case cutFiles, moveFiles, openFiles, renameFile, trashFiles
     // Anywhere.
-    case snap(Direction), openFinder, showDesktop, lockScreen, takeScreenshot, openActivityMonitor, muteMicrophone, openClipboard
+    case snap(Direction), openFinder, showDesktop, lockScreen, takeScreenshot, openActivityMonitor, muteMicrophone, openClipboard, switchWindows(backward: Bool)
 
     public var isForFiles: Bool {
         switch self {
@@ -50,6 +50,8 @@ public func keyAction(_ key: Key, _ modifiers: Modifiers, enabled: Set<Shortcut>
     case (.e, .windows): (.finder, .openFinder)
     case (.d, .windows): (.desktop, .showDesktop)
     case (.l, .windows): (.lock, .lockScreen)
+    case (.tab, .option): (.windows, .switchWindows(backward: false))
+    case (.tab, [.option, .shift]): (.windows, .switchWindows(backward: true))
     case (.v, .windows): (.clipboard, .openClipboard)
     case (.m, .windows): (.microphone, .muteMicrophone)
     case (.s, [.control, .option, .shift]): (.screenshot, .takeScreenshot)

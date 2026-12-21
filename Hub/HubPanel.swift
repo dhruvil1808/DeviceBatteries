@@ -76,7 +76,7 @@ struct HubPanel: View {
 
     @ViewBuilder private var soundPage: some View {
         if let sound = extras.sound {
-            SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes, mute: extras.microphone)
+            SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes, mute: extras.microphone, nowPlaying: sound.nowPlaying)
                 .onAppear { sound.volumes.refresh() }
         }
     }

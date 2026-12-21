@@ -7,10 +7,18 @@ struct SoundPage: View {
     @ObservedObject var speakers: SoundDevices
     @ObservedObject var volumes: AppVolumes
     let mute: MicrophoneMute
+    let nowPlaying: NowPlaying
 
     @Environment(\.isWide) private var isWide
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            NowPlayingCard(playing: nowPlaying)
+            columns
+        }
+    }
+
+    @ViewBuilder private var columns: some View {
         if isWide {
             HStack(alignment: .top, spacing: 0) {
                 apps.frame(width: 268)
