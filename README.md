@@ -62,6 +62,8 @@ Turn each part on or off under gear → **General**.
 ### Sound
 Off until you turn it on, in the welcome page or under gear → **General**.
 
+- **Now playing:** the song in Spotify or Apple Music, with play and skip buttons. macOS doesn't tell apps like this one what's
+  playing elsewhere, such as in a browser.
 - **Volume for each app** that plays sound: drag anywhere on its row, or click its icon to mute it. Volumes are remembered.
 - **Speakers for each app,** when more than one is connected: music on one, everything else on another.
 - **Choose the Mac's speakers and microphone** in one click.
@@ -78,6 +80,7 @@ Windows key.
 |---|---|
 | ⌘X, then ⌘V | Move files in Finder. Nothing moves until you paste |
 | Enter / F2 / Delete | Open / rename / move to the Trash in Finder (F2 is fn+F2 on most Mac keyboards) |
+| ⌥Tab | Switch between all windows, like Alt+Tab |
 | ⌃⌥ ← → ↑ ↓ | Snap a window to a half or quarter, fill the screen, restore, minimize |
 | ⌃⌥E, ⌃⌥D, ⌃⌥L | Open Finder, show the desktop, lock the screen |
 | ⌃⌥V | Open the Mac's own clipboard history, like Win+V (macOS 26 or later) |
@@ -85,6 +88,12 @@ Windows key.
 | ⌃⌥⇧S, ⌃⇧Esc | Copy part of the screen, open Activity Monitor |
 
 <p align="center"><img src="docs/images/notch-shortcuts.png" width="560" alt="Shortcuts settings"></p>
+
+**Switching windows:** hold ⌥ and press Tab until the window you want is highlighted, then let go. ⇧Tab goes back, the arrow keys
+and clicking work too, and Esc cancels. Minimized windows are included. It shows icons and names; **Show Previews** adds pictures
+of the windows, which needs the Screen Recording permission.
+
+<p align="center"><img src="docs/images/switcher.png" width="560" alt="Window switcher with seven windows"></p>
 
 While you rename, search or use a dialog, keys work as usual. The ⌃⌥ shortcuts and ⌃⇧Esc pause while VoiceOver is on,
 because it uses the same keys.
@@ -142,6 +151,7 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
 4. **Start at login:** click the notch (or the menu bar icon) → the gear → turn on **Open at Login**.
 5. **Sound and Shortcuts (optional):** turn them on in the welcome page, or later under gear → **General**.
    - Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on MacExtras, or add it with **+**.
+   - Window previews need Screen Recording, and the play and skip buttons ask to control Spotify or Music. Both are optional.
    - For sound, macOS asks the first time you change an app's volume or speakers.
 6. **iPhone, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 2 minutes).
 
@@ -198,8 +208,10 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **Shortcuts** and **Brightness Keys** only compare keys with the ones listed above; nothing you type is saved or logged.
 - **Sound** from an app whose volume or speakers you changed passes through this app on its way out, and is never recorded.
   Other apps' sound isn't touched.
+- **Window previews** are off until you turn them on. The pictures are only made while the switcher is open, stay in memory, and
+  are never saved.
 - A few things use undocumented parts of macOS, so an update could break them: checking the sound permission, finding which app
-  a helper process belongs to, locking the screen, opening the clipboard history, and changing
+  a helper process belongs to, locking the screen, opening the clipboard history, telling windows apart, and changing
   the brightness of screens and the keyboard.
 - Device names and levels appear in the Mac's own system log, for troubleshooting.
 
@@ -216,6 +228,8 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **An app is loud, or on the wrong speakers, for a moment when it starts playing:** your choice applies a fraction of a second later.
 - **All browser tabs share one volume:** browsers mix them before macOS gets the sound.
 - **Shortcuts do nothing:** check the permission under gear → **Shortcuts**. An orange dot on the gear means it's missing.
+- **A window is missing from the switcher:** windows on other Spaces or in full screen show up as one entry for their app, and
+  only when the app has no window on this Space.
 - **⌃⌥V opens Spotlight but shows nothing:** the clipboard history is part of Spotlight and has to be turned on there. MacExtras
   only opens it, and never reads or saves what you copy.
 - **A file on the shelf is gone:** it was dropped somewhere, deleted, or is on a drive that's not connected.

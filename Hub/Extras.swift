@@ -63,6 +63,7 @@ final class Sound {
     let microphones = SoundDevices(.input)
     let speakers = SoundDevices(.output)
     let volumes: AppVolumes
+    let nowPlaying = NowPlaying()
 
     init() {
         volumes = AppVolumes(speakers: speakers)
@@ -71,6 +72,7 @@ final class Sound {
 
     func stop() {
         volumes.stop()
+        nowPlaying.stop()
         microphones.stop()
         speakers.stop()
     }

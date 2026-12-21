@@ -120,7 +120,7 @@ struct NotchPanel: View {
 
     @ViewBuilder private var sound: some View {
         if let sound = extras.sound {
-            SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes, mute: extras.microphone)
+            SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes, mute: extras.microphone, nowPlaying: sound.nowPlaying)
                 .onAppear { sound.volumes.refresh() }
                 .padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 18)
         }

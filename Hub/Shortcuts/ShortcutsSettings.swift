@@ -4,6 +4,8 @@ import ExtrasCore
 /// The settings' Shortcuts page: a switch for each one.
 struct ShortcutsSettings: View {
     @ObservedObject var keys: KeyListener
+    @AppStorage("switcherPreviews") private var showsPreviews = false
+    @State private var canRecord = CGPreflightScreenCaptureAccess()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -11,8 +13,11 @@ struct ShortcutsSettings: View {
                 PermissionCard(title: "Shortcuts need your permission")
             }
             Columns {
-                card("In Finder", [.cut, .open, .trash], note: keys.cutFileCount > 0 ? cutNote : nil)
-                card("Anywhere", [.snap, .finder, .desktop, .lock, .screenshot, .activity, .microphone] + (hasClipboard ? [.clipboard] : []),
+                VStack(alignment: .leading, spacing: 12) {
+                    card("In Finder", [.cut, .open, .trash], note: keys.cutFileCount > 0 ? cutNote : nil)
+                    windows
+                }
+                card("Anywhere", [.finder, .desktop, .lock, .screenshot, .activity, .microphone] + (hasClipboard ? [.clipboard] : []),
                      note: "⌃⌥ (Control + Option) stands in for the Windows key.")
             }
         }
@@ -25,17 +30,38 @@ struct ShortcutsSettings: View {
         keys.cutFileCount == 1 ? "1 item cut. ⌘V moves it." : "\(keys.cutFileCount) items cut. ⌘V moves them."
     }
 
+    @ViewBuilder private var windows: some View {
+        let needsPermission = showsPreviews && keys.enabled.contains(.windows) && !canRecord
+        PanelCard(heading: "Windows", warning: needsPermission ? "Previews need the Screen Recording permission. Nothing is saved." : nil) {
+            rows([.snap, .windows])
+            if keys.enabled.contains(.windows) {
+                RowDivider()
+                SwitchRow(title: "Show Previews", symbol: "photo.fill", color: .teal, isOn: $showsPreviews)
+                    .help("Shows what's in each window, not only the app's icon")
+            }
+        }
+        .onChange(of: showsPreviews) { _, on in if on, !canRecord { canRecord = CGRequestScreenCaptureAccess() } }
+        if needsPermission {
+            Button("Open Privacy Settings…") {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+            }
+            .controlSize(.small).padding(.horizontal, 20)
+        }
+    }
+
     private func card(_ heading: String, _ shortcuts: [Shortcut], note: String?) -> some View {
-        PanelCard(heading: heading, note: note) {
-            ForEach(shortcuts, id: \.self) { shortcut in
-                if shortcut != shortcuts.first { RowDivider() }
-                PanelRow(title: shortcut.title, symbol: shortcut.symbol, color: shortcut.color) {
-                    Text(shortcut.keys).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
-                    Toggle(shortcut.title, isOn: Binding(
-                        get: { keys.enabled.contains(shortcut) },
-                        set: { if $0 { keys.enabled.insert(shortcut) } else { keys.enabled.remove(shortcut) } }))
-                        .labelsHidden().toggleStyle(.switch).controlSize(.mini)
-                }
+        PanelCard(heading: heading, note: note) { rows(shortcuts) }
+    }
+
+    private func rows(_ shortcuts: [Shortcut]) -> some View {
+        ForEach(shortcuts, id: \.self) { shortcut in
+            if shortcut != shortcuts.first { RowDivider() }
+            PanelRow(title: shortcut.title, symbol: shortcut.symbol, color: shortcut.color) {
+                Text(shortcut.keys).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
+                Toggle(shortcut.title, isOn: Binding(
+                    get: { keys.enabled.contains(shortcut) },
+                    set: { if $0 { keys.enabled.insert(shortcut) } else { keys.enabled.remove(shortcut) } }))
+                    .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
         }
     }
@@ -76,6 +102,7 @@ private extension Shortcut {
         case .activity: "Activity Monitor"
         case .microphone: "Mute Microphone"
         case .clipboard: "Clipboard History"
+        case .windows: "Switch Windows"
         }
     }
 
@@ -92,6 +119,7 @@ private extension Shortcut {
         case .activity: "⌃⇧Esc"
         case .microphone: "⌃⌥M"
         case .clipboard: "⌃⌥V"
+        case .windows: "⌥Tab"
         }
     }
 
@@ -108,6 +136,7 @@ private extension Shortcut {
         case .activity: "chart.bar.fill"
         case .microphone: "mic.slash.fill"
         case .clipboard: "list.clipboard.fill"
+        case .windows: "macwindow.on.rectangle"
         }
     }
 
@@ -118,6 +147,7 @@ private extension Shortcut {
         case .trash, .microphone: .red
         case .snap: .purple
         case .desktop: .teal
+        case .windows: .indigo
         case .lock: .gray
         case .screenshot: .indigo
         case .activity: .green

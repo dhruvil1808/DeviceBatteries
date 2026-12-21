@@ -24,6 +24,8 @@
 	<string>$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX)</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>MacExtras uses this for the play, pause and skip buttons of Spotify and Music.</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>MacExtras uses this to change the volume of each app. Sound is never recorded or saved.</string>
 </dict>
