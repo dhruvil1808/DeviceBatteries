@@ -1,7 +1,7 @@
 import SwiftUI
 import BatteryCore
 
-/// The Batteries page: a card for every device in the user's order, with what it's doing and a bar for its level.
+/// The Batteries page: a card for every device in the user's order, with a drawing that's filled up to its level.
 struct BatteriesPage: View {
     let state: PanelState
     /// The cards can be dragged; the others make room.
@@ -10,7 +10,7 @@ struct BatteriesPage: View {
     @State private var draggedID: String?
     @State private var distance = CGSize.zero
 
-    private static let height: CGFloat = 74
+    private var height: CGFloat { isWide ? 122 : 84 }
     private static let spacing: CGFloat = 6
 
     private var items: [DisplayItem] { state.items }
@@ -25,7 +25,7 @@ struct BatteriesPage: View {
     private var from: Int? { items.firstIndex { $0.id == draggedID } }
     private var target: Int? {
         from.map {
-            DisplayOrder.dropIndex(from: $0, x: distance.width / (width + Self.spacing), y: distance.height / (Self.height + Self.spacing),
+            DisplayOrder.dropIndex(from: $0, x: distance.width / (width + Self.spacing), y: distance.height / (height + Self.spacing),
                                    columns: columns, count: items.count)
         }
     }
@@ -36,7 +36,7 @@ struct BatteriesPage: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 24)
         } else {
             VStack(spacing: 8) {
-                if items.count > 12 { ScrollView { cards }.frame(height: (Self.height + Self.spacing) * (isWide ? 3.5 : 6.5)) } else { cards }
+                if items.count > 12 { ScrollView { cards }.frame(height: (height + Self.spacing) * (isWide ? 2.5 : 5.5)) } else { cards }
                 if isReordering {
                     Text("\(isWide ? "" : "Drag to change the order. ")Widgets show the first \(WidgetCapacity.medium) or \(WidgetCapacity.large).")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
@@ -55,7 +55,7 @@ struct BatteriesPage: View {
                 let place = position(isDragged ? index : slot(index))
                 BatteryCard(item: item, name: names[index], now: state.now, timeLeft: item.reading.kind == .mac ? state.timeLeft : nil,
                             isMovable: isReordering, isDragged: isDragged)
-                    .frame(width: width, height: Self.height)
+                    .frame(width: width, height: height)
                     .contentShape(Rectangle())
                     .gesture(drag(item), isEnabled: isReordering)
                     .offset(x: place.x + (isDragged ? distance.width : 0), y: place.y + (isDragged ? distance.height : 0))
@@ -67,11 +67,11 @@ struct BatteriesPage: View {
             }
         }
         .frame(width: CGFloat(columns) * (width + Self.spacing) - Self.spacing,
-               height: CGFloat(rows) * (Self.height + Self.spacing) - Self.spacing, alignment: .topLeading)
+               height: CGFloat(rows) * (height + Self.spacing) - Self.spacing, alignment: .topLeading)
     }
 
     private func position(_ slot: Int) -> CGPoint {
-        CGPoint(x: CGFloat(slot % columns) * (width + Self.spacing), y: CGFloat(slot / columns) * (Self.height + Self.spacing))
+        CGPoint(x: CGFloat(slot % columns) * (width + Self.spacing), y: CGFloat(slot / columns) * (height + Self.spacing))
     }
 
     /// Where a card goes to make room for the dragged one.
@@ -101,6 +101,7 @@ private struct BatteryCard: View {
     let timeLeft: String?
     let isMovable: Bool
     let isDragged: Bool
+    @Environment(\.isWide) private var isWide
 
     private var isAlert: Bool { needsCharging(item, now: now) }
 
@@ -114,25 +115,36 @@ private struct BatteryCard: View {
     var body: some View {
         let color = LevelBand(level: item.level, isLowPower: item.reading.isLowPower == true).color
         let shape = RoundedRectangle(cornerRadius: 10)
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 4) {
-                Image(systemName: item.symbol).font(.system(size: 17)).frame(height: 22)
-                if item.isCharging == true { Image(systemName: "bolt.fill").font(.system(size: 11)).foregroundStyle(color) }
-                Spacer(minLength: 4)
-                Text("\(item.level)%").font(.system(size: 16, weight: .semibold)).monospacedDigit()
-                    .foregroundStyle(isAlert ? AnyShapeStyle(color) : AnyShapeStyle(.primary))
+        let level = Text("\(item.level)%").font(.system(size: 15, weight: .semibold)).monospacedDigit()
+            .foregroundStyle(isAlert ? AnyShapeStyle(color) : AnyShapeStyle(.primary))
+        let bolt = Image(systemName: "bolt.fill").font(.system(size: 12)).foregroundStyle(color).opacity(item.isCharging == true ? 1 : 0)
+        let status = Text(status ?? " ").font(.system(size: 10)).foregroundStyle(.secondary).minimumScaleFactor(0.85)
+        let name = Text(name).font(.system(size: 12, weight: .medium))
+        Group {
+            if isWide {
+                VStack(alignment: .leading, spacing: 0) {
+                    DeviceDrawing(item: item).frame(maxWidth: .infinity)
+                        .overlay(alignment: .topTrailing) { bolt }   // beside the level it would cut off the name
+                    Spacer(minLength: 0)
+                    HStack(spacing: 4) { name; Spacer(minLength: 0); level.fixedSize() }
+                    status
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 4) {
+                        DeviceDrawing(item: item).scaleEffect(0.72, anchor: .leading).frame(width: 66, height: 40, alignment: .leading)
+                        Spacer(minLength: 0)
+                        bolt
+                        level.fixedSize()
+                    }
+                    Spacer(minLength: 0)
+                    name
+                    status
+                }
             }
-            Text(name).font(.system(size: 12, weight: .medium))
-            Text(status ?? " ").font(.system(size: 10)).foregroundStyle(.secondary).minimumScaleFactor(0.85)
-            Spacer(minLength: 0)
-            GeometryReader { geometry in
-                Capsule().fill(color.opacity(0.25))
-                Capsule().fill(color).frame(width: max(geometry.size.width * CGFloat(item.level) / 100, 4))
-            }
-            .frame(height: 4)
         }
         .lineLimit(1)
-        .padding(.horizontal, 10).padding(.top, 7).padding(.bottom, 8)
+        .padding(.horizontal, 10).padding(.top, 9).padding(.bottom, 8)
         .background(isAlert ? AnyShapeStyle(color.opacity(0.14)) : AnyShapeStyle(.clear))
         .background(isDragged ? AnyShapeStyle(.background) : AnyShapeStyle(.clear))   // so the others don't show through
         .background(.primary.opacity(0.06))

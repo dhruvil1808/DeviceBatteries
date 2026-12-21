@@ -65,8 +65,8 @@ struct NotchPanel: View {
                     case .sound: sound.page(PanelPage.sound.rawValue).transition(fade)
                     case .displays:
                         if let displays = extras.displays {
-                            DisplaysPage(displays: displays).frame(maxWidth: 460).frame(maxWidth: .infinity)
-                                .padding(.top, 10).padding(.bottom, 20).page(PanelPage.displays.rawValue).transition(fade)
+                            DisplaysPage(displays: displays).frame(maxWidth: .infinity)
+                                .padding(.top, 10).padding(.bottom, 16).page(PanelPage.displays.rawValue).transition(fade)
                         }
                     case .shelf: if let shelf = extras.shelf { ShelfPage(store: shelf).padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 16).page(PanelPage.shelf.rawValue).transition(fade) }
                     case nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(9).transition(fade)
@@ -140,7 +140,7 @@ struct NotchPanel: View {
         if let sound = extras.sound {
             SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes, mute: extras.microphone, nowPlaying: sound.nowPlaying)
                 .onAppear { sound.volumes.refresh() }
-                .padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 18)
+                .padding(.horizontal, 4).padding(.top, 10).padding(.bottom, 16)
         }
     }
 }

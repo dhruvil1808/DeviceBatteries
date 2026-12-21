@@ -67,7 +67,7 @@ struct HomePage: View {
     }
 }
 
-/// Rings for the chosen devices, or the first ones. Clicking opens the Batteries page, which has all of them.
+/// Drawings of the chosen devices, or the first ones. Clicking opens the Batteries page, which has all of them.
 private struct HomeBatteries: View {
     let state: PanelState
     let onOpen: () -> Void
@@ -90,9 +90,12 @@ private struct HomeBatteries: View {
             let isAlert = needsCharging(item, now: state.now)
             Button(action: onOpen) {
                 VStack(spacing: 2) {
-                    BatteryRing(item: item, size: 44).padding(.top, 6).padding(.bottom, 3)
-                    Text("\(item.level)%").font(.system(size: 13, weight: .semibold)).monospacedDigit()
-                        .foregroundStyle(isAlert ? AnyShapeStyle(LevelBand.low.color) : AnyShapeStyle(.primary))
+                    DeviceDrawing(item: item).scaleEffect(isWide ? 0.9 : 0.8).frame(width: 60, height: isWide ? 50 : 44).padding(.top, 6).padding(.bottom, 3)
+                    HStack(spacing: 2) {
+                        if item.isCharging == true { Image(systemName: "bolt.fill").font(.system(size: 10)).foregroundStyle(LevelBand.good.color) }
+                        Text("\(item.level)%").font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                            .foregroundStyle(isAlert ? AnyShapeStyle(LevelBand.low.color) : AnyShapeStyle(.primary))
+                    }
                     Text(names[index]).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .padding(.horizontal, 3).padding(.bottom, 4)

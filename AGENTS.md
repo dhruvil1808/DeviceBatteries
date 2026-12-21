@@ -48,6 +48,7 @@ These tools print device ids; don't post them publicly.
   `PanelState` and share the pages and `SettingsContent`, which use `\.isWide` to lay themselves out.
 - `Hub/HomePage.swift` is the first page and reuses rows of the others; `Hub/HomeEditor.swift` changes what's on it.
   `HomeLayout` in `ExtrasCore` has the layout rules. New parts of Home that aren't in the standard layout are `isExtra`.
+- `Hub/Drawings.swift` draws the devices and screens on Home, Batteries and Displays.
 - `Hub/Island/LiveInfo.swift` decides what the closed notch shows. Check changes to either design in both places.
 - Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
 - The pictures in `docs/images` show made-up devices; keep it that way.
