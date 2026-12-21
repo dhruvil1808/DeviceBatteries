@@ -115,15 +115,15 @@ uses some of the same keys.
 ### Displays
 Off until you turn it on, in the welcome page or under gear → **General**.
 
-- **Brightness of every screen in one place:** the Mac's own and external monitors. It changes the monitor's real backlight, like
-  its own buttons do.
+- **Brightness of every screen in one place:** a card for the Mac's own screen and each external monitor, with a drawing that
+  brightens and dims with it. It changes the monitor's real backlight, like its own buttons do.
 - **Keyboard light** of a MacBook.
 - **Brightness keys** change the monitor your mouse is on; hold ⌥⇧ for smaller steps. They need the same permission as shortcuts.
   Turn them off under gear → **Displays**.
 
 Monitors need to support DDC/CI, which most computer monitors do and most TVs don't.
 
-<p align="center"><img src="docs/images/notch-displays.png" width="560" alt="Displays page: brightness of the screens and the keyboard"></p>
+<p align="center"><img src="docs/images/notch-displays.png" width="560" alt="Displays page: a card for each screen and the keyboard"></p>
 
 ### Shelf
 Only in the notch, and off until you turn it on, in the welcome page or under gear → **General**.
