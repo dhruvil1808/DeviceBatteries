@@ -8,7 +8,7 @@ struct HubApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            PanelHost(hub: hub)
+            PanelHost(hub: hub, reminders: hub.reminders)
         } label: {
             Image(nsImage: hub.menuIcon)
         }
@@ -18,6 +18,7 @@ struct HubApp: App {
 
 struct PanelHost: View {
     @ObservedObject var hub: HubController
+    @ObservedObject var reminders: ReminderCenter
     @StateObject private var energy = EnergyMonitor()
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
@@ -27,6 +28,7 @@ struct PanelHost: View {
             HubPanel(items: hub.items, now: context.date, openAtLogin: $openAtLogin,
                      macPower: hub.macPower, energyApps: energy.apps, iconShowsPercentage: $hub.iconShowsPercentage,
                      energyModeDisplay: $hub.energyModeDisplay,
+                     lowBatteryLimit: $hub.lowBatteryLimit, remindersBlocked: reminders.isBlocked,
                      batteryCheck: $hub.batteryCheck, lowPowerCheck: $hub.lowPowerCheck,
                      measureEnergy: { await energy.run() },
                      onSetLowPower: LowPowerSwitch.set,
@@ -34,6 +36,7 @@ struct PanelHost: View {
                      onMove: { hub.move($0, to: $1) },
                      onQuit: { NSApplication.shared.terminate(nil) })
         }
+        .task { await reminders.updatePermission() }
         .onChange(of: openAtLogin) { _, on in
             do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
             catch { openAtLogin = SMAppService.mainApp.status == .enabled }
