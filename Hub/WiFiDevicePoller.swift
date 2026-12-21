@@ -39,6 +39,11 @@ final class WiFiDevicePoller {
         timer = Timer.scheduledTimer(withTimeInterval: Self.lookInterval, repeats: true) { [weak self] _ in self?.poll() }
     }
 
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+
     /// Reads every reachable device now, even if it was just read.
     func pollNow() {
         guard !inFlight else { return }
@@ -65,6 +70,7 @@ final class WiFiDevicePoller {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.inFlight = false
+                guard self.timer != nil else { return }   // stopped meanwhile
                 if status == 2 { self.notBefore = done.addingTimeInterval(Self.missingLibraryDelay) }
                 for udid in result.udids { self.lastRead[udid] = done }
                 for r in result.readings { self.latest[r.id] = r }

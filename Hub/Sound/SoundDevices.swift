@@ -16,6 +16,7 @@ final class SoundDevices: ObservableObject {
     /// After the device in use or the connected ones changed.
     var onChange: () -> Void = {}
 
+    private var listeners: [ChangeListener] = []
     /// macOS switches by itself a moment after a device is connected; until then this is what to undo.
     private var recentChange: (added: Set<String>, previous: String?, until: Date)?
 
@@ -26,8 +27,16 @@ final class SoundDevices: ObservableObject {
         order = defaults.data(forKey: "\(kind.rawValue).order").flatMap { try? JSONDecoder().decode(DeviceOrder.self, from: $0) } ?? DeviceOrder()
         connected = find()
         current = readCurrent()
-        AudioObjectID.system.onChange(kAudioHardwarePropertyDevices) { [weak self] in self?.devicesChanged() }
-        AudioObjectID.system.onChange(defaultSelector) { [weak self] in self?.currentChanged() }
+        listeners = [
+            ChangeListener(.system, kAudioHardwarePropertyDevices) { [weak self] in self?.devicesChanged() },
+            ChangeListener(.system, defaultSelector) { [weak self] in self?.currentChanged() },
+        ]
+    }
+
+    /// Devices are no longer watched or switched.
+    func stop() {
+        listeners.forEach { $0.stop() }
+        listeners = []
     }
 
     /// Connected devices in the user's order; all known ones while reordering.

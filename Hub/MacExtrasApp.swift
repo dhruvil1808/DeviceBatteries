@@ -39,7 +39,7 @@ struct PanelHost: View {
     var body: some View {
         // TimelineView keeps the "x min ago" captions current while the panel is open.
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            HubPanel(extras: extras, items: hub.items, now: context.date, openAtLogin: $openAtLogin,
+            HubPanel(extras: extras, batteriesOn: $hub.isOn, items: hub.items, now: context.date, openAtLogin: $openAtLogin,
                      iconShowsPercentage: $hub.iconShowsPercentage,
                      lowBatteryLimit: $hub.lowBatteryLimit, remindsWhenFull: $hub.remindsWhenFull,
                      remindersBlocked: reminders.isBlocked,

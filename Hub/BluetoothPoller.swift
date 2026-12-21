@@ -13,6 +13,11 @@ final class BluetoothPoller {
         setInterval(interval)
     }
 
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+
     func setInterval(_ interval: TimeInterval) {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in self?.pollNow() }

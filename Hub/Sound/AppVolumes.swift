@@ -25,7 +25,9 @@ final class AppVolumes: ObservableObject {
 
     private let speakers: SoundDevices
     private var taps: [String: AppTap] = [:]
-    private var watched: Set<AudioObjectID> = []
+    private var listListener: ChangeListener?
+    private var watched: [AudioObjectID: [ChangeListener]] = [:]
+    private var isStopped = false
     private var lastPlayed: [String: Date] = [:]
     private var pending: Task<Void, Never>?
 
@@ -33,13 +35,17 @@ final class AppVolumes: ObservableObject {
         self.speakers = speakers
         volumes = UserDefaults.standard.dictionary(forKey: "appVolumes") as? [String: Double] ?? [:]
         outputs = UserDefaults.standard.dictionary(forKey: "appOutputs") as? [String: String] ?? [:]
-        AudioObjectID.system.onChange(kAudioHardwarePropertyProcessObjectList) { [weak self] in self?.refreshSoon() }
+        listListener = ChangeListener(.system, kAudioHardwarePropertyProcessObjectList) { [weak self] in self?.refreshSoon() }
         refresh()
     }
 
-    /// Every app is heard at full volume again.
+    /// Every app is heard at full volume again, and none is watched. Can't be started again.
     func stop() {
+        isStopped = true
         pending?.cancel()
+        listListener?.stop()
+        watched.values.joined().forEach { $0.stop() }
+        watched = [:]
         taps.values.forEach { $0.stop() }
         taps = [:]
     }
@@ -69,13 +75,15 @@ final class AppVolumes: ObservableObject {
     }
 
     func refresh() {
+        guard !isStopped else { return }
         let processes = AudioObjectID.system.ids(kAudioHardwarePropertyProcessObjectList)
-        watched.formIntersection(processes)
+        for gone in Set(watched.keys).subtracting(processes) { watched.removeValue(forKey: gone)?.forEach { $0.stop() } }
         var found: [String: SoundApp] = [:]
         for process in processes {
-            if watched.insert(process).inserted {
-                process.onChange(kAudioProcessPropertyIsRunningOutput) { [weak self] in self?.refreshSoon() }
-                process.onChange(kAudioProcessPropertyIsRunningInput) { [weak self] in self?.refreshSoon() }
+            if watched[process] == nil {
+                watched[process] = [kAudioProcessPropertyIsRunningOutput, kAudioProcessPropertyIsRunningInput].map {
+                    ChangeListener(process, $0) { [weak self] in self?.refreshSoon() }
+                }
             }
             guard let pid = process.number(kAudioProcessPropertyPID).map({ pid_t(bitPattern: $0) }), pid != getpid(),
                   let app = Self.app(owning: pid), let id = app.bundleIdentifier else { continue }
@@ -96,6 +104,7 @@ final class AppVolumes: ObservableObject {
     }
 
     private func updateTaps() {
+        guard !isStopped else { return }
         let connected = Set(speakers.connected.keys)
         let wanted: [(id: String, processes: [AudioObjectID], output: String)] = apps.compactMap { app in
             guard app.isPlaying, !app.usesMicrophone,

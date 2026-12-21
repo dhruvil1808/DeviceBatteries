@@ -6,6 +6,8 @@ struct BatteriesEntry: TimelineEntry {
     let date: Date
     let readings: [DeviceReading]
     var order: [String] = []
+    /// Turned off in the app.
+    var isOff = false
 }
 
 struct Provider: TimelineProvider {
@@ -15,17 +17,20 @@ struct Provider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (BatteriesEntry) -> Void) {
         let real = load()
-        completion(BatteriesEntry(date: .now, readings: context.isPreview && real.isEmpty ? SampleReadings.all(now: .now) : real, order: loadOrder()))
+        completion(BatteriesEntry(date: .now, readings: context.isPreview && real.isEmpty ? SampleReadings.all(now: .now) : real, order: loadOrder(),
+                                  isOff: !context.isPreview && isOff))
     }
 
     /// Entries every 15 min for an hour so ages and stale-dimming stay correct between reloads.
     func getTimeline(in context: Context, completion: @escaping (Timeline<BatteriesEntry>) -> Void) {
         let readings = load()
-        let order = loadOrder()
+        let order = loadOrder(), isOff = isOff
         let now = Date()
-        let entries = (0...4).map { BatteriesEntry(date: now.addingTimeInterval(Double($0) * 900), readings: readings, order: order) }
+        let entries = (0...4).map { BatteriesEntry(date: now.addingTimeInterval(Double($0) * 900), readings: readings, order: order, isOff: isOff) }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
+
+    private var isOff: Bool { BatterySwitch.shared(groupID: AppGroup.id)?.isOn == false }
 
     private func load() -> [DeviceReading] {
         ReadingsStore.sharedURL(groupID: AppGroup.id).map(ReadingsStore.init)?.load() ?? []
@@ -42,8 +47,10 @@ struct BatteriesWidgetView: View {
 
     var body: some View {
         Group {
-            if entry.readings.isEmpty {
-                EmptyStateView()
+            if entry.isOff {
+                EmptyStateView(text: "Batteries are turned off in MacExtras")
+            } else if entry.readings.isEmpty {
+                EmptyStateView(text: "Open MacExtras")
             } else {
                 let items = DisplayOrder.apply(entry.order, to: displayItems(entry.readings))
                 switch family {

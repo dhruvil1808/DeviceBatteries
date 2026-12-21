@@ -12,6 +12,19 @@ final class HubController: ObservableObject {
     /// The user's order (DisplayItem ids), shared with the widget.
     @Published private(set) var order: [String] = []
 
+    /// The batteries part of the app. While off, no device is checked and the widget says so.
+    @Published var isOn = UserDefaults.standard.object(forKey: "batteriesOn") as? Bool ?? true {
+        didSet {
+            guard isOn != oldValue else { return }
+            UserDefaults.standard.set(isOn, forKey: "batteriesOn")
+            do { try batterySwitch?.set(isOn) } catch {
+                log.error("saving the batteries switch failed: \(error.localizedDescription, privacy: .public)")
+            }
+            if isOn { start() } else { stop() }
+            log.info("batteries turned \(self.isOn ? "on" : "off", privacy: .public)")
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
     @Published private(set) var isPluggedIn = false
     @Published var iconShowsPercentage = UserDefaults.standard.bool(forKey: "iconShowsPercentage") {
         didSet { UserDefaults.standard.set(iconShowsPercentage, forKey: "iconShowsPercentage") }
@@ -48,6 +61,7 @@ final class HubController: ObservableObject {
     private static let lowPowerCheckKey = "lowPowerCheckMinutes"
 
     private let store = ReadingsStore.sharedURL(groupID: AppGroup.id).map(ReadingsStore.init)
+    private let batterySwitch = BatterySwitch.shared(groupID: AppGroup.id)
     private let orderStore = DisplayOrderStore.shared(groupID: AppGroup.id)
     private let mac = MacPowerSource()
     private let bluetooth = BluetoothPoller()
@@ -62,23 +76,8 @@ final class HubController: ObservableObject {
     init() {
         readings = store?.load() ?? []
         order = orderStore?.load() ?? []
-        if lowBatteryLimit != .off || remindsWhenFull { reminders.requestPermission() }
+        try? batterySwitch?.set(isOn)
         mac.observe { [weak self] in Task { @MainActor in self?.refresh() } }
-        bluetooth.start(interval: batteryCheck.interval) { [weak self] rs in
-            Task { @MainActor in
-                self?.btReadings = rs
-                self?.refresh()
-            }
-        }
-        wifi.batteryCheck = batteryCheck
-        wifi.lowPowerCheck = lowPowerCheck
-        wifi.start(stored: readings) { [weak self] rs in
-            Task { @MainActor in
-                guard let self else { return }
-                for r in rs { self.wifiReadings[r.id] = r }
-                self.refresh()
-            }
-        }
         lowPowerObserver = NotificationCenter.default.addObserver(
             forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in self?.refresh() }
@@ -91,16 +90,46 @@ final class HubController: ObservableObject {
                     self?.pollNow()
                 }
             }
+        if isOn { start() }
+    }
+
+    private func start() {
+        if lowBatteryLimit != .off || remindsWhenFull { reminders.requestPermission() }
+        bluetooth.start(interval: batteryCheck.interval) { [weak self] rs in
+            Task { @MainActor in
+                guard let self, self.isOn else { return }   // turned off meanwhile
+                self.btReadings = rs
+                self.refresh()
+            }
+        }
+        wifi.batteryCheck = batteryCheck
+        wifi.lowPowerCheck = lowPowerCheck
+        wifi.start(stored: readings) { [weak self] rs in
+            Task { @MainActor in
+                guard let self else { return }
+                for r in rs { self.wifiReadings[r.id] = r }
+                self.refresh()
+            }
+        }
+        refresh()
+    }
+
+    private func stop() {
+        bluetooth.stop()
+        wifi.stop()
+        btReadings = nil   // turned on again later, an old list would look current
     }
 
     /// Asks every source for a new reading (the panel's refresh button).
     func pollNow() {
+        guard isOn else { return }
         bluetooth.pollNow()
         wifi.pollNow()
         refresh()
     }
 
     func refresh() {
+        guard isOn else { return }
         let now = Date()
         let merged = mergeReadings(previous: store?.load() ?? readings, mac: mac.current(now: now),
                                    bluetooth: btReadings, wifi: Array(wifiReadings.values), now: now)
@@ -131,8 +160,9 @@ final class HubController: ObservableObject {
         }
     }
 
-    /// This Mac's battery; on a Mac without one, the lowest recent reading of any device.
+    /// This Mac's battery; on a Mac without one, the lowest recent reading of any device. A plain icon while batteries are off.
     var menuIcon: NSImage {
+        if !isOn, let icon = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "MacExtras") { return icon }
         let shown = readings.first { $0.kind == .mac }
             ?? readings.filter { !isStale($0, now: Date()) }.min { $0.level < $1.level }
         let isCharging = shown?.isCharging == true

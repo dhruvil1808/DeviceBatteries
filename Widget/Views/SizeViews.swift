@@ -50,10 +50,11 @@ struct LargeView: View {
 }
 
 struct EmptyStateView: View {
+    let text: String
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: "battery.100percent.bolt").font(.title2)
-            Text("Open MacExtras").font(.caption).multilineTextAlignment(.center)
+            Text(text).font(.caption).multilineTextAlignment(.center)
         }
         .foregroundStyle(.secondary)
     }
