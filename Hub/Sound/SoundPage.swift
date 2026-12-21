@@ -7,11 +7,21 @@ struct SoundPage: View {
     @ObservedObject var speakers: SoundDevices
     @ObservedObject var volumes: AppVolumes
 
+    @Environment(\.isWide) private var isWide
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            apps
-            DevicePicker(title: "Speakers", devices: speakers)
-            DevicePicker(title: "Microphone", devices: microphones)
+        if isWide {
+            HStack(alignment: .top, spacing: 0) {
+                apps.frame(width: 268)
+                DevicePicker(title: "Speakers", devices: speakers).frame(maxWidth: .infinity)
+                DevicePicker(title: "Microphone", devices: microphones).frame(maxWidth: .infinity)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                apps
+                DevicePicker(title: "Speakers", devices: speakers)
+                DevicePicker(title: "Microphone", devices: microphones)
+            }
         }
     }
 
@@ -20,7 +30,7 @@ struct SoundPage: View {
             Text("Apps").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 10)
             if volumes.apps.isEmpty {
                 Label("Apps show up here when they play sound", systemImage: "music.note")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                    .font(.system(size: isWide ? 11 : 12)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity).frame(height: 56)
                     .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.05)))
             } else if volumes.apps.count > 4 {
@@ -173,9 +183,21 @@ private struct AppVolumeRow: View {
 private struct DevicePicker: View {
     let title: String
     @ObservedObject var devices: SoundDevices
+    @Environment(\.isWide) private var isWide
 
     var body: some View {
-        PanelCard(heading: title) {
+        if isWide {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 7)
+                list
+            }
+            .padding(.horizontal, 3)
+        } else {
+            PanelCard(heading: title) { list.padding(3) }
+        }
+    }
+
+    private var list: some View {
             VStack(spacing: 0) {
                 ForEach(devices.list(all: false)) { device in
                     let isCurrent = device.id == devices.current
@@ -185,18 +207,18 @@ private struct DevicePicker: View {
                                 .foregroundStyle(isCurrent ? .white : .primary)
                                 .frame(width: 26, height: 26)
                                 .background(Circle().fill(isCurrent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.1))))
-                            Text(device.name).font(.system(size: 13, weight: isCurrent ? .medium : .regular)).lineLimit(1)
-                            Spacer(minLength: 4)
+                            Text(device.name).font(.system(size: isWide ? 12 : 13, weight: isCurrent ? .medium : .regular)).lineLimit(isWide ? 2 : 1)
+                                .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
                         }
                         .padding(.horizontal, 7)
                         .frame(height: 36)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(PanelButtonStyle(shape: .row))
+                    .help(isWide ? device.name : "")
                     .accessibilityAddTraits(isCurrent ? .isSelected : [])
                 }
             }
-            .padding(3)
-        }
     }
 }

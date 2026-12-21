@@ -12,7 +12,7 @@ final class IslandModel: ObservableObject {
 
 /// Black like the notch: grows a little under the mouse, and into the panel when clicked.
 struct IslandView: View {
-    static let openWidth: CGFloat = 320
+    static let openWidth = NotchPanel.width
 
     @ObservedObject var model: IslandModel
     let panel: AnyView
@@ -21,13 +21,13 @@ struct IslandView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
-        if model.isOpen { return CGSize(width: Self.openWidth, height: max(model.closedSize.height + panelHeight, model.clickHeight)) }
+        if model.isOpen { return CGSize(width: Self.openWidth, height: max(panelHeight, model.clickHeight)) }
         let grow: CGFloat = isHovering ? 1 : 0
         return CGSize(width: model.closedSize.width + 12 * grow, height: model.closedSize.height + 8 * grow)
     }
 
     private var shape: IslandShape {
-        model.isOpen ? IslandShape(flare: 10, radius: 22) : isHovering ? IslandShape(flare: 6, radius: 13) : IslandShape(flare: 0, radius: 9)
+        model.isOpen ? IslandShape(flare: 10, radius: 24) : isHovering ? IslandShape(flare: 6, radius: 13) : IslandShape(flare: 0, radius: 9)
     }
 
     var body: some View {
@@ -40,7 +40,6 @@ struct IslandView: View {
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                                 withAnimation(reduceMotion ? nil : .panelPage) { panelHeight = height }
                             }
-                            .padding(.top, model.closedSize.height)
                             .transition(.opacity)
                     }
                 }
@@ -59,7 +58,8 @@ struct IslandView: View {
     /// The notch itself: opens the panel, and closes it again.
     private var clickArea: some View {
         Color.black.opacity(0.01)   // fully clear parts let clicks through
-            .frame(width: size.width, height: model.isOpen ? model.closedSize.height : max(size.height, model.clickHeight))
+            // Beside the notch are the panel's buttons.
+            .frame(width: model.isOpen ? model.closedSize.width : size.width, height: model.isOpen ? model.closedSize.height : max(size.height, model.clickHeight))
             .contentShape(Rectangle())
             .onHover { isHovering = $0 }
             .onTapGesture { model.toggle() }

@@ -11,9 +11,9 @@ final class IslandController {
     private var observers: [NSObjectProtocol] = []
     private var shrinking: Task<Void, Never>?
 
-    init(panel: some View) {
+    init(panel: (IslandModel) -> some View) {
         window = IslandWindow()
-        window.contentView = IslandHostingView(rootView: IslandView(model: model, panel: AnyView(panel)))
+        window.contentView = IslandHostingView(rootView: IslandView(model: model, panel: AnyView(panel(model))))
         model.toggle = { [weak self] in
             guard let self else { return }
             isOpen ? close() : open()
@@ -62,6 +62,18 @@ final class IslandController {
             if window.isKeyWindow { window.orderOut(nil) }
             place()
             window.orderFrontRegardless()
+        }
+    }
+
+    /// For when the app moves to the menu bar.
+    func remove() {
+        close()
+        shrinking?.cancel()
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            window.orderOut(nil)
         }
     }
 

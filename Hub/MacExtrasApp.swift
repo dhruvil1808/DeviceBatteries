@@ -5,11 +5,11 @@ import BatteryCore
 @main
 struct MacExtrasApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
-    /// Extra: the app is always reachable through the island.
-    @AppStorage("showsMenuBarIcon") private var showsMenuBarIcon = false
+    @AppStorage("showIn") private var place = AppPlace.notch
 
     var body: some Scene {
-        MenuBarExtra(isInserted: $showsMenuBarIcon) {
+        // Dragging the icon out of the menu bar moves the app to the notch, so it can always be reached.
+        MenuBarExtra(isInserted: Binding(get: { place == .menuBar }, set: { if !$0, place == .menuBar { place = .notch } })) {
             PanelHost(hub: delegate.hub, reminders: delegate.hub.reminders, extras: delegate.extras)
         } label: {
             MenuBarLabel(hub: delegate.hub, extras: delegate.extras)
@@ -23,11 +23,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let hub = HubController()
     let extras = Extras()
     private var island: IslandController?
+    private var placeObserver: NSKeyValueObservation?
+
+    override init() {
+        AppPlace.chooseFirst()
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        island = IslandController(panel: PanelHost(hub: hub, reminders: hub.reminders, extras: extras))
+        updatePlace()
         // New users wouldn't know where to click.
         if !UserDefaults.standard.bool(forKey: "welcomed") { island?.open() }
+        placeObserver = UserDefaults.standard.observe(\.showIn) { [weak self] _, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let wasInMenuBar = self.island == nil
+                self.updatePlace()
+                if wasInMenuBar { self.island?.open() }   // shows where it went
+            }
+        }
+    }
+
+    private func updatePlace() {
+        if UserDefaults.standard.showIn == AppPlace.menuBar.rawValue {
+            island?.remove()
+            island = nil
+        } else if island == nil {
+            island = IslandController { PanelHost(hub: self.hub, reminders: self.hub.reminders, extras: self.extras, island: $0) }
+        }
     }
 }
 
@@ -52,28 +75,40 @@ private struct CutIcon: View {
     }
 }
 
+/// Fills in either design of the panel.
 struct PanelHost: View {
     @ObservedObject var hub: HubController
     @ObservedObject var reminders: ReminderCenter
-    @ObservedObject var extras: Extras
+    let extras: Extras
+    /// nil in the menu bar.
+    var island: IslandModel?
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         // TimelineView keeps the "x min ago" captions current while the panel is open.
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            HubPanel(extras: extras, batteriesOn: $hub.isOn, items: hub.items, now: context.date, openAtLogin: $openAtLogin,
-                     iconShowsPercentage: $hub.iconShowsPercentage,
-                     lowBatteryLimit: $hub.lowBatteryLimit, remindsWhenFull: $hub.remindsWhenFull,
-                     remindersBlocked: reminders.isBlocked,
-                     batteryCheck: $hub.batteryCheck, lowPowerCheck: $hub.lowPowerCheck,
-                     onRefresh: { hub.pollNow() },
-                     onMove: { hub.move($0, to: $1) },
-                     onQuit: { NSApplication.shared.terminate(nil) })
+            let state = state(now: context.date)
+            if let island {
+                NotchPanel(extras: extras, state: state, notch: island.closedSize)
+            } else {
+                HubPanel(extras: extras, state: state)
+            }
         }
         .task { await reminders.updatePermission() }
         .onChange(of: openAtLogin) { _, on in
             do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
             catch { openAtLogin = SMAppService.mainApp.status == .enabled }
         }
+    }
+
+    private func state(now: Date) -> PanelState {
+        PanelState(batteriesOn: $hub.isOn, items: hub.items, now: now, openAtLogin: $openAtLogin,
+                   iconShowsPercentage: $hub.iconShowsPercentage,
+                   lowBatteryLimit: $hub.lowBatteryLimit, remindsWhenFull: $hub.remindsWhenFull,
+                   remindersBlocked: reminders.isBlocked,
+                   batteryCheck: $hub.batteryCheck, lowPowerCheck: $hub.lowPowerCheck,
+                   onRefresh: { hub.pollNow() },
+                   onMove: { hub.move($0, to: $1) },
+                   onQuit: { NSApplication.shared.terminate(nil) })
     }
 }

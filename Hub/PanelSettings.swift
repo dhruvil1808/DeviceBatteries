@@ -24,22 +24,12 @@ enum SettingsPage: Int, CaseIterable, SwitcherPage {
     }
 }
 
-/// The panel's settings.
+/// The settings in the menu bar's design: a title, and the pages below each other.
 struct PanelSettings: View {
     @ObservedObject var extras: Extras
-    @Binding var batteriesOn: Bool
-    @Binding var openAtLogin: Bool
-    @Binding var iconShowsPercentage: Bool
-    @Binding var lowBatteryLimit: LowBatteryLimit
-    @Binding var remindsWhenFull: Bool
-    let remindersBlocked: Bool
-    @Binding var batteryCheck: BatteryCheck
-    @Binding var lowPowerCheck: LowPowerCheck
+    let state: PanelState
     @State var page = SettingsPage.general
     let onBack: () -> Void
-    @AppStorage("showsMenuBarIcon") private var showsMenuBarIcon = false
-    /// Brought back when low battery notifications are turned on again.
-    @AppStorage("lowBatteryLastLimit") private var lastLimit = LowBatteryLimit.at20.rawValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -59,43 +49,54 @@ struct PanelSettings: View {
 
             PageSwitcher(pages: pages, page: $page).padding(.horizontal, 10)
 
-            PageStack(current: shownPage.rawValue) {
-                switch shownPage {
-                case .general: general.page(0).transition(fade)
-                case .batteries: batteries.page(1).transition(fade)
-                case .sound: if let sound = extras.sound { SoundSettings(sound: sound).page(2).transition(fade) }
-                case .shortcuts: if let keys = extras.keys { ShortcutsSettings(keys: keys).page(3).transition(fade) }
-                }
-            }
+            // Falls back to General when the page was turned off.
+            SettingsContent(extras: extras, state: state, page: pages.contains(page) ? page : .general)
         }
         .padding(.top, 10)
         .padding(.bottom, 14)
     }
 
-    private var fade: AnyTransition { .opacity.animation(.panelPage) }
-    private var pages: [SettingsPage] {
-        SettingsPage.allCases.filter {
-            switch $0 {
-            case .general: true
-            case .batteries: batteriesOn
-            case .sound: extras.sound != nil
-            case .shortcuts: extras.keys != nil
+    private var pages: [SettingsPage] { state.settingsPages(extras) }
+}
+
+/// One page of settings, for both designs.
+struct SettingsContent: View {
+    @ObservedObject var extras: Extras
+    let state: PanelState
+    let page: SettingsPage
+    @AppStorage("showIn") private var place = AppPlace.notch
+    @Environment(\.isWide) private var isWide
+    /// Brought back when low battery notifications are turned on again.
+    @AppStorage("lowBatteryLastLimit") private var lastLimit = LowBatteryLimit.at20.rawValue
+
+    var body: some View {
+        PageStack(current: page.rawValue) {
+            switch page {
+            case .general: general.page(0).transition(fade)
+            case .batteries: batteries.page(1).transition(fade)
+            case .sound: if let sound = extras.sound { SoundSettings(sound: sound).page(2).transition(fade) }
+            case .shortcuts: if let keys = extras.keys { ShortcutsSettings(keys: keys).page(3).transition(fade) }
             }
         }
     }
-    /// Falls back to General when the page was turned off.
-    private var shownPage: SettingsPage { pages.contains(page) ? page : .general }
+
+    private var fade: AnyTransition { .opacity.animation(.panelPage) }
 
     private var general: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            PanelCard {
-                SwitchRow(title: "Open at Login", symbol: "power", color: .gray, isOn: $openAtLogin)
-                RowDivider()
-                SwitchRow(title: "Menu Bar Icon", symbol: "menubar.rectangle", color: .blue, isOn: $showsMenuBarIcon)
+        Columns {
+            VStack(alignment: .leading, spacing: 12) {
+                PanelCard(heading: isWide ? "App" : nil) {
+                    ChoiceRow(title: "Show In", symbol: "macbook", color: .blue, selection: $place,
+                              choices: AppPlace.allCases, name: \.title)
+                    RowDivider()
+                    SwitchRow(title: "Open at Login", symbol: "power", color: .gray, isOn: state.$openAtLogin)
+                }
+                // The menu bar's design has it on the main page.
+                if isWide { Button("Quit MacExtras", action: state.onQuit).controlSize(.small).padding(.horizontal, 10) }
             }
-            PanelCard(heading: "Features", note: batteriesOn ? "Turn off what you don't use."
+            PanelCard(heading: "Features", note: state.batteriesOn ? "Turn off what you don't use."
                       : "Devices aren't checked, and the widget is paused. If you hid the Mac's own battery icon, turn it back on in System Settings.") {
-                SwitchRow(title: "Batteries", symbol: "battery.75percent", color: .green, isOn: $batteriesOn)
+                SwitchRow(title: "Batteries", symbol: "battery.75percent", color: .green, isOn: state.$batteriesOn)
                 RowDivider()
                 SwitchRow(title: "Sound", symbol: "speaker.wave.2.fill", color: .blue, isOn: $extras.isSoundOn)
                 RowDivider()
@@ -105,54 +106,54 @@ struct PanelSettings: View {
     }
 
     private var batteries: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if showsMenuBarIcon {
-                PanelCard(heading: "Menu Bar") {
-                    SwitchRow(title: "Show Percentage", symbol: "percent", color: .green, isOn: $iconShowsPercentage)
+        Columns {
+            VStack(alignment: .leading, spacing: 12) {
+                if place == .menuBar {
+                    PanelCard(heading: "Menu Bar") {
+                        SwitchRow(title: "Show Percentage", symbol: "percent", color: .green, isOn: state.$iconShowsPercentage)
+                    }
                 }
-            }
-
-            PanelCard(heading: "Notifications", warning: isBlocked ? "Notifications are turned off for this app." : nil) {
-                SwitchRow(title: "Low Battery", symbol: "battery.25percent", color: .red, isOn: remindsWhenLow)
-                if lowBatteryLimit != .off {
+                PanelCard(heading: "Notifications", warning: isBlocked ? "Notifications are turned off for this app." : nil) {
+                    SwitchRow(title: "Low Battery", symbol: "battery.25percent", color: .red, isOn: remindsWhenLow)
+                    if state.lowBatteryLimit != .off {
+                        RowDivider()
+                        ChoiceRow(title: "Notify At", symbol: "bell.fill", color: .red, selection: state.$lowBatteryLimit,
+                                  choices: LowBatteryLimit.allCases.filter { $0 != .off }, name: \.title)
+                    }
                     RowDivider()
-                    ChoiceRow(title: "Notify At", symbol: "bell.fill", color: .red, selection: $lowBatteryLimit,
-                              choices: LowBatteryLimit.allCases.filter { $0 != .off }, name: \.title)
+                    SwitchRow(title: "Fully Charged", symbol: "battery.100percent.bolt", color: .green, isOn: state.$remindsWhenFull)
                 }
-                RowDivider()
-                SwitchRow(title: "Fully Charged", symbol: "battery.100percent.bolt", color: .green, isOn: $remindsWhenFull)
-            }
-            if isBlocked {
-                Button("Open Notification Settings…") {
-                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
+                if isBlocked {
+                    Button("Open Notification Settings…") {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
+                    }
+                    .controlSize(.small)
+                    .padding(.horizontal, 20)
                 }
-                .controlSize(.small)
-                .padding(.horizontal, 20)
             }
-
-            PanelCard(heading: "How Often to Check", note: lowPowerCheck.note, warning: batteryWarning) {
-                ChoiceRow(title: "Battery Levels", symbol: "battery.75percent", color: .green, selection: $batteryCheck,
+            PanelCard(heading: "How Often to Check", note: state.lowPowerCheck.note, warning: batteryWarning) {
+                ChoiceRow(title: "Battery Levels", symbol: "battery.75percent", color: .green, selection: state.$batteryCheck,
                           choices: BatteryCheck.allCases, name: \.title)
                 RowDivider()
-                ChoiceRow(title: "Low Power Mode", symbol: "leaf.fill", color: .yellow, selection: $lowPowerCheck,
+                ChoiceRow(title: "Low Power Mode", symbol: "leaf.fill", color: .yellow, selection: state.$lowPowerCheck,
                           choices: LowPowerCheck.allCases, name: \.title)
             }
         }
     }
 
-    private var isBlocked: Bool { remindersBlocked && (lowBatteryLimit != .off || remindsWhenFull) }
+    private var isBlocked: Bool { state.remindersBlocked && (state.lowBatteryLimit != .off || state.remindsWhenFull) }
 
     private var remindsWhenLow: Binding<Bool> {
-        Binding(get: { lowBatteryLimit != .off }, set: { on in
-            if !on { lastLimit = lowBatteryLimit.rawValue }
+        Binding(get: { state.lowBatteryLimit != .off }, set: { on in
+            if !on { lastLimit = state.lowBatteryLimit.rawValue }
             let last = LowBatteryLimit(saved: lastLimit)
-            lowBatteryLimit = !on ? .off : last == .off ? .at20 : last
+            state.lowBatteryLimit = !on ? .off : last == .off ? .at20 : last
         })
     }
 
     private var batteryWarning: String? {
-        if batteryCheck.usesMoreBattery { return "Checking this often uses more battery on your iPhone, iPad and Mac." }
-        if lowPowerCheck.usesMoreBattery { return "Checking this often uses more battery on your iPhone and iPad." }
+        if state.batteryCheck.usesMoreBattery { return "Checking this often uses more battery on your iPhone, iPad and Mac." }
+        if state.lowPowerCheck.usesMoreBattery { return "Checking this often uses more battery on your iPhone and iPad." }
         return nil
     }
 }

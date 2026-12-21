@@ -78,6 +78,17 @@ struct BatteryTile: View {
     }
 }
 
+/// What a device is doing, or how old its reading is; nil when there's nothing to add.
+func statusText(_ item: DisplayItem, now: Date, isAlert: Bool) -> String? {
+    let r = item.reading
+    if r.updatedAt == .distantPast { return "Last known level" }
+    if !r.isConnected { return "Not connected · \(ageText(r, now: now))" }
+    if showsAge(r, now: now) { return ageText(r, now: now).capitalizedFirst }
+    let parts = [isAlert ? "Low battery" : nil, item.isCharging == true ? "Charging" : nil, r.isLowPower == true ? "Low Power Mode" : nil,
+                 item.earbudText].compactMap { $0 }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+}
+
 /// List row (large widget and menu bar panel): ring, name + status, percentage.
 struct BatteryRow: View {
     let item: DisplayItem
@@ -86,15 +97,7 @@ struct BatteryRow: View {
     /// Point out a battery that needs charging, in words and red.
     var isAlert = false
 
-    private var status: String? {
-        let r = item.reading
-        if r.updatedAt == .distantPast { return "Last known level" }
-        if !r.isConnected { return "Not connected · \(ageText(r, now: now))" }
-        if showsAge(r, now: now) { return ageText(r, now: now).capitalizedFirst }
-        let parts = [isAlert ? "Low battery" : nil, item.isCharging == true ? "Charging" : nil, r.isLowPower == true ? "Low Power Mode" : nil,
-                     item.earbudText].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
+    private var status: String? { statusText(item, now: now, isAlert: isAlert) }
 
     var body: some View {
         HStack(spacing: 10) {

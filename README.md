@@ -24,7 +24,8 @@ It started as a battery widget, so this project and the widget are still called 
 
 ## Features
 Click the notch and the app opens out of it; click elsewhere or press Esc to close it. On screens without a notch there's a
-small black tab at the top instead. A menu bar icon is optional: gear → **General** → **Menu Bar Icon**.
+small black tab at the top instead. Or keep it in the menu bar, with a taller panel: gear → **General** → **Show In**. Macs
+without a notch start with that.
 
 Turn each part on or off under gear → **General**.
 
@@ -96,7 +97,7 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
    ```
    The script detects your team, builds the app, installs it to `~/Applications/MacExtras.app` and starts it.
    An older `BatteriesHub.app` (its former name) is replaced.
-   It opens out of the notch, with a welcome page the first time.
+   It opens out of the notch, with a welcome page the first time. Without a notch, a battery icon appears in the menu bar.
 3. **Add the widget:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size.
 4. **Start at login:** click the notch → the gear → turn on **Open at Login**.
 5. **Sound and Shortcuts (optional):** turn them on in the welcome page, or later under gear → **General**.
@@ -105,9 +106,9 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
 6. **iPhone, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 2 minutes).
 
 ### Replacing the Mac's battery icon
-The optional menu bar icon follows your Mac's battery and is drawn like the one in macOS 27.
+In the menu bar, the app's icon follows your Mac's battery and is drawn like the one in macOS 27.
 
-1. Click the notch → the gear → turn on **Menu Bar Icon**, and **Open at Login** so it's there after a restart.
+1. Gear → set **Show In** to **Menu Bar**, and turn on **Open at Login** so it's there after a restart.
    **Show Percentage** is under **Batteries**.
 2. Hide Apple's icon: on macOS 26 or later, System Settings → **Menu Bar** → turn off **Battery**. On macOS 15 it's under
    System Settings → **Control Center**.
@@ -136,7 +137,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
 - `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order (`swift test --package-path Packages/ExtrasCore`).
-- `Hub/Island/` — the window around the notch that the panel opens out of.
+- `Hub/Island/` — the window around the notch, and the wide panel that opens out of it.
 - `Hub/` — the app: menu bar icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
   `Hub/Sound` and `Hub/Shortcuts` hold those two parts. App volumes use Core Audio process taps, and shortcuts an event tap.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.

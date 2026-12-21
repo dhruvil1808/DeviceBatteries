@@ -7,8 +7,10 @@ struct SoundSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            DeviceOrderCard(title: "Speakers", symbol: "speaker.wave.2.fill", color: .blue, devices: sound.speakers)
-            DeviceOrderCard(title: "Microphones", symbol: "mic.fill", color: .orange, devices: sound.microphones)
+            Columns {
+                DeviceOrderCard(title: "Speakers", symbol: "speaker.wave.2.fill", color: .blue, devices: sound.speakers)
+                DeviceOrderCard(title: "Microphones", symbol: "mic.fill", color: .orange, devices: sound.microphones)
+            }
             Text("Drag to sort. Devices that aren't connected are dimmed.")
                 .font(.system(size: 10.5)).foregroundStyle(.secondary).padding(.horizontal, 20)
         }

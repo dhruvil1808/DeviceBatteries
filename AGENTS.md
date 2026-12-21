@@ -24,7 +24,7 @@ wait for the person to confirm. Never ask for their Apple ID password.
    `/usr/bin/log show --last 5m --info --predicate 'category == "hub"' --style compact | tail -1`
 8. **Person:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size. Then click
    the notch → gear → **Open at Login**.
-9. **Person, optional:** to use this app's battery icon instead of Apple's, turn on gear → **General** → **Menu Bar Icon** and turn off **Battery** in System Settings → **Menu Bar**
+9. **Person, optional:** to use this app's battery icon instead of Apple's, set gear → **General** → **Show In** to **Menu Bar** and turn off **Battery** in System Settings → **Menu Bar**
    (macOS 15: **Control Center**). Do step 8 first, or no battery icon is left after a restart.
 10. **Person, optional:** gear → **General** turns on **Sound** (volume and speakers for each app, preferred microphone) and
     **Shortcuts** (Windows habits). Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on
@@ -40,7 +40,8 @@ wait for the person to confirm. Never ask for their Apple ID password.
 These tools print device ids; don't post them publicly.
 
 ## Working on the code
-- `Hub/Island` opens the panel out of the notch; `MenuBarExtra` shows the same panel.
+- The app is in the notch (`Hub/Island`, wide `NotchPanel`) or the menu bar (`HubPanel`), chosen by `AppPlace`. Both get a
+  `PanelState` and share the Sound page and `SettingsContent`, which use `\.isWide` to lay themselves out.
 - Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
 - `Hub/Sound` and `Hub/Shortcuts` are the other two parts, turned on and off by `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
 - Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.
