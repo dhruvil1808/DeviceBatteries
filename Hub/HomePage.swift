@@ -1,7 +1,7 @@
 import SwiftUI
 import BatteryCore
 
-/// The first page: every battery, and what's used most from the other pages. Parts that are turned off leave no gap.
+/// The first page: the top batteries, and what's used most from the other pages. Parts that are turned off leave no gap.
 struct HomePage: View {
     @ObservedObject var extras: Extras
     let state: PanelState
@@ -48,30 +48,24 @@ struct HomePage: View {
     }
 }
 
-/// A ring for each device. Clicking opens the Batteries page.
+/// Rings for the first devices in the user's order. Clicking opens the Batteries page, which has all of them.
 private struct HomeBatteries: View {
     let state: PanelState
     let onOpen: () -> Void
-    @Environment(\.isWide) private var isWide
-    private static let room = NotchPanel.width - 28
 
     var body: some View {
-        let items = state.items
-        if items.isEmpty {
+        // The Mac's own battery is in the menu bar already.
+        let items = Array(state.items.filter { $0.reading.kind != .mac }.prefix(4))
+        if state.items.isEmpty {
             Text("No batteries found yet").font(.system(size: 12)).foregroundStyle(.secondary).padding(.vertical, 20)
-        } else if !isWide {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top), count: min(items.count, 4)), spacing: 8) { tiles(nil) }
-        } else if items.count > 9 {
-            // Half a ring shows that there's more.
-            ScrollView(.horizontal) { HStack(alignment: .top, spacing: 0) { tiles(Self.room / 9.5) } }.frame(width: Self.room)
-        } else {
-            HStack(alignment: .top, spacing: 0) { tiles(min(Self.room / CGFloat(items.count), 104)) }
+        } else if !items.isEmpty {
+            HStack(alignment: .top, spacing: 0) { tiles(items) }
         }
     }
 
-    private func tiles(_ width: CGFloat?) -> some View {
-        let names = shortNames(state.items.map(\.title))
-        return ForEach(Array(state.items.enumerated()), id: \.element.id) { index, item in
+    private func tiles(_ items: [DisplayItem]) -> some View {
+        let names = shortNames(items.map(\.title))
+        return ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             let isAlert = needsCharging(item, now: state.now)
             Button(action: onOpen) {
                 VStack(spacing: 2) {
@@ -81,14 +75,12 @@ private struct HomeBatteries: View {
                     Text(names[index]).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .padding(.horizontal, 3).padding(.bottom, 4)
-                .frame(width: width)
-                .frame(maxWidth: width == nil ? .infinity : nil)
+                .frame(maxWidth: .infinity)
                 .opacity(isStale(item.reading, now: state.now) ? 0.45 : 1)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PanelButtonStyle(shape: .row))
-            .help([item.title, statusText(item, now: state.now, isAlert: isAlert), item.reading.kind == .mac ? state.timeLeft : nil]
-                .compactMap { $0 }.joined(separator: "\n"))
+            .help([item.title, statusText(item, now: state.now, isAlert: isAlert)].compactMap { $0 }.joined(separator: "\n"))
         }
     }
 }

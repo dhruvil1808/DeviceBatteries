@@ -6,7 +6,7 @@
 the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts,<br>
 brightness of your monitors, and a shelf for files.</p>
 
-<p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: a ring for every device, the song, brightness, microphone and Keep Awake"></p>
+<p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: rings for four devices, the song, brightness, microphone and Keep Awake"></p>
 <p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, brightness, muted microphone, cut files"></p>
 <p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: volume for each app, speakers and microphone"></p>
 
@@ -16,7 +16,7 @@ It started as a battery widget, so this project and the widget are still called 
 Turn each part on or off under gear → **General**.
 
 ### In the notch or the menu bar
-- **Home:** the app always opens here, with every battery, the song or the apps that play sound, brightness of up to two screens,
+- **Home:** the app always opens here, with the first four batteries in your order (besides the Mac's), the song or the apps that play sound, brightness of up to two screens,
   the microphone and Keep Awake. The other pages have the details. Parts you turn off disappear from it, and with a single part
   there's no Home.
 - **Notch:** click it, or just under it, and the app opens out of it. Click elsewhere or press Esc to close it. The pages are to
