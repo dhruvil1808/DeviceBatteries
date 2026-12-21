@@ -12,13 +12,9 @@ final class HubController: ObservableObject {
     /// The user's order (DisplayItem ids), shared with the widget.
     @Published private(set) var order: [String] = []
 
-    /// Power details of this Mac; nil without a battery.
-    @Published private(set) var macPower: MacPowerStatus?
+    @Published private(set) var isPluggedIn = false
     @Published var iconShowsPercentage = UserDefaults.standard.bool(forKey: "iconShowsPercentage") {
         didSet { UserDefaults.standard.set(iconShowsPercentage, forKey: "iconShowsPercentage") }
-    }
-    @Published var energyModeDisplay = EnergyModeDisplay(rawValue: UserDefaults.standard.string(forKey: "energyModeDisplay") ?? "") ?? .always {
-        didSet { UserDefaults.standard.set(energyModeDisplay.rawValue, forKey: "energyModeDisplay") }
     }
     @Published var lowBatteryLimit = LowBatteryLimit(saved: UserDefaults.standard.object(forKey: "lowBatteryLimit") as? Int) {
         didSet {
@@ -109,7 +105,7 @@ final class HubController: ObservableObject {
         let merged = mergeReadings(previous: store?.load() ?? readings, mac: mac.current(now: now),
                                    bluetooth: btReadings, wifi: Array(wifiReadings.values), now: now)
         readings = merged
-        if macPower != mac.status { macPower = mac.status }
+        if isPluggedIn != mac.isPluggedIn { isPluggedIn = mac.isPluggedIn }
         reminders.check(items, limit: lowBatteryLimit, remindsWhenFull: remindsWhenFull, now: now)
         let result = (try? store?.save(merged)) ?? .unchanged
         let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.isLowPower == true ? " LPM" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")
@@ -141,7 +137,7 @@ final class HubController: ObservableObject {
             ?? readings.filter { !isStale($0, now: Date()) }.min { $0.level < $1.level }
         let isCharging = shown?.isCharging == true
         return MenuBarIcon.image(level: shown?.level ?? 100, isCharging: isCharging,
-                                 isPluggedIn: isCharging || (shown?.kind == .mac && macPower?.isPluggedIn == true),
+                                 isPluggedIn: isCharging || (shown?.kind == .mac && isPluggedIn),
                                  isLowPower: shown?.isLowPower == true, showsPercentage: iconShowsPercentage && shown != nil)
     }
 }

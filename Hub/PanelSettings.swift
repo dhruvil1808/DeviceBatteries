@@ -27,7 +27,6 @@ struct PanelSettings: View {
     @ObservedObject var extras: Extras
     @Binding var openAtLogin: Bool
     @Binding var iconShowsPercentage: Bool
-    @Binding var energyModeDisplay: EnergyModeDisplay
     @Binding var lowBatteryLimit: LowBatteryLimit
     @Binding var remindsWhenFull: Bool
     let remindersBlocked: Bool
@@ -90,9 +89,6 @@ struct PanelSettings: View {
         VStack(alignment: .leading, spacing: 12) {
             PanelCard(heading: "Menu Bar") {
                 SwitchRow(title: "Show Percentage", symbol: "percent", color: .green, isOn: $iconShowsPercentage)
-                RowDivider()
-                ChoiceRow(title: "Show Energy Mode", symbol: "bolt.fill", color: .orange, selection: $energyModeDisplay,
-                          choices: EnergyModeDisplay.allCases, name: \.title)
             }
 
             PanelCard(heading: "Notifications", warning: isBlocked ? "Notifications are turned off for this app." : nil) {
@@ -138,10 +134,6 @@ struct PanelSettings: View {
         if lowPowerCheck.usesMoreBattery { return "Checking this often uses more battery on your iPhone and iPad." }
         return nil
     }
-}
-
-private extension EnergyModeDisplay {
-    var title: String { self == .always ? "Always" : "When Active" }
 }
 
 private extension LowBatteryLimit {
