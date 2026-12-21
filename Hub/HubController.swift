@@ -18,14 +18,10 @@ final class HubController: ObservableObject {
     private let bluetooth = BluetoothPoller()
     /// nil until the first Bluetooth poll finishes, so stored rows aren't wiped at launch.
     private var btReadings: [DeviceReading]?
+    private let wifi = WiFiDevicePoller()
+    /// Latest Wi-Fi reading per id since launch.
+    private var wifiReadings: [String: DeviceReading] = [:]
     private var wakeObserver: NSObjectProtocol?
-    private let phoneScanner = PhoneFileScanner()
-    /// nil until the first iCloud scan, so stored phone rows aren't wiped at launch.
-    private var phoneReadings: [DeviceReading]?
-    private var pendingPhoneIDs: Set<String> = []
-    private var phoneScanInFlight = false
-    private let scanQueue = DispatchQueue(label: "DeviceBatteries.phonescan", qos: .utility)
-    private var phoneTimer: Timer?
 
     init() {
         readings = store?.load() ?? []
@@ -37,46 +33,34 @@ final class HubController: ObservableObject {
                 self?.refresh()
             }
         }
-        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in
-                    self?.scanPhones()
-                    // Bluetooth can take a few seconds to come back after sleep.
-                    try? await Task.sleep(for: .seconds(10))
-                    self?.bluetooth.pollNow()
-                }
-            }
-        phoneTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.scanPhones() }
-        }
-        scanPhones()
-    }
-
-    /// File IO (iCloud) runs off the main thread; one scan at a time.
-    func scanPhones() {
-        guard !phoneScanInFlight else { return }
-        phoneScanInFlight = true
-        let scanner = phoneScanner
-        scanQueue.async { [weak self] in
-            let result = scanner.scan()
+        wifi.start { [weak self] rs in
             Task { @MainActor in
                 guard let self else { return }
-                self.phoneScanInFlight = false
-                self.phoneReadings = result.readings
-                self.pendingPhoneIDs = result.pendingIDs
-                if !result.pendingIDs.isEmpty {
-                    log.notice("phone files not readable yet (iCloud/corrupt): \(result.pendingIDs.sorted().joined(separator: ", "), privacy: .public)")
-                }
+                for r in rs { self.wifiReadings[r.id] = r }
                 self.refresh()
             }
         }
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in
+                    // Bluetooth and Wi-Fi can take a few seconds to come back after sleep.
+                    try? await Task.sleep(for: .seconds(10))
+                    self?.pollNow()
+                }
+            }
+    }
+
+    /// Asks every source for a new reading (the panel's refresh button).
+    func pollNow() {
+        bluetooth.pollNow()
+        wifi.pollNow()
+        refresh()
     }
 
     func refresh() {
         let now = Date()
         let merged = mergeReadings(previous: store?.load() ?? readings, mac: mac.current(now: now),
-                                   bluetooth: btReadings, files: phoneReadings,
-                                   pendingFileIDs: pendingPhoneIDs, now: now)
+                                   bluetooth: btReadings, wifi: Array(wifiReadings.values), now: now)
         readings = merged
         let result = (try? store?.save(merged)) ?? .unchanged
         let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")

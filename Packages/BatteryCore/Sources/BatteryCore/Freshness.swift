@@ -33,11 +33,14 @@ public func carryForward(previous: [DeviceReading], current: [DeviceReading]) ->
     }
 }
 
+/// How long the last level of a device that no longer answers is kept.
+private let lastKnownLimit: TimeInterval = 7 * 86400
+
 /// Devices macOS has stopped reporting (out of range, asleep) keep their last level and its age,
 /// for up to a week so unpaired devices eventually go away.
 private func lastKnown(_ stored: [DeviceReading], missingFrom polled: [DeviceReading], now: Date) -> [DeviceReading] {
     let have = Set(polled.map(\.id))
-    return stored.filter { !have.contains($0.id) && now.timeIntervalSince($0.updatedAt) <= 7 * 86400 }.map {
+    return stored.filter { !have.contains($0.id) && now.timeIntervalSince($0.updatedAt) <= lastKnownLimit }.map {
         var r = $0
         r.isConnected = false
         return r
@@ -47,23 +50,19 @@ private func lastKnown(_ stored: [DeviceReading], missingFrom polled: [DeviceRea
 private let kindOrder: [DeviceKind] = [.mac, .iphone, .ipad, .watch, .airpods, .headphones, .keyboard, .mouse, .other]
 
 /// Builds the full list for the widget. `bluetooth == nil` means "not polled yet": stored
-/// bluetooth rows are kept untouched. Same for `files == nil` and stored iCloud (phone) rows;
-/// a non-nil `files` array is authoritative (a deleted file removes its row).
+/// bluetooth rows are kept untouched. `wifi` holds the iPhone/iPad/Watch readings so far; devices
+/// that haven't answered keep their stored row.
 public func mergeReadings(previous: [DeviceReading], mac: DeviceReading?, bluetooth: [DeviceReading]?,
-                          files: [DeviceReading]?, pendingFileIDs: Set<String> = [], now: Date) -> [DeviceReading] {
+                          wifi: [DeviceReading], now: Date) -> [DeviceReading] {
     // An empty answer (Bluetooth still waking up) is treated as "no data", not "no devices".
     let polled = (bluetooth?.isEmpty ?? true) ? nil : bluetooth
     let storedBT = previous.filter { $0.source == "bluetooth" }
     let bt = polled.map { carryForward(previous: previous, current: $0) + lastKnown(storedBT, missingFrom: $0, now: now) }
         ?? storedBT
-    let phones: [DeviceReading]
-    if let files {
-        // Files iCloud hasn't downloaded yet (or mid-write) keep their stored row.
-        let have = Set(files.map(\.id))
-        phones = files + previous.filter { $0.source == "icloud" && pendingFileIDs.contains($0.id) && !have.contains($0.id) }
-    } else {
-        phones = previous.filter { $0.source == "icloud" }
-    }
+    let recentPhones = (previous.filter { $0.id.hasPrefix(WiFiDeviceParser.idPrefix) } + wifi)
+        .filter { now.timeIntervalSince($0.updatedAt) <= lastKnownLimit }
+    let phones = Dictionary(recentPhones.map { ($0.id, $0) },
+                            uniquingKeysWith: { $1.updatedAt >= $0.updatedAt ? $1 : $0 }).values
     var out = (mac.map { [$0] } ?? []) + phones + bt
     out.sort {
         let a = kindOrder.firstIndex(of: $0.kind) ?? 99, b = kindOrder.firstIndex(of: $1.kind) ?? 99
