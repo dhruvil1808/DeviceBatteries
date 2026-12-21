@@ -6,11 +6,11 @@ import BatteryCore
 final class MacPowerSource {
     private var source: CFRunLoopSource?
     private var box: Unmanaged<CallbackBox>?
-    /// Updated by `current`; nil on a Mac without a battery.
-    private(set) var status: MacPowerStatus?
+    /// Updated by `current`. A full battery isn't charging, but can still be plugged in.
+    private(set) var isPluggedIn = false
 
     func current(now: Date) -> DeviceReading? {
-        status = nil
+        isPluggedIn = false
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
         for ps in list {
@@ -19,9 +19,7 @@ final class MacPowerSource {
                   let cap = d[kIOPSCurrentCapacityKey] as? Int,
                   let maxCap = d[kIOPSMaxCapacityKey] as? Int, maxCap > 0 else { continue }
             let level = Int((Double(cap) / Double(maxCap) * 100).rounded())
-            status = MacPowerStatus(isPluggedIn: d[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue,
-                                    isCharging: d[kIOPSIsChargingKey] as? Bool == true, level: level,
-                                    minutesToFull: d[kIOPSTimeToFullChargeKey] as? Int)
+            isPluggedIn = d[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
             return DeviceReading(id: "mac", name: Host.current().localizedName ?? "Mac", kind: .mac,
                                  level: min(100, max(0, level)), isCharging: d[kIOPSIsChargingKey] as? Bool,
                                  isLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,

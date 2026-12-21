@@ -1,27 +1,19 @@
 import SwiftUI
 import BatteryCore
 
-/// The menu bar panel. Pages: every device in the user's order, what macOS's own battery menu shows, and the extras that
-/// are turned on.
+/// The menu bar panel. Pages: every device in the user's order, and the extras that are turned on.
 struct HubPanel: View {
     @ObservedObject var extras: Extras
     let items: [DisplayItem]
     let now: Date
     @Binding var openAtLogin: Bool
-    let macPower: MacPowerStatus?
-    /// nil while measuring.
-    let energyApps: [EnergyApp]?
     @Binding var iconShowsPercentage: Bool
-    @Binding var energyModeDisplay: EnergyModeDisplay
     @Binding var lowBatteryLimit: LowBatteryLimit
     @Binding var remindsWhenFull: Bool
     /// Notifications are turned off for this app in System Settings.
     let remindersBlocked: Bool
     @Binding var batteryCheck: BatteryCheck
     @Binding var lowPowerCheck: LowPowerCheck
-    /// Runs while the This Mac page is showing.
-    let measureEnergy: () async -> Void
-    let onSetLowPower: (Bool) -> Void
     let onRefresh: () -> Void
     let onMove: (_ id: String, _ index: Int) -> Void
     let onQuit: () -> Void
@@ -36,7 +28,7 @@ struct HubPanel: View {
         PageStack(current: showingSettings ? 1 : 0) {
             if showingSettings {
                 PanelSettings(extras: extras, openAtLogin: $openAtLogin, iconShowsPercentage: $iconShowsPercentage,
-                              energyModeDisplay: $energyModeDisplay, lowBatteryLimit: $lowBatteryLimit,
+                              lowBatteryLimit: $lowBatteryLimit,
                               remindsWhenFull: $remindsWhenFull, remindersBlocked: remindersBlocked, batteryCheck: $batteryCheck,
                               lowPowerCheck: $lowPowerCheck, onBack: { showingSettings = false })
                     .page(1)
@@ -71,9 +63,8 @@ struct HubPanel: View {
             // One branch per page, so each fades in and out.
             switch shownPage {
             case .batteries: VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(fade)
-            case .mac: VStack(alignment: .leading, spacing: 10) { if let macPower { macPage(macPower) } }.page(1).transition(fade)
-            case .sound: soundPage.page(2).transition(fade)
-            case .shortcuts: shortcutsPage.page(3).transition(fade)
+            case .sound: soundPage.page(1).transition(fade)
+            case .shortcuts: shortcutsPage.page(2).transition(fade)
             }
         }
         Divider().padding(.top, 10)
@@ -86,7 +77,6 @@ struct HubPanel: View {
         PanelPage.allCases.filter {
             switch $0 {
             case .batteries: true
-            case .mac: macPower != nil
             case .sound: extras.sound != nil
             case .shortcuts: extras.keys != nil
             }
@@ -150,61 +140,6 @@ struct HubPanel: View {
                     .transition(.opacity.animation(.panelPage))
             }
         }
-    }
-
-    /// What macOS's own battery menu shows, for people who hide it.
-    @ViewBuilder private func macPage(_ power: MacPowerStatus) -> some View {
-        let isLowPower = items.contains { $0.reading.kind == .mac && $0.reading.isLowPower == true }
-        PanelCard {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(power.lines.enumerated()), id: \.offset) { i, line in
-                    Text(line).font(.system(size: i == 0 ? 13 : 11)).foregroundStyle(i == 0 ? .primary : .secondary)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
-            if energyModeDisplay.isShown(isLowPower: isLowPower) {
-                Divider().padding(.leading, 10)
-                // Shows the real state: it only moves once macOS has made the change.
-                SwitchRow(title: "Low Power Mode", symbol: "leaf.fill", color: .yellow,
-                          isOn: Binding(get: { isLowPower }, set: onSetLowPower))
-                    .help("macOS asks for an administrator to change this")
-            }
-        }
-
-        PanelCard(heading: "Using Significant Energy") {
-            VStack(alignment: .leading, spacing: 8) {
-                if let energyApps, !energyApps.isEmpty {
-                    ForEach(energyApps.prefix(5)) { app in
-                        HStack(spacing: 8) {
-                            Image(nsImage: app.icon).resizable().frame(width: 20, height: 20)
-                            Text(app.name).font(.system(size: 13)).lineLimit(1)
-                        }
-                    }
-                } else {
-                    Text(energyApps == nil ? "Checking…" : "No apps right now")
-                        .font(.system(size: 13)).foregroundStyle(.secondary).frame(height: 20)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-        }
-        .task { await measureEnergy() }
-
-        Button {
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!)
-        } label: {
-            HStack {
-                Text("Battery Settings…").font(.system(size: 13))
-                Spacer()
-                Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 10)
-            .frame(height: 30)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PanelButtonStyle(shape: .row))
-        .padding(.horizontal, 10)
     }
 
     private func menuButton(_ title: String, action: @escaping () -> Void) -> some View {

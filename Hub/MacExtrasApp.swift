@@ -34,20 +34,16 @@ struct PanelHost: View {
     @ObservedObject var hub: HubController
     @ObservedObject var reminders: ReminderCenter
     @ObservedObject var extras: Extras
-    @StateObject private var energy = EnergyMonitor()
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         // TimelineView keeps the "x min ago" captions current while the panel is open.
         TimelineView(.periodic(from: .now, by: 30)) { context in
             HubPanel(extras: extras, items: hub.items, now: context.date, openAtLogin: $openAtLogin,
-                     macPower: hub.macPower, energyApps: energy.apps, iconShowsPercentage: $hub.iconShowsPercentage,
-                     energyModeDisplay: $hub.energyModeDisplay,
+                     iconShowsPercentage: $hub.iconShowsPercentage,
                      lowBatteryLimit: $hub.lowBatteryLimit, remindsWhenFull: $hub.remindsWhenFull,
                      remindersBlocked: reminders.isBlocked,
                      batteryCheck: $hub.batteryCheck, lowPowerCheck: $hub.lowPowerCheck,
-                     measureEnergy: { await energy.run() },
-                     onSetLowPower: LowPowerSwitch.set,
                      onRefresh: { hub.pollNow() },
                      onMove: { hub.move($0, to: $1) },
                      onQuit: { NSApplication.shared.terminate(nil) })

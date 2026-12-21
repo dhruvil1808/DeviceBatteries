@@ -15,7 +15,6 @@ Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and Bluetooth accessories 
 </p>
 <p align="center">
   <img src="docs/images/panel-batteries.png" width="270" alt="Menu bar panel, Batteries page">
-  <img src="docs/images/panel-mac.png" width="270" alt="Menu bar panel, This Mac page">
   <img src="docs/images/panel-settings.png" width="270" alt="Menu bar panel, settings">
 </p>
 <p align="center">
@@ -26,9 +25,8 @@ Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and Bluetooth accessories 
 ## Features
 - **Desktop widget** in small, medium and large sizes, light and dark mode.
 - **Menu bar panel** (the app is called MacExtras) listing every device, with refresh and settings.
-- **Can replace the Mac's own battery icon:** same look, optional percentage, and a **This Mac** page in the panel with
-  the power source, time until full, a Low Power Mode switch (macOS asks for an administrator) and the apps using
-  significant energy. See [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
+- **Can replace the Mac's own battery icon:** same look, with an optional percentage. See
+  [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
 - **Your order:** click ↑↓ in the panel and drag batteries up or down. Small and medium widgets show the first 4, large the first 6.
 - **Mac + Bluetooth** (AirPods and their case, keyboards, mice that report a level): updates within about a minute.
 - **Left and right earbuds** are both listed in the panel and large widget, whenever macOS reports them. The ring shows the
@@ -97,14 +95,13 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
 ### Replacing the Mac's battery icon
 The menu bar icon follows your Mac's battery and is drawn like the one in macOS 27.
 
-1. Click it → the gear → turn on **Open at Login**, so it's there after a restart. Under **Batteries** there, **Show Percentage** and
-   **Show Energy Mode** work like Apple's options of the same name.
+1. Click it → the gear → turn on **Open at Login**, so it's there after a restart. **Show Percentage** is
+   there too, under **Batteries**.
 2. Hide Apple's icon: on macOS 26 or later, System Settings → **Menu Bar** → turn off **Battery**. On macOS 15 it's under
    System Settings → **Control Center**.
 
-What Apple's menu has and this doesn't: charge limit details and **Charge to Full Now**. macOS asks for an administrator
-each time you use the Low Power Mode switch. The list of apps using significant energy has its own cut-off, so it can
-differ from Apple's.
+What Apple's menu has and this doesn't: the time until full, the Low Power Mode switch, apps using significant energy, and
+charging options. Low Power Mode and charging options are also in System Settings → **Battery**.
 
 ### Optional settings
 Create a `config.env` file in the project folder (it's git-ignored) to pin your own values:
@@ -122,7 +119,6 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | Source | How | Freshness |
 |---|---|---|
 | Mac | IOKit power-source notifications | live |
-| Apps using significant energy | `top`, adding up each app's processes | every 10–15 s, only while the This Mac page is open |
 | AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` + IOKit accessory power sources, every minute by default | ~1 min (last known level when disconnected) |
 | iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode and Apple Pencil come from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
 
@@ -144,7 +140,6 @@ The Mac app is signed with your Apple Development certificate and has no provisi
   battery, and discards everything else.
   You can change how often, or turn it off, in the panel's settings.
 - The `DeviceReader` helper may load Homebrew's libimobiledevice, so library validation is off for that helper only.
-- Switching the Mac's Low Power Mode runs `pmset` through macOS's own administrator window. The app never sees your password.
 - **Shortcuts** only compares keys with the list above; nothing you type is saved or logged. **Sound** from an app whose volume
   you lowered passes through this app on its way to the speakers and is never recorded.
 - Device names and levels appear in the Mac's own system log, for troubleshooting.
@@ -153,7 +148,6 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **Widget says "Open MacExtras":** start the app from `~/Applications`; check the menu bar icon.
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
 - **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'`
-- **No Low Power Mode switch on the This Mac page:** open the gear → **Batteries** and set **Show Energy Mode** to **Always**.
 - **No battery notifications:** turn them on in the panel's settings, and allow notifications for MacExtras in
   System Settings → **Notifications**. Batteries whose last reading is over 15 minutes old are skipped, and a device with a
   charge limit (such as 80 %) never counts as fully charged.
