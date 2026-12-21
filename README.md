@@ -17,6 +17,9 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
 ## Features
 - **Desktop widget** in small, medium and large sizes, light and dark mode.
 - **Menu bar panel** (Batteries Hub) listing every device, with refresh and settings (how often to check, Open at Login).
+- **Can replace the Mac's own battery icon:** same look, optional percentage, and a **This Mac** page in the panel with
+  the power source, time until full, a Low Power Mode switch (macOS asks for an administrator) and the apps using
+  significant energy.
 - **Your order:** click ↑↓ in the panel and drag batteries up or down. Small and medium widgets show the first 4, large the first 6.
 - **Mac + Bluetooth** (AirPods left/right/case, keyboards, mice that report a level): updates within about a minute.
 - **iPhone, iPad, Apple Watch** over Wi-Fi, while they're on the same network as your Mac — no iOS app to install.
