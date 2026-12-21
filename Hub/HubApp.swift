@@ -10,7 +10,7 @@ struct HubApp: App {
         MenuBarExtra {
             PanelHost(hub: hub)
         } label: {
-            Image(systemName: hub.menuSymbol)
+            Image(nsImage: hub.menuIcon)
         }
         .menuBarExtraStyle(.window)
     }
@@ -18,13 +18,18 @@ struct HubApp: App {
 
 struct PanelHost: View {
     @ObservedObject var hub: HubController
+    @StateObject private var energy = EnergyMonitor()
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         // TimelineView keeps the "x min ago" captions current while the panel is open.
         TimelineView(.periodic(from: .now, by: 30)) { context in
             HubPanel(items: hub.items, now: context.date, openAtLogin: $openAtLogin,
+                     macPower: hub.macPower, energyApps: energy.apps, iconShowsPercentage: $hub.iconShowsPercentage,
+                     energyModeDisplay: $hub.energyModeDisplay,
                      batteryCheck: $hub.batteryCheck, lowPowerCheck: $hub.lowPowerCheck,
+                     measureEnergy: { await energy.run() },
+                     onSetLowPower: LowPowerSwitch.set,
                      onRefresh: { hub.pollNow() },
                      onMove: { hub.move($0, to: $1) },
                      onQuit: { NSApplication.shared.terminate(nil) })

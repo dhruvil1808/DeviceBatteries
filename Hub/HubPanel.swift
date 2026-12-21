@@ -1,33 +1,62 @@
 import SwiftUI
 import BatteryCore
 
-/// The menu bar panel: Control Center–style list of every device, in the user's order.
+/// The menu bar panel. Two pages: every device in the user's order, and what macOS's own battery menu shows.
 struct HubPanel: View {
     let items: [DisplayItem]
     let now: Date
     @Binding var openAtLogin: Bool
+    let macPower: MacPowerStatus?
+    /// nil while measuring.
+    let energyApps: [EnergyApp]?
+    @Binding var iconShowsPercentage: Bool
+    @Binding var energyModeDisplay: EnergyModeDisplay
     @Binding var batteryCheck: BatteryCheck
     @Binding var lowPowerCheck: LowPowerCheck
+    /// Runs while the This Mac page is showing.
+    let measureEnergy: () async -> Void
+    let onSetLowPower: (Bool) -> Void
     let onRefresh: () -> Void
     let onMove: (_ id: String, _ index: Int) -> Void
     let onQuit: () -> Void
+    private enum Page { case batteries, mac }
+    @State private var page = Page.batteries
     @State private var showingSettings = false
     @State private var reordering = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if showingSettings { settings } else { batteries }
+            if showingSettings {
+                settings
+            } else {
+                header
+                if page == .mac, let macPower { macPage(macPower) } else { batteries }
+                Divider().padding(.top, page == .mac && macPower != nil ? 0 : 10)
+                menuButton("Quit Batteries Hub", action: onQuit).keyboardShortcut("q")
+            }
         }
         .frame(width: 290)
         .onDisappear {
+            page = .batteries
             showingSettings = false
             reordering = false
         }
     }
 
-    @ViewBuilder private var batteries: some View {
+    private var header: some View {
         HStack(spacing: 10) {
-            Text("Batteries").font(.system(size: 13, weight: .semibold))
+            if macPower == nil || reordering {
+                Text("Batteries").font(.system(size: 13, weight: .semibold))
+            } else {
+                Picker("Page", selection: $page) {
+                    Text("Batteries").tag(Page.batteries)
+                    Text("This Mac").tag(Page.mac)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+            }
             Spacer()
             if reordering {
                 Button("Done") { reordering = false }
@@ -35,19 +64,23 @@ struct HubPanel: View {
                     .buttonStyle(.borderless)
                     .keyboardShortcut(.defaultAction)
             } else {
-                if items.count > 1 {
-                    headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
+                if page == .batteries {
+                    if items.count > 1 {
+                        headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
+                    }
+                    headerButton("arrow.clockwise", "Refresh now", action: onRefresh)
                 }
-                headerButton("arrow.clockwise", "Refresh now", action: onRefresh)
                 headerButton("gearshape", "Settings") { showingSettings = true }
                     .keyboardShortcut(",")
             }
         }
-        .frame(height: 16)
+        .frame(height: 20)
         .padding(.horizontal, 14)
-        .padding(.top, 12)
-        .padding(.bottom, 6)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+    }
 
+    @ViewBuilder private var batteries: some View {
         if items.isEmpty {
             Text("No batteries found yet")
                 .font(.system(size: 12))
@@ -65,16 +98,64 @@ struct HubPanel: View {
                     .padding(.top, 6)
             }
         }
+    }
 
-        Divider().padding(.top, 10)
-        Button(action: onQuit) {
-            Text("Quit Batteries Hub").font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
+    /// What macOS's own battery menu shows, for people who hide it.
+    @ViewBuilder private func macPage(_ power: MacPowerStatus) -> some View {
+        let isLowPower = items.contains { $0.reading.kind == .mac && $0.reading.isLowPower == true }
+        Divider()
+
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(power.lines, id: \.self) { Text($0) }
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+
+        if energyModeDisplay.isShown(isLowPower: isLowPower) {
+            // Shows the real state: it only moves once macOS has made the change.
+            switchRow("Low Power Mode", isOn: Binding(get: { isLowPower }, set: onSetLowPower))
+                .help("macOS asks for an administrator to change this")
+                .padding(.horizontal, 14)
+                .padding(.bottom, 9)
+        }
+
+        Divider()
+
+        VStack(alignment: .leading, spacing: 6) {
+            Text(energyApps?.isEmpty == true ? "No Apps Using Significant Energy" : "Using Significant Energy")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+            if let energyApps {
+                ForEach(energyApps.prefix(5)) { app in
+                    HStack(spacing: 6) {
+                        Image(nsImage: app.icon).resizable().frame(width: 16, height: 16)
+                        Text(app.name).font(.system(size: 13)).lineLimit(1)
+                    }
+                }
+            } else {
+                Text("Checking…").font(.system(size: 13)).foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .task { await measureEnergy() }
+
+        Divider()
+        menuButton("Battery Settings…") {
+            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!)
+        }
+    }
+
+    private func menuButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .keyboardShortcut("q")
     }
 
     @ViewBuilder private var settings: some View {
@@ -95,11 +176,26 @@ struct HubPanel: View {
 
         Divider()
 
-        Toggle(isOn: $openAtLogin) {
-            Text("Open at Login").font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
+        switchRow("Open at Login", isOn: $openAtLogin)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+
+        Divider()
+
+        VStack(alignment: .leading, spacing: 8) {
+            switchRow("Show Percentage", isOn: $iconShowsPercentage)
+            HStack {
+                Text("Show Energy Mode").font(.system(size: 13))
+                Spacer(minLength: 4)
+                Picker("Show Energy Mode", selection: $energyModeDisplay) {
+                    Text("Always").tag(EnergyModeDisplay.always)
+                    Text("When Active").tag(EnergyModeDisplay.whenActive)
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+            }
         }
-        .toggleStyle(.switch)
-        .controlSize(.mini)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
 
@@ -114,6 +210,14 @@ struct HubPanel: View {
         FrequencyRow(title: "Low Power Mode", selection: $lowPowerCheck, choices: LowPowerCheck.allCases, name: \.title,
                      note: lowPowerCheck.note,
                      warning: lowPowerCheck.usesMoreBattery ? "Uses more battery on your iPhone and iPad." : nil)
+    }
+
+    private func switchRow(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title).font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toggleStyle(.switch)
+        .controlSize(.mini)
     }
 
     private func headerButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {

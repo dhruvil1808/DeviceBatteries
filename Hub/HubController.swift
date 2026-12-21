@@ -12,6 +12,14 @@ final class HubController: ObservableObject {
     /// The user's order (DisplayItem ids), shared with the widget.
     @Published private(set) var order: [String] = []
 
+    /// Power details of this Mac; nil without a battery.
+    @Published private(set) var macPower: MacPowerStatus?
+    @Published var iconShowsPercentage = UserDefaults.standard.bool(forKey: "iconShowsPercentage") {
+        didSet { UserDefaults.standard.set(iconShowsPercentage, forKey: "iconShowsPercentage") }
+    }
+    @Published var energyModeDisplay = EnergyModeDisplay(rawValue: UserDefaults.standard.string(forKey: "energyModeDisplay") ?? "") ?? .always {
+        didSet { UserDefaults.standard.set(energyModeDisplay.rawValue, forKey: "energyModeDisplay") }
+    }
     @Published var batteryCheck = BatteryCheck(saved: UserDefaults.standard.object(forKey: batteryCheckKey) as? Int) {
         didSet {
             UserDefaults.standard.set(batteryCheck.rawValue, forKey: Self.batteryCheckKey)
@@ -85,6 +93,7 @@ final class HubController: ObservableObject {
         let merged = mergeReadings(previous: store?.load() ?? readings, mac: mac.current(now: now),
                                    bluetooth: btReadings, wifi: Array(wifiReadings.values), now: now)
         readings = merged
+        if macPower != mac.status { macPower = mac.status }
         let result = (try? store?.save(merged)) ?? .unchanged
         let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.isLowPower == true ? " LPM" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")
         log.info("refresh result=\(String(describing: result), privacy: .public) \(summary, privacy: .public)")
@@ -109,14 +118,13 @@ final class HubController: ObservableObject {
         }
     }
 
-    var menuSymbol: String {
-        guard let low = readings.filter({ !isStale($0, now: Date()) }).map(\.level).min() else { return "battery.100percent" }
-        switch low {
-        case ..<13: return "battery.0percent"
-        case ..<38: return "battery.25percent"
-        case ..<63: return "battery.50percent"
-        case ..<88: return "battery.75percent"
-        default: return "battery.100percent"
-        }
+    /// This Mac's battery; on a Mac without one, the lowest recent reading of any device.
+    var menuIcon: NSImage {
+        let shown = readings.first { $0.kind == .mac }
+            ?? readings.filter { !isStale($0, now: Date()) }.min { $0.level < $1.level }
+        let isCharging = shown?.isCharging == true
+        return MenuBarIcon.image(level: shown?.level ?? 100, isCharging: isCharging,
+                                 isPluggedIn: isCharging || (shown?.kind == .mac && macPower?.isPluggedIn == true),
+                                 isLowPower: shown?.isLowPower == true, showsPercentage: iconShowsPercentage && shown != nil)
     }
 }
