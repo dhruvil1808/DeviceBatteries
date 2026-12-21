@@ -22,8 +22,8 @@ struct HubPanel: View {
     let onRefresh: () -> Void
     let onMove: (_ id: String, _ index: Int) -> Void
     let onQuit: () -> Void
-    private enum Page { case batteries, mac }
-    @State private var page = Page.batteries
+    private static let width: CGFloat = 320
+    @State private var page = PanelPage.batteries
     @State private var showingSettings = false
     @State private var reordering = false
 
@@ -32,16 +32,19 @@ struct HubPanel: View {
     var body: some View {
         PageStack(current: showingSettings ? 1 : 0) {
             if showingSettings {
-                VStack(alignment: .leading, spacing: 0) { settings }
+                PanelSettings(openAtLogin: $openAtLogin, iconShowsPercentage: $iconShowsPercentage,
+                              energyModeDisplay: $energyModeDisplay, lowBatteryLimit: $lowBatteryLimit,
+                              remindersBlocked: remindersBlocked, batteryCheck: $batteryCheck,
+                              lowPowerCheck: $lowPowerCheck, onBack: { showingSettings = false })
                     .page(1)
-                    .transition(slide(from: 290))
+                    .transition(slide(from: Self.width))
             } else {
                 VStack(alignment: .leading, spacing: 0) { main }
                     .page(0)
                     .transition(slide(from: -90))
             }
         }
-        .frame(width: 290)
+        .frame(width: Self.width)
         .clipped()
         .onDisappear {
             page = .batteries
@@ -58,31 +61,23 @@ struct HubPanel: View {
 
     @ViewBuilder private var main: some View {
         header
+        if macPower != nil, !reordering {
+            PageSwitcher(page: $page).padding(.horizontal, 10).padding(.bottom, 10)
+        }
         PageStack(current: page == .mac ? 1 : 0) {
             if page == .mac, let macPower {
-                VStack(alignment: .leading, spacing: 0) { macPage(macPower) }.page(1).transition(.opacity.animation(.panelPage))
+                VStack(alignment: .leading, spacing: 10) { macPage(macPower) }.page(1).transition(.opacity.animation(.panelPage))
             } else {
                 VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(.opacity.animation(.panelPage))
             }
         }
-        Divider().padding(.top, page == .mac && macPower != nil ? 0 : 10)
+        Divider().padding(.top, 10)
         menuButton("Quit Batteries Hub", action: onQuit).keyboardShortcut("q")
     }
 
     private var header: some View {
         HStack(spacing: 10) {
-            if macPower == nil || reordering {
-                Text("Batteries").font(.system(size: 13, weight: .semibold))
-            } else {
-                Picker("Page", selection: $page) {
-                    Text("Batteries").tag(Page.batteries)
-                    Text("This Mac").tag(Page.mac)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.small)
-                .fixedSize()
-            }
+            Text(reordering ? "Change Order" : "Batteries Hub").font(.system(size: 15, weight: .semibold))
             Spacer()
             if reordering {
                 Button("Done") { reordering = false }
@@ -90,7 +85,7 @@ struct HubPanel: View {
                     .buttonStyle(.borderless)
                     .keyboardShortcut(.defaultAction)
             } else {
-                if page == .batteries {
+                if page == .batteries || macPower == nil {
                     if items.count > 1 {
                         headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
                     }
@@ -115,7 +110,7 @@ struct HubPanel: View {
                 .padding(.vertical, 20)
         } else {
             ReorderableBatteryList(items: items, now: now, isEnabled: reordering, onMove: onMove)
-                .padding(.horizontal, 6)
+                .padding(.horizontal, 10)
             if reordering {
                 Text("Drag to reorder. Widgets show the top \(WidgetCapacity.medium) or \(WidgetCapacity.large).")
                     .font(.system(size: 11))
@@ -130,49 +125,56 @@ struct HubPanel: View {
     /// What macOS's own battery menu shows, for people who hide it.
     @ViewBuilder private func macPage(_ power: MacPowerStatus) -> some View {
         let isLowPower = items.contains { $0.reading.kind == .mac && $0.reading.isLowPower == true }
-        Divider()
-
-        VStack(alignment: .leading, spacing: 3) {
-            ForEach(power.lines, id: \.self) { Text($0) }
-        }
-        .font(.system(size: 12))
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-
-        if energyModeDisplay.isShown(isLowPower: isLowPower) {
-            // Shows the real state: it only moves once macOS has made the change.
-            switchRow("Low Power Mode", isOn: Binding(get: { isLowPower }, set: onSetLowPower))
-                .help("macOS asks for an administrator to change this")
-                .padding(.horizontal, 14)
-                .padding(.bottom, 9)
-        }
-
-        Divider()
-
-        VStack(alignment: .leading, spacing: 6) {
-            Text(energyApps?.isEmpty == true ? "No Apps Using Significant Energy" : "Using Significant Energy")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-            if let energyApps {
-                ForEach(energyApps.prefix(5)) { app in
-                    HStack(spacing: 6) {
-                        Image(nsImage: app.icon).resizable().frame(width: 16, height: 16)
-                        Text(app.name).font(.system(size: 13)).lineLimit(1)
-                    }
+        PanelCard {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(power.lines.enumerated()), id: \.offset) { i, line in
+                    Text(line).font(.system(size: i == 0 ? 13 : 11)).foregroundStyle(i == 0 ? .primary : .secondary)
                 }
-            } else {
-                Text("Checking…").font(.system(size: 13)).foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            if energyModeDisplay.isShown(isLowPower: isLowPower) {
+                Divider().padding(.leading, 10)
+                // Shows the real state: it only moves once macOS has made the change.
+                SwitchRow(title: "Low Power Mode", symbol: "leaf.fill", color: .yellow,
+                          isOn: Binding(get: { isLowPower }, set: onSetLowPower))
+                    .help("macOS asks for an administrator to change this")
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+
+        PanelCard(heading: "Using Significant Energy") {
+            VStack(alignment: .leading, spacing: 8) {
+                if let energyApps, !energyApps.isEmpty {
+                    ForEach(energyApps.prefix(5)) { app in
+                        HStack(spacing: 8) {
+                            Image(nsImage: app.icon).resizable().frame(width: 20, height: 20)
+                            Text(app.name).font(.system(size: 13)).lineLimit(1)
+                        }
+                    }
+                } else {
+                    Text(energyApps == nil ? "Checking…" : "No apps right now")
+                        .font(.system(size: 13)).foregroundStyle(.secondary).frame(height: 20)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+        }
         .task { await measureEnergy() }
 
-        Divider()
-        menuButton("Battery Settings…") {
+        Button {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!)
+        } label: {
+            HStack {
+                Text("Battery Settings…").font(.system(size: 13))
+                Spacer()
+                Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 30)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(PanelButtonStyle(shape: .row))
+        .padding(.horizontal, 10)
     }
 
     private func menuButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -187,82 +189,6 @@ struct HubPanel: View {
         .padding(.vertical, 5)
     }
 
-    @ViewBuilder private var settings: some View {
-        HStack(spacing: 6) {
-            Button { showingSettings = false } label: {
-                Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
-                    .frame(width: 16, height: 16).contentShape(Rectangle())
-            }
-            .buttonStyle(PanelButtonStyle(shape: .icon))
-            .keyboardShortcut(.cancelAction)
-            .help("Back")
-            .accessibilityLabel("Back")
-            Text("Settings").font(.system(size: 13, weight: .semibold))
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-
-        Divider()
-
-        switchRow("Open at Login", isOn: $openAtLogin)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-
-        Divider()
-
-        VStack(alignment: .leading, spacing: 8) {
-            switchRow("Show Percentage", isOn: $iconShowsPercentage)
-            HStack {
-                Text("Show Energy Mode").font(.system(size: 13))
-                Spacer(minLength: 4)
-                Picker("Show Energy Mode", selection: $energyModeDisplay) {
-                    Text("Always").tag(EnergyModeDisplay.always)
-                    Text("When Active").tag(EnergyModeDisplay.whenActive)
-                }
-                .labelsHidden()
-                .controlSize(.small)
-                .fixedSize()
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-
-        Divider()
-
-        ChoiceRow(title: "Low battery reminder", selection: $lowBatteryLimit, choices: LowBatteryLimit.allCases, name: \.title,
-                  note: lowBatteryLimit == .off ? "No reminders." : "One notification when any battery in your list runs low.",
-                  warning: remindersBlocked && lowBatteryLimit != .off ? "Notifications are turned off for this app." : nil)
-        if remindersBlocked, lowBatteryLimit != .off {
-            Button("Open Notification Settings…") {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
-            }
-            .controlSize(.small)
-            .padding(.horizontal, 14)
-            .padding(.bottom, 10)
-        }
-
-        Divider()
-
-        ChoiceRow(title: "Battery and charging", selection: $batteryCheck, choices: BatteryCheck.allCases, name: \.title,
-                  note: "How often to check levels and ⚡ on other devices. This Mac updates by itself.",
-                  warning: batteryCheck.usesMoreBattery ? "Uses more battery on your iPhone, iPad and Mac." : nil)
-
-        Divider()
-
-        ChoiceRow(title: "Low Power Mode", selection: $lowPowerCheck, choices: LowPowerCheck.allCases, name: \.title,
-                  note: lowPowerCheck.note,
-                  warning: lowPowerCheck.usesMoreBattery ? "Uses more battery on your iPhone and iPad." : nil)
-    }
-
-    private func switchRow(_ title: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            Text(title).font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .toggleStyle(.switch)
-        .controlSize(.mini)
-    }
-
     private func headerButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 12, weight: .medium))
@@ -271,71 +197,6 @@ struct HubPanel: View {
         .buttonStyle(PanelButtonStyle(shape: .icon))
         .help(label)
         .accessibilityLabel(label)
-    }
-}
-
-/// A setting with a few choices, a note, and a warning when there's something to know about the choice.
-private struct ChoiceRow<Choice: Hashable>: View {
-    let title: String
-    @Binding var selection: Choice
-    let choices: [Choice]
-    let name: (Choice) -> String
-    let note: String
-    let warning: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(title).font(.system(size: 13)).lineLimit(1)
-                Spacer(minLength: 4)
-                Picker(title, selection: $selection) {
-                    ForEach(choices, id: \.self) { Text(name($0)).tag($0) }
-                }
-                .labelsHidden()
-                .controlSize(.small)
-                .fixedSize()
-            }
-            Text(note)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if let warning {
-                Label(warning, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.orange)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-    }
-}
-
-private extension LowBatteryLimit {
-    var title: String { self == .off ? "Off" : "At \(rawValue)%" }
-}
-
-private extension BatteryCheck {
-    var title: String {
-        switch self {
-        case .seconds15: "Every 15 sec"
-        case .seconds30: "Every 30 sec"
-        case .minute: "Every minute"
-        case .minutes5: "Every 5 min"
-        }
-    }
-}
-
-private extension LowPowerCheck {
-    var title: String {
-        switch self {
-        case .off: "Off"
-        default: "Every \(rawValue) min"
-        }
-    }
-
-    var note: String {
-        self == .off ? "iPhone, iPad and Apple Watch rings won't turn yellow, and Apple Pencil won't update."
-            : "How often to check iPhone, iPad and Apple Watch, and Apple Pencil's battery. Each check reads the device's log for up to 45 seconds."
     }
 }
 
