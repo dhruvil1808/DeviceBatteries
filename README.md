@@ -19,7 +19,7 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
 - **Menu bar panel** (Batteries Hub) listing every device, with *Open at Login*.
 - **Your order:** click ↑↓ in the panel to rank your batteries. Small and medium widgets show the first 4, large the first 6.
 - **Mac + Bluetooth** (AirPods left/right/case, keyboards, mice that report a level): updates within about a minute.
-- **iPhone, iPad, Apple Watch** via a free Shortcuts recipe that saves a tiny file to iCloud Drive — no iOS app to install.
+- **iPhone, iPad, Apple Watch** over Wi-Fi, while they're on the same network as your Mac — no iOS app to install.
 - **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Disconnected
   AirPods show their last known level.
 - Light on resources: ~0 % CPU, ~40 MB memory; the widget only reloads when a level actually changes.
@@ -28,7 +28,7 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
 - macOS 15 or later (built and tested on macOS 27)
 - Xcode 16 or later, signed in with any Apple ID — a **free** account works
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
-- For iPhone/iPad/Watch: iCloud Drive turned on, and the same Apple ID on all devices
+- For iPhone/iPad/Watch: `brew install libimobiledevice`, and a cable for the first connection
 
 > Why no download? Distributing a ready-made Mac app needs a paid Apple Developer ID and notarization.
 > Building it yourself takes a couple of minutes and only needs a free Apple ID.
@@ -46,7 +46,7 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
    A battery icon appears in the menu bar.
 3. **Add the widget:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size.
 4. **Start at login:** click the menu bar battery icon → turn on **Open at Login**.
-5. **Phones, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 10 minutes).
+5. **iPhone, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 2 minutes).
 
 ### Optional settings
 Create a `config.env` file in the project folder (it's git-ignored) to pin your own values:
@@ -65,20 +65,20 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 |---|---|---|
 | Mac | IOKit power-source notifications | live |
 | AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` + IOKit accessory power sources, every 60 s | ~1 min (last known level when disconnected) |
-| iPhone, iPad | Shortcuts automations save `DeviceBatteries/<Device Name>.json` to iCloud Drive; the Hub scans every 30 s | on each automation (charger, battery level, time of day) |
-| Apple Watch | the same shortcut, run on the Watch | whenever it runs (complication tap, workout start, Siri) |
+| iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; checks every 15 s, reads each device at most once a minute; the Watch is read through its iPhone | whenever the device answers (locked phones answer now and then) |
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
 - `Hub/` — menu bar app: collects readings, writes them to the App Group shared with the widget.
+- `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.
 - `Widget/` — WidgetKit extension (sandboxed) that only reads the shared file.
 - `SharedUI/` — the ring and row views used by both.
 
 ## Privacy & security
-- Everything stays on your Mac and in your own iCloud Drive. The app opens no network ports and sends nothing anywhere.
-- The Hub runs outside the app sandbox (needed to read Bluetooth info and your iCloud Drive folder), with the hardened runtime enabled.
+- Everything stays on your Mac. The app opens no network ports and sends nothing anywhere.
+- The Hub runs outside the app sandbox (needed to read Bluetooth info and run its helper), with the hardened runtime enabled.
   The widget is sandboxed.
-- Battery files are treated as untrusted input: only small regular files are read (no symlinks, ≤ 64 KB), values are validated,
-  and nothing from them is executed or used as a path.
+- Wi-Fi reading only contacts devices that already trust this Mac, and only asks for name, model and battery. The `DeviceReader`
+  helper is allowed to load Homebrew's libimobiledevice (library validation is off for that helper only).
 
 ## Troubleshooting
 - **Widget says "Open Batteries Hub":** start the app from `~/Applications`; check the menu bar icon.

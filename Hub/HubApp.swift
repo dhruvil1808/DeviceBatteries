@@ -24,7 +24,7 @@ struct PanelHost: View {
         // TimelineView keeps the "x min ago" captions current while the panel is open.
         TimelineView(.periodic(from: .now, by: 30)) { context in
             HubPanel(items: hub.items, now: context.date, openAtLogin: $openAtLogin,
-                     onRefresh: { hub.scanPhones() },
+                     onRefresh: { hub.pollNow() },
                      onMove: { hub.move($0, to: $1) },
                      onQuit: { NSApplication.shared.terminate(nil) })
         }
