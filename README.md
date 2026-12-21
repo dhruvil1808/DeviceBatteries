@@ -42,7 +42,7 @@ It started as a battery widget, so this project and the widget are still called 
 ### Sound
 Off until you turn it on under gear → **General**.
 
-- **Volume and mute for each app** that plays sound. Volumes are remembered.
+- **Volume for each app** that plays sound: drag anywhere on its row, or click its icon to mute it. Volumes are remembered.
 - **Speakers for each app,** when more than one is connected: music on one, everything else on another.
 - **Choose the Mac's speakers and microphone** in one click.
 - **Your order of devices:** sort them under gear → **Sound**. With **Switch Automatically** on, the top connected one is used
