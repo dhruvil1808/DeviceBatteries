@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "BatteryCore",
-    platforms: [.macOS(.v15), .iOS(.v18), .watchOS(.v11)],
+    platforms: [.macOS(.v15)],
     products: [.library(name: "BatteryCore", targets: ["BatteryCore"])],
     targets: [
         .target(name: "BatteryCore"),

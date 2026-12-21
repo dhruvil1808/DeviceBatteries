@@ -22,6 +22,7 @@ final class HubController: ObservableObject {
     /// Latest Wi-Fi reading per id since launch.
     private var wifiReadings: [String: DeviceReading] = [:]
     private var wakeObserver: NSObjectProtocol?
+    private var lowPowerObserver: NSObjectProtocol?
 
     init() {
         readings = store?.load() ?? []
@@ -40,6 +41,10 @@ final class HubController: ObservableObject {
                 self.refresh()
             }
         }
+        lowPowerObserver = NotificationCenter.default.addObserver(
+            forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.refresh() }
+            }
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in
@@ -63,7 +68,7 @@ final class HubController: ObservableObject {
                                    bluetooth: btReadings, wifi: Array(wifiReadings.values), now: now)
         readings = merged
         let result = (try? store?.save(merged)) ?? .unchanged
-        let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")
+        let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.isLowPower == true ? " LPM" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")
         log.info("refresh result=\(String(describing: result), privacy: .public) \(summary, privacy: .public)")
         // Heartbeat writes only refresh timestamps; the widget's 15-min timeline reads them without a reload.
         if result == .changed {

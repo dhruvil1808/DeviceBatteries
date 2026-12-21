@@ -6,6 +6,7 @@ extension LevelBand {
     var color: Color {
         switch self {
         case .good: Color(red: 0.20, green: 0.84, blue: 0.29)
+        case .lowPower: Color(red: 1.0, green: 0.8, blue: 0.0)
         case .low: Color(red: 1.0, green: 0.27, blue: 0.23)
         }
     }
@@ -18,7 +19,7 @@ struct BatteryRing: View {
     var size: CGFloat = 52
 
     var body: some View {
-        let color = LevelBand(level: item.level).color
+        let color = LevelBand(level: item.level, isLowPower: item.reading.isLowPower == true).color
         let line = max(3, size * 0.1)
         ZStack {
             Circle().stroke(color.opacity(0.28), lineWidth: line)
@@ -84,8 +85,8 @@ struct BatteryRow: View {
         if r.updatedAt == .distantPast { return "Last known level" }
         if !r.isConnected { return "Not connected · \(ageText(r, now: now))" }
         if showsAge(r, now: now) { return ageText(r, now: now).capitalizedFirst }
-        if item.isCharging == true { return "Charging" }
-        return nil
+        let parts = [item.isCharging == true ? "Charging" : nil, r.isLowPower == true ? "Low Power Mode" : nil].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     var body: some View {

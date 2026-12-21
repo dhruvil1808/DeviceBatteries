@@ -2,8 +2,11 @@
 // libimobiledevice, loaded at runtime if Homebrew has it. Prints one JSON line per device.
 // Runs as a separate process so a hang or crash in the library can't affect the Hub.
 //
-// Usage: DeviceReader [udid to skip ...]     Exit codes: 0 ok, 2 library not installed.
+// Usage: DeviceReader [udid to skip ...]       battery levels
+//        DeviceReader --low-power <udid>       Low Power Mode of that device and its Watch
+// Exit codes: 0 ok, 2 library not installed (or too old for the requested mode).
 import Foundation
+import BatteryCore
 
 typealias Ptr = UnsafeMutableRawPointer
 typealias CStr = UnsafePointer<CChar>
@@ -113,6 +116,74 @@ func read(_ udid: String) -> [String: Any]? {
     if let charging = battery?["BatteryIsCharging"] as? Bool { out["charging"] = charging }
     if model.hasPrefix("iPhone") { out["watches"] = watches(of: device) }
     return out
+}
+
+/// Listens to the home screen process's log until it mentions Low Power Mode, for at most `listenLimit` seconds.
+/// Every other message is discarded right away; only device names and on/off are printed.
+func printLowPowerMode(_ udid: String) {
+    typealias Callback = @convention(c) (UnsafeRawPointer?, Int, Ptr?) -> Void
+    let open = symbol("ostrace_client_start_service", (@convention(c) (Ptr, UnsafeMutablePointer<Ptr?>, CStr) -> Int32).self)
+    let close = symbol("ostrace_client_free", (@convention(c) (Ptr) -> Int32).self)
+    let pidList = symbol("ostrace_get_pid_list", (@convention(c) (Ptr, UnsafeMutablePointer<Ptr?>) -> Int32).self)
+    let start = symbol("ostrace_start_activity", (@convention(c) (Ptr, Ptr, Callback, Ptr?) -> Int32).self)
+    let newDict = symbol("plist_new_dict", (@convention(c) () -> Ptr?).self)
+    let newInt = symbol("plist_new_int", (@convention(c) (Int64) -> Ptr?).self)
+    let setItem = symbol("plist_dict_set_item", (@convention(c) (Ptr, CStr, Ptr) -> Void).self)
+    let listenLimit: TimeInterval = 45
+
+    var device: Ptr?
+    guard openDevice(&device, udid, usbOrNetwork) == 0, let device else { return }
+
+    var client: Ptr?, node: Ptr?
+    guard open(device, &client, label) == 0, let lister = client else { return }
+    let listed = pidList(lister, &node) == 0
+    _ = close(lister)
+    let processes = (listed ? take(node) as? [String: Any] : nil) ?? [:]
+    guard let pid = processes.first(where: {
+        (($0.value as? [String: Any])?["ProcessName"] ?? $0.value) as? String == "SpringBoard"
+    }).flatMap({ Int64($0.key) }) else { return }
+
+    client = nil
+    guard open(device, &client, label) == 0, let client, let options = newDict() else { return }
+    for (key, value) in [("Pid", pid), ("MessageFilter", 65535), ("StreamFlags", 60)] {
+        if let v = newInt(value) { setItem(options, key, v) }
+    }
+    defer { plistFree(options) }
+
+    let callback: Callback = { buffer, length, _ in
+        guard let buffer, let message = logMessage(UnsafeRawBufferPointer(start: buffer, count: length)),
+              let entry = LowPowerLog.parse(message) else { return }
+        lowPowerLock.withLock { lowPowerFound[entry.name] = entry.isLowPower }
+    }
+    guard start(client, options, callback, nil) == 0 else { return }
+
+    let deadline = Date().addingTimeInterval(listenLimit)
+    while Date() < deadline, lowPowerLock.withLock({ lowPowerFound.isEmpty }) { usleep(200_000) }
+    usleep(1_000_000)   // the devices are logged one after another
+    for (name, on) in lowPowerLock.withLock({ lowPowerFound }) {
+        guard let json = try? JSONEncoder().encode(LowPowerLog(name: name, isLowPower: on)) else { continue }
+        FileHandle.standardOutput.write(json + Data("\n".utf8))
+    }
+    exit(0)   // ends the stream; tearing it down politely can block on a phone that went away
+}
+
+let lowPowerLock = NSLock()
+var lowPowerFound: [String: Bool] = [:]
+
+/// The text of an os_trace_relay packet (layout: `ostrace_packet_header_t` in libimobiledevice).
+func logMessage(_ p: UnsafeRawBufferPointer) -> String? {
+    guard p.count >= 129 else { return nil }
+    func u16(_ at: Int) -> Int { Int(UInt16(littleEndian: p.loadUnaligned(fromByteOffset: at, as: UInt16.self))) }
+    func u32(_ at: Int) -> Int { Int(UInt32(littleEndian: p.loadUnaligned(fromByteOffset: at, as: UInt32.self))) }
+    let start = u32(5) + u16(37) + u16(107), length = u32(109)   // header, process path, image path
+    guard start < p.count, length > 0 else { return nil }
+    return String(decoding: p[start..<min(p.count, start + length)], as: UTF8.self)
+}
+
+if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--low-power" {
+    let udid = CommandLine.arguments[2]
+    if isTrusted(udid) { printLowPowerMode(udid) }
+    exit(0)
 }
 
 let skip = Set(CommandLine.arguments.dropFirst())

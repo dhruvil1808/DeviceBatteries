@@ -48,6 +48,8 @@ targets:
     type: tool
     platform: macOS
     sources: [DeviceReader]
+    dependencies:
+      - package: BatteryCore
     entitlements:
       path: DeviceReader/DeviceReader.entitlements
       properties:

@@ -12,6 +12,20 @@ final class PresentationTests: XCTestCase {
         XCTAssertEqual(LevelBand(level: 0), .low)
     }
 
+    // Yellow in Low Power Mode, but a low battery always stays red.
+    func testLowPowerBand() {
+        XCTAssertEqual(LevelBand(level: 60, isLowPower: true), .lowPower)
+        XCTAssertEqual(LevelBand(level: 21, isLowPower: true), .lowPower)
+        XCTAssertEqual(LevelBand(level: 20, isLowPower: true), .low)
+        XCTAssertEqual(LevelBand(level: 60, isLowPower: false), .good)
+    }
+
+    // Rows stored by older versions don't have the field.
+    func testDecodesReadingWithoutLowPower() throws {
+        let json = #"{"id":"mac","name":"Mac","kind":"mac","level":50,"subLevels":[],"isConnected":true,"updatedAt":0,"source":"iokit"}"#
+        XCTAssertNil(try JSONDecoder().decode(DeviceReading.self, from: Data(json.utf8)).isLowPower)
+    }
+
     func testSymbols() {
         XCTAssertEqual(DeviceKind.mac.symbolName, "laptopcomputer")
         XCTAssertEqual(DeviceKind.iphone.symbolName, "iphone")

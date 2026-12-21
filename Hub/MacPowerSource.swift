@@ -18,6 +18,7 @@ final class MacPowerSource {
             let level = Int((Double(cap) / Double(maxCap) * 100).rounded())
             return DeviceReading(id: "mac", name: Host.current().localizedName ?? "Mac", kind: .mac,
                                  level: min(100, max(0, level)), isCharging: d[kIOPSIsChargingKey] as? Bool,
+                                 isLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                  isConnected: true, updatedAt: now, source: "iokit")
         }
         return nil

@@ -16,12 +16,14 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
 
 ## Features
 - **Desktop widget** in small, medium and large sizes, light and dark mode.
-- **Menu bar panel** (Batteries Hub) listing every device, with *Open at Login*.
+- **Menu bar panel** (Batteries Hub) listing every device, with refresh and *Open at Login*.
 - **Your order:** click ↑↓ in the panel to rank your batteries. Small and medium widgets show the first 4, large the first 6.
 - **Mac + Bluetooth** (AirPods left/right/case, keyboards, mice that report a level): updates within about a minute.
 - **iPhone, iPad, Apple Watch** over Wi-Fi, while they're on the same network as your Mac — no iOS app to install.
-- **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Disconnected
-  AirPods show their last known level.
+- **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below.
+- **⚡ while charging,** including AirPods and their case separately.
+- **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Devices that
+  stop answering keep their last level for up to a week.
 - Light on resources: ~0 % CPU, ~40 MB memory; the widget only reloads when a level actually changes.
 
 ## Requirements
@@ -65,7 +67,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 |---|---|---|
 | Mac | IOKit power-source notifications | live |
 | AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` + IOKit accessory power sources, every 60 s | ~1 min (last known level when disconnected) |
-| iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; checks every 15 s, reads each device at most once a minute; the Watch is read through its iPhone | whenever the device answers (locked phones answer now and then) |
+| iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; checks every 15 s, reads each device at most once a minute; the Watch is read through its iPhone. Low Power Mode comes from the device's log, about every 10 min | whenever the device answers (locked phones answer now and then) |
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
 - `Hub/` — menu bar app: collects readings, writes them to the App Group shared with the widget.
@@ -77,13 +79,16 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - Everything stays on your Mac. The app opens no network ports and sends nothing anywhere.
 - The Hub runs outside the app sandbox (needed to read Bluetooth info and run its helper), with the hardened runtime enabled.
   The widget is sandboxed.
-- Wi-Fi reading only contacts devices that already trust this Mac, and only asks for name, model and battery. The `DeviceReader`
-  helper is allowed to load Homebrew's libimobiledevice (library validation is off for that helper only).
+- Only iPhones and iPads that already trust this Mac are contacted, and they're only asked for name, model and battery.
+- iOS doesn't answer questions about Low Power Mode, so about every 10 minutes the app listens to the log of the device's
+  home screen process for up to 45 seconds. It keeps only device names and on/off, and discards everything else.
+- The `DeviceReader` helper may load Homebrew's libimobiledevice, so library validation is off for that helper only.
+- Device names and levels appear in the Mac's own system log, for troubleshooting.
 
 ## Troubleshooting
 - **Widget says "Open Batteries Hub":** start the app from `~/Applications`; check the menu bar icon.
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
-- **Debug log:** `/usr/bin/log stream --info --predicate 'process == "BatteriesHub"'`
+- **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'`
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
 - **A device is in the panel but not the widget:** move it higher with ↑↓ in the panel.
 

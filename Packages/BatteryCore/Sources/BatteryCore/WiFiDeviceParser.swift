@@ -5,6 +5,10 @@ public enum WiFiDeviceParser {
     /// Kept from when these readings came from files, so saved orders and stored rows still match.
     static let idPrefix = "file:"
 
+    static func id(name: String) -> String {
+        idPrefix + name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
     private struct Watch: Decodable { let name: String, model: String, level: Int, charging: Bool? }
     private struct Device: Decodable { let udid: String, name: String, model: String, level: Int, charging: Bool?, watches: [Watch]? }
 
@@ -25,7 +29,7 @@ public enum WiFiDeviceParser {
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, (0...100).contains(level) else { return nil }
         let kind: DeviceKind = model.hasPrefix("iPad") ? .ipad : model.hasPrefix("Watch") ? .watch : .iphone
-        return DeviceReading(id: idPrefix + name.lowercased(), name: name, kind: kind, level: level, isCharging: charging,
+        return DeviceReading(id: id(name: name), name: name, kind: kind, level: level, isCharging: charging,
                              isConnected: true, updatedAt: now, source: "wifi")
     }
 }
