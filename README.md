@@ -87,8 +87,8 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
 2. **Build and install:**
    ```sh
    brew install xcodegen
-   git clone https://github.com/dhruvil1808/DeviceBatteries.git
-   cd DeviceBatteries
+   git clone https://github.com/dhruvil1808/MacExtras.git
+   cd MacExtras
    scripts/rebuild.sh
    ```
    The script detects your team, builds the app, installs it to `~/Applications/MacExtras.app` and starts it.
