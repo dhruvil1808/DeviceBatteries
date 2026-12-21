@@ -27,23 +27,46 @@ struct HubPanel: View {
     @State private var showingSettings = false
     @State private var reordering = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        PageStack(current: showingSettings ? 1 : 0) {
             if showingSettings {
-                settings
+                VStack(alignment: .leading, spacing: 0) { settings }
+                    .page(1)
+                    .transition(slide(from: 290))
             } else {
-                header
-                if page == .mac, let macPower { macPage(macPower) } else { batteries }
-                Divider().padding(.top, page == .mac && macPower != nil ? 0 : 10)
-                menuButton("Quit Batteries Hub", action: onQuit).keyboardShortcut("q")
+                VStack(alignment: .leading, spacing: 0) { main }
+                    .page(0)
+                    .transition(slide(from: -90))
             }
         }
         .frame(width: 290)
+        .clipped()
         .onDisappear {
             page = .batteries
             showingSettings = false
             reordering = false
         }
+    }
+
+    /// Settings slide in over the main page, which moves aside a little, like in System Settings.
+    private func slide(from x: CGFloat) -> AnyTransition {
+        let transition: AnyTransition = reduceMotion ? .opacity : .slide(x: x).combined(with: .opacity)
+        return transition.animation(.panelPage)
+    }
+
+    @ViewBuilder private var main: some View {
+        header
+        PageStack(current: page == .mac ? 1 : 0) {
+            if page == .mac, let macPower {
+                VStack(alignment: .leading, spacing: 0) { macPage(macPower) }.page(1).transition(.opacity.animation(.panelPage))
+            } else {
+                VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(.opacity.animation(.panelPage))
+            }
+        }
+        Divider().padding(.top, page == .mac && macPower != nil ? 0 : 10)
+        menuButton("Quit Batteries Hub", action: onQuit).keyboardShortcut("q")
     }
 
     private var header: some View {
@@ -99,6 +122,7 @@ struct HubPanel: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 14)
                     .padding(.top, 6)
+                    .transition(.opacity.animation(.panelPage))
             }
         }
     }
@@ -154,11 +178,13 @@ struct HubPanel: View {
     private func menuButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(PanelButtonStyle(shape: .row))
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
     }
 
     @ViewBuilder private var settings: some View {
@@ -167,7 +193,7 @@ struct HubPanel: View {
                 Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
                     .frame(width: 16, height: 16).contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(PanelButtonStyle(shape: .icon))
             .keyboardShortcut(.cancelAction)
             .help("Back")
             .accessibilityLabel("Back")
@@ -242,7 +268,7 @@ struct HubPanel: View {
             Image(systemName: symbol).font(.system(size: 12, weight: .medium))
                 .frame(width: 16, height: 16).contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(PanelButtonStyle(shape: .icon))
         .help(label)
         .accessibilityLabel(label)
     }
@@ -340,6 +366,7 @@ private struct ReorderableBatteryList: View {
                     BatteryRow(item: item, now: now, ringSize: 30)
                     if isEnabled {
                         Image(systemName: "line.3.horizontal").font(.system(size: 12)).foregroundStyle(.tertiary)
+                            .transition(.opacity.animation(.panelPage))
                     }
                 }
                 .padding(.horizontal, 8)
