@@ -19,6 +19,9 @@ Turn each part on or off under gear → **General**.
 - **Home:** the app always opens here, with the first four batteries in your order (besides the Mac's), the song or the apps that play sound, brightness of up to two screens,
   the microphone and Keep Awake. The other pages have the details. Parts you turn off disappear from it, and with a single part
   there's no Home.
+- **Customize Home:** the sliders button beside the gear. Drag the parts into your order, turn each on or off, and choose which
+  batteries, screens and how many apps to show. You can also add buttons to choose speakers and a microphone, and the shelf.
+  **Reset to Standard** brings back the original.
 - **Notch:** click it, or just under it, and the app opens out of it. Click elsewhere or press Esc to close it. The pages are to
   the left of the notch, settings and the page's own buttons to the right.
 - **Live info:** the closed notch widens for a few seconds when the charger is plugged in, Bluetooth headphones connect, or a
@@ -35,6 +38,8 @@ Turn each part on or off under gear → **General**.
   <img src="docs/images/panel-batteries.png" width="240" alt="Menu bar panel, Batteries page">
   <img src="docs/images/panel-sound.png" width="240" alt="Menu bar panel, Sound page">
 </p>
+
+<p align="center"><img src="docs/images/notch-customize.png" width="560" alt="Customizing Home"></p>
 
 ### Batteries
 <p align="center"><img src="docs/images/notch-batteries.png" width="560" alt="Batteries page: a card for every device"></p>

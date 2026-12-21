@@ -54,7 +54,7 @@ final class IslandController {
         shelf()?.onDragOut = { [weak self] in
             guard let self, isOpen else { return }
             isDragging = $0
-            place()
+            place(dragHeight: model.panelHeight + 20)   // all of it, since the shelf can also be low down on Home
         }
         window.canTakeKeys = !forDrop   // the app the files come from stays in front
         place()
@@ -133,7 +133,7 @@ final class IslandController {
     }
 
     /// The screen with the notch, or else the one with the menu bar.
-    private func place() {
+    private func place(dragHeight: CGFloat = 200) {
         guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else { return }
         let bar = max(screen.frame.maxY - screen.visibleFrame.maxY, 24)
         var center = screen.frame.midX
@@ -145,7 +145,7 @@ final class IslandController {
         }
         model.clickHeight = max(bar, model.closedSize.height)
         // Just big enough while closed, so it's never in the way.
-        let size = isOpen ? CGSize(width: IslandView.openWidth + (isDragging ? 20 : 80), height: isDragging ? 200 : screen.visibleFrame.height + bar)
+        let size = isOpen ? CGSize(width: IslandView.openWidth + (isDragging ? 20 : 80), height: isDragging ? dragHeight : screen.visibleFrame.height + bar)
             : CGSize(width: model.closedSize.width + 2 * IslandView.earWidth + 40, height: model.clickHeight + 14)
         window.setFrame(CGRect(x: center - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height),
                         display: true)

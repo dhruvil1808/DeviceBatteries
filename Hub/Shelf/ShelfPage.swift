@@ -1,7 +1,7 @@
 import ExtrasCore
 import SwiftUI
 
-/// The notch's Shelf page: files to drag out again.
+/// Files to drag out again: the notch's Shelf page, and a part of Home.
 struct ShelfPage: View {
     @ObservedObject var store: ShelfStore
     private var files: [Shelf.File] { store.shelf.files }
@@ -35,7 +35,6 @@ struct ShelfPage: View {
             shape.fill(.white.opacity(store.isTargeted ? 0.12 : 0.05))
             shape.strokeBorder(.white.opacity(store.isTargeted ? 0.6 : files.isEmpty ? 0.2 : 0), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
         }
-        .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 16)
         .onAppear { store.refresh() }
     }
 }

@@ -44,14 +44,14 @@ These tools print device ids; don't post them publicly.
 ## Working on the code
 - The app is in the notch (`Hub/Island`, wide `NotchPanel`) or the menu bar (`HubPanel`), chosen by `AppPlace`. Both get a
   `PanelState` and share the pages and `SettingsContent`, which use `\.isWide` to lay themselves out. `Hub/HomePage.swift` comes first and
-  reuses rows of the other pages.
+  reuses rows of the other pages; `Hub/HomeEditor.swift` changes what's on it, with the layout rules in `ExtrasCore`.
 - `Hub/Island/LiveInfo.swift` decides what the closed notch shows. Check changes to either design in both places.
 - Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
 - The pictures in `docs/images` show made-up devices; keep it that way.
 - `Hub/Switcher` is the ⌥Tab window switcher, run by `Hub/Shortcuts/KeyListener.swift`.
 - `Hub/Sound`, `Hub/Shortcuts`, `Hub/Displays` and `Hub/Shelf` (notch only) are the other parts, turned on and off by `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
 - Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.
-  Battery parsing, merging and ordering rules live in the first; shortcut, snapping, device order, monitor message, shelf and window switcher rules in the second. Add
+  Battery parsing, merging and ordering rules live in the first; shortcut, snapping, device order, monitor message, shelf, window switcher and Home layout rules in the second. Add
   tests with changes.
 - `DeviceBatteries.xcodeproj` is generated from `project.yml` by `scripts/rebuild.sh`; edit `project.yml`, never the project.
 - `config.env` and `build/` are local and git-ignored. Keep team ids, serial numbers, and real device names out of commits.

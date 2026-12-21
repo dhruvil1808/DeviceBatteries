@@ -1,5 +1,6 @@
 import SwiftUI
 import BatteryCore
+import ExtrasCore
 
 /// What both designs of the panel show and change.
 @MainActor
@@ -33,6 +34,20 @@ struct PanelState {
         }
         // With a single part there's nothing to put together.
         return pages.count > 2 ? pages : Array(pages.dropFirst())
+    }
+
+    /// What Home can show, with the features that are turned on.
+    func homeParts(_ extras: Extras) -> [HomePart] {
+        HomePart.allCases.filter {
+            switch $0 {
+            case .batteries: batteriesOn
+            case .sound, .speakers, .input: extras.sound != nil
+            case .displays: extras.displays != nil && extras.hasDisplays
+            case .shelf: pages(extras).contains(.shelf)
+            case .microphone: extras.sound != nil || extras.keys != nil   // muting belongs to these two
+            case .awake: true
+            }
+        }
     }
 
     func settingsPages(_ extras: Extras) -> [SettingsPage] {

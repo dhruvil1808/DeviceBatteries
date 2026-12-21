@@ -1,6 +1,7 @@
-import Combine
-import SwiftUI
 import BatteryCore
+import Combine
+import ExtrasCore
+import SwiftUI
 
 /// The panel's design for the notch: wide and short, with its buttons beside the notch. It always opens on Home.
 struct NotchPanel: View {
@@ -11,7 +12,9 @@ struct NotchPanel: View {
     let notch: CGSize
     @State private var page: PanelPage
     @State private var settingsPage: SettingsPage?
-    @State private var reordering = false
+    /// Changing the order of the batteries, or what's on Home.
+    @State private var isEditing = false
+    @AppStorage("homeLayout") private var homeLayout = HomeLayout()
     @AppStorage("welcomed") private var welcomed = false
 
     init(extras: Extras, state: PanelState, notch: CGSize) {
@@ -50,11 +53,14 @@ struct NotchPanel: View {
                         .page(10).transition(fade)
                 } else {
                     switch shownPage {
+                    case .home where isEditing:
+                        HomeEditor(extras: extras, state: state)
+                            .padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 16).page(HomeEditor.pageNumber).transition(fade)
                     case .home:
                         HomePage(extras: extras, state: state) { page = $0 }
                             .padding(.top, 8).padding(.bottom, 16).page(PanelPage.home.rawValue).transition(fade)
                     case .batteries:
-                        BatteriesPage(state: state, isReordering: reordering)
+                        BatteriesPage(state: state, isReordering: isEditing)
                             .padding(.top, 10).padding(.bottom, 16).page(PanelPage.batteries.rawValue).transition(fade)
                     case .sound: sound.page(PanelPage.sound.rawValue).transition(fade)
                     case .displays:
@@ -62,7 +68,7 @@ struct NotchPanel: View {
                             DisplaysPage(displays: displays).frame(maxWidth: 460).frame(maxWidth: .infinity)
                                 .padding(.top, 10).padding(.bottom, 20).page(PanelPage.displays.rawValue).transition(fade)
                         }
-                    case .shelf: if let shelf = extras.shelf { ShelfPage(store: shelf).page(PanelPage.shelf.rawValue).transition(fade) }
+                    case .shelf: if let shelf = extras.shelf { ShelfPage(store: shelf).padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 16).page(PanelPage.shelf.rawValue).transition(fade) }
                     case nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(9).transition(fade)
                     }
                 }
@@ -73,18 +79,18 @@ struct NotchPanel: View {
         .background { Button("Quit", action: state.onQuit).keyboardShortcut("q").opacity(0).accessibilityHidden(true) }
         .onDisappear {
             settingsPage = nil
-            reordering = false
+            isEditing = false
             page = .home
         }
         .onReceive(extras.shelf?.$isTargeted.eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { isTargeted in
             guard isTargeted else { return }
             settingsPage = nil
-            reordering = false
+            isEditing = false
             page = .shelf
         }
     }
 
-    private var number: Int { !welcomed ? 20 : shownSettings != nil ? 10 : shownPage?.rawValue ?? 9 }
+    private var number: Int { !welcomed ? 20 : shownSettings != nil ? 10 : isEditing && shownPage == .home ? HomeEditor.pageNumber : shownPage?.rawValue ?? 9 }
     private var fade: AnyTransition { .opacity.animation(.panelPage) }
 
     @ViewBuilder private var leading: some View {
@@ -93,8 +99,8 @@ struct NotchPanel: View {
             ForEach(state.settingsPages(extras), id: \.self) { choice in
                 NotchButton(symbol: choice.symbol, label: choice.title, isOn: choice == shownSettings) { settingsPage = choice }
             }
-        } else if reordering {
-            Text("Drag to change the order").font(.system(size: 12, weight: .medium)).padding(.leading, 6)
+        } else if isEditing {
+            Text(shownPage == .home ? "Customize Home" : "Drag to change the order").font(.system(size: 12, weight: .medium)).padding(.leading, 6)
         } else if pages.count > 1 {
             // A wide notch may leave no room for the name.
             ViewThatFits(in: .horizontal) { tabs(showName: true); tabs(showName: false) }
@@ -114,16 +120,17 @@ struct NotchPanel: View {
     @ViewBuilder private var trailing: some View {
         if let shownSettings {
             Text(shownSettings.title).font(.system(size: 13, weight: .semibold)).padding(.trailing, 6)
-        } else if reordering {
-            Button("Done") { reordering = false }
+        } else if isEditing {
+            Button("Done") { isEditing = false }
                 .font(.system(size: 12, weight: .semibold)).buttonStyle(.borderless).keyboardShortcut(.defaultAction).padding(.trailing, 6)
         } else {
             if shownPage == .batteries {
-                if state.items.count > 1 { NotchButton(symbol: "arrow.left.arrow.right", label: "Change order") { reordering = true } }
+                if state.items.count > 1 { NotchButton(symbol: "arrow.left.arrow.right", label: "Change order") { isEditing = true } }
                 NotchButton(symbol: "arrow.clockwise", label: "Refresh now", action: state.onRefresh)
             }
-            if shownPage != .home { KeepAwakeMenu(awake: extras.awake) }   // Home has a bigger one
-            NotchButton(symbol: "gearshape", label: "Settings") { reordering = false; settingsPage = .general }
+            if shownPage == .home { NotchButton(symbol: "slider.horizontal.3", label: "Customize Home") { isEditing = true } }
+            if shownPage != .home || homeLayout.hidden.contains(.awake) { KeepAwakeMenu(awake: extras.awake) }   // Home has a bigger one
+            NotchButton(symbol: "gearshape", label: "Settings") { isEditing = false; settingsPage = .general }
                 .keyboardShortcut(",")
                 .overlay(alignment: .topTrailing) { if let keys = extras.keys { PermissionDot(keys: keys).offset(x: -6, y: 3) } }
         }

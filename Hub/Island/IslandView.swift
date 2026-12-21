@@ -13,6 +13,8 @@ final class IslandModel: ObservableObject {
     @Published var cutFileCount = 0
     /// Shown for as long as the microphones are muted.
     @Published var isMicrophoneMuted = false
+    /// Of the open panel.
+    var panelHeight: CGFloat = 0
     var toggle: () -> Void = {}
 }
 
@@ -50,6 +52,7 @@ struct IslandView: View {
                         panel
                             .fixedSize(horizontal: false, vertical: true)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                                model.panelHeight = height
                                 withAnimation(reduceMotion ? nil : .panelPage) { panelHeight = height }
                             }
                             .transition(.opacity)

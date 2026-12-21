@@ -1,65 +1,86 @@
 import SwiftUI
 import BatteryCore
+import ExtrasCore
 
-/// The first page: the top batteries, and what's used most from the other pages. Parts that are turned off leave no gap.
+/// The first page: the top batteries, and what's used most from the other pages. `HomeEditor` changes what's on it.
 struct HomePage: View {
     @ObservedObject var extras: Extras
     let state: PanelState
     let onOpen: (PanelPage) -> Void
+    @AppStorage("homeLayout") private var layout = HomeLayout()
     @Environment(\.isWide) private var isWide
 
     static let rowHeight: CGFloat = 38
 
     var body: some View {
+        let available = state.homeParts(extras)
+        let columns = layout.columns(of: available)
         VStack(spacing: isWide ? 10 : 12) {
-            if state.batteriesOn { HomeBatteries(state: state) { onOpen(.batteries) } }
-            if isWide {
-                let isAlone = extras.sound == nil && !showsDisplays
-                HStack(alignment: .top, spacing: 8) {
-                    sound.frame(width: showsDisplays ? 250 : nil)
-                    displays
-                    if isAlone { switches } else { VStack(spacing: 6) { switches }.frame(width: 140) }
+            if columns.isEmpty {
+                Text("Nothing is on Home").font(.system(size: 12)).foregroundStyle(.secondary).padding(.vertical, 20)
+            } else if isWide {
+                ForEach(layout.rows(of: available), id: \.self) { row in
+                    HStack(alignment: .top, spacing: Self.gap) {
+                        ForEach(row, id: \.self) { column in
+                            // Alone, the small buttons go side by side.
+                            stack(column, isVertical: row.count > 1).frame(width: width(of: column, in: row))
+                        }
+                    }
                 }
             } else {
-                sound
-                HStack(spacing: 6) { switches }
-                displays
+                ForEach(columns, id: \.self) { stack($0, isVertical: false) }
             }
         }
         .padding(.horizontal, isWide ? 14 : 10)
     }
 
-    private var showsDisplays: Bool { extras.displays != nil && extras.hasDisplays }
+    private static let gap: CGFloat = 8
 
-    @ViewBuilder private var sound: some View {
-        if let sound = extras.sound {
-            HomeSound(playing: sound.nowPlaying, volumes: sound.volumes, speakers: sound.speakers) { onOpen(.sound) }
+    /// Shares the row, with more room for what needs it.
+    private func width(of column: [HomePart], in row: [[HomePart]]) -> CGFloat {
+        let room = NotchPanel.width - 28 - Self.gap * CGFloat(row.count - 1)
+        return room * column[0].share / row.map { $0[0].share }.reduce(0, +)
+    }
+
+    private func stack(_ parts: [HomePart], isVertical: Bool) -> some View {
+        let layout = isVertical ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
+        return layout { ForEach(parts, id: \.self) { part($0) } }
+    }
+
+    /// The Sound page's parts, or nothing while it's turned off.
+    @ViewBuilder private func withSound(@ViewBuilder _ content: (Sound) -> some View) -> some View {
+        if let sound = extras.sound { content(sound) }
+    }
+
+    @ViewBuilder private func part(_ part: HomePart) -> some View {
+        switch part {
+        case .batteries: HomeBatteries(state: state) { onOpen(.batteries) }
+        case .sound:
+            withSound { HomeSound(playing: $0.nowPlaying, volumes: $0.volumes, speakers: $0.speakers) { onOpen(.sound) } }
+        case .displays: if let displays = extras.displays { HomeDisplays(displays: displays) }
+        case .microphone: MicrophoneTile(mute: extras.microphone)
+        case .awake: KeepAwakeTile(awake: extras.awake)
+        case .speakers: withSound { DeviceTile(title: "Speakers", devices: $0.speakers) }
+        case .input: withSound { DeviceTile(title: "Input", devices: $0.microphones) }
+        case .shelf: if let shelf = extras.shelf { ShelfPage(store: shelf) }
         }
-    }
-
-    @ViewBuilder private var displays: some View {
-        if showsDisplays, let displays = extras.displays { HomeDisplays(displays: displays) }
-    }
-
-    @ViewBuilder private var switches: some View {
-        // Muting belongs to these two.
-        if extras.sound != nil || extras.keys != nil { MicrophoneTile(mute: extras.microphone) }
-        KeepAwakeTile(awake: extras.awake)
     }
 }
 
-/// Rings for the first devices in the user's order. Clicking opens the Batteries page, which has all of them.
+/// Rings for the chosen devices, or the first ones. Clicking opens the Batteries page, which has all of them.
 private struct HomeBatteries: View {
     let state: PanelState
     let onOpen: () -> Void
+    @AppStorage("homeBatteries") private var chosen = HomeChoice()
+    @Environment(\.isWide) private var isWide
 
     var body: some View {
-        // The Mac's own battery is in the menu bar already.
-        let items = Array(state.items.filter { $0.reading.kind != .mac }.prefix(4))
+        let items = state.items.onHome(chosen)
+        let columns = isWide ? 8 : 4
         if state.items.isEmpty {
             Text("No batteries found yet").font(.system(size: 12)).foregroundStyle(.secondary).padding(.vertical, 20)
         } else if !items.isEmpty {
-            HStack(alignment: .top, spacing: 0) { tiles(items) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top), count: min(items.count, columns)), spacing: 8) { tiles(items) }
         }
     }
 
@@ -91,17 +112,22 @@ private struct HomeSound: View {
     @ObservedObject var volumes: AppVolumes
     let speakers: SoundDevices
     let onOpen: () -> Void
+    @AppStorage("homeSong") private var showsSong = true
+    @AppStorage("homeApps") private var count = HomeAppCount.automatic
 
+    private var hasSong: Bool { showsSong && playing.track != nil }
+    /// The player's own volume comes right below its song.
     private var apps: [SoundApp] {
-        guard let track = playing.track else { return Array(volumes.apps.prefix(2)) }
-        return [volumes.apps.first { $0.id == track.player.rawValue } ?? volumes.apps.first].compactMap { $0 }
+        let player = hasSong ? playing.track?.player.rawValue : nil
+        let sorted = volumes.apps.filter { $0.id == player } + volumes.apps.filter { $0.id != player }
+        return Array(sorted.prefix(count == .automatic ? (hasSong ? 1 : 2) : count.rawValue))
     }
 
     var body: some View {
         VStack(spacing: 6) {
-            SongRow(playing: playing)
+            if hasSong { SongRow(playing: playing) }
             ForEach(apps) { AppVolumeRow(app: $0, volumes: volumes, speakers: speakers) }
-            if apps.isEmpty, playing.track == nil {
+            if apps.isEmpty, !hasSong {
                 Button(action: onOpen) {
                     Label("Nothing is playing", systemImage: "music.note").font(.system(size: 12)).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity).frame(height: HomePage.rowHeight)
@@ -121,14 +147,16 @@ private struct HomeSound: View {
     }
 }
 
-/// Two sliders at most: the screens, then the keyboard if there's room.
+/// The chosen screens and keyboard, or the first two.
 private struct HomeDisplays: View {
     @ObservedObject var displays: Displays
+    @AppStorage("homeDisplays") private var chosen = HomeChoice()
 
     var body: some View {
         VStack(spacing: 6) {
-            ForEach(displays.monitors.prefix(2)) { MonitorRow(monitor: $0, displays: displays) }
-            if displays.monitors.count < 2, let keyboard = displays.keyboard { KeyboardRow(keyboard: keyboard, displays: displays) }
+            let shown = displays.onHome(chosen)
+            ForEach(displays.monitors.filter { shown.contains($0.name) }) { MonitorRow(monitor: $0, displays: displays) }
+            if shown.contains(Displays.keyboardName), let keyboard = displays.keyboard { KeyboardRow(keyboard: keyboard, displays: displays) }
         }
         .frame(maxWidth: .infinity)
         .followsBrightness(displays)
@@ -192,5 +220,26 @@ private struct KeepAwakeTile: View {
         KeepAwakeChoices(awake: awake) {
             HomeTile(title: "Keep Awake", status: status, symbol: "cup.and.saucer.fill", color: awake.state == .off ? nil : .orange)
         }
+    }
+}
+
+/// Which speakers or microphone the Mac uses; click to choose.
+private struct DeviceTile: View {
+    let title: String
+    @ObservedObject var devices: SoundDevices
+
+    var body: some View {
+        Menu {
+            Picker(title, selection: Binding(get: { devices.current }, set: { if let id = $0 { devices.use(id) } })) {
+                ForEach(devices.list(all: false)) { Label($0.name, systemImage: devices.symbol($0.id)).tag(String?.some($0.id)) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HomeTile(title: title, status: devices.current.map(devices.name) ?? "None", symbol: devices.current.map(devices.symbol) ?? "hifispeaker.fill", color: nil)
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        .help(devices.current.map(devices.name) ?? title)
+        .accessibilityLabel(title)
+        .accessibilityValue(devices.current.map(devices.name) ?? "None")
     }
 }

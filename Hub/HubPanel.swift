@@ -1,5 +1,6 @@
 import SwiftUI
 import BatteryCore
+import ExtrasCore
 
 /// The panel's design for the menu bar. It always opens on Home.
 struct HubPanel: View {
@@ -9,7 +10,9 @@ struct HubPanel: View {
     @State private var page = PanelPage.home
     /// The settings page to open, or nil while the settings are closed.
     @State private var settingsPage: SettingsPage?
-    @State private var reordering = false
+    /// Changing the order of the batteries, or what's on Home.
+    @State private var isEditing = false
+    @AppStorage("homeLayout") private var homeLayout = HomeLayout()
     @AppStorage("welcomed") private var welcomed = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -38,7 +41,7 @@ struct HubPanel: View {
         .clipped()
         .onDisappear {
             settingsPage = nil
-            reordering = false
+            isEditing = false
             page = .home
         }
     }
@@ -51,14 +54,15 @@ struct HubPanel: View {
 
     @ViewBuilder private var main: some View {
         header
-        if pages.count > 1, !reordering {
+        if pages.count > 1, !isEditing {
             PageSwitcher(pages: pages, page: Binding(get: { shownPage ?? page }, set: { page = $0 })).padding(.horizontal, 10).padding(.bottom, 10)
         }
-        PageStack(current: shownPage?.rawValue ?? -1) {
+        PageStack(current: isEditing && shownPage == .home ? HomeEditor.pageNumber : shownPage?.rawValue ?? -1) {
             // One branch per page, so each fades in and out.
             switch shownPage {
+            case .home where isEditing: HomeEditor(extras: extras, state: state).page(HomeEditor.pageNumber).transition(fade)
             case .home: HomePage(extras: extras, state: state) { page = $0 }.page(PanelPage.home.rawValue).transition(fade)
-            case .batteries: BatteriesPage(state: state, isReordering: reordering).page(PanelPage.batteries.rawValue).transition(fade)
+            case .batteries: BatteriesPage(state: state, isReordering: isEditing).page(PanelPage.batteries.rawValue).transition(fade)
             case .sound: soundPage.page(PanelPage.sound.rawValue).transition(fade)
             case .displays: if let displays = extras.displays { DisplaysPage(displays: displays).page(PanelPage.displays.rawValue).transition(fade) }
             case .shelf, nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(-1).transition(fade)
@@ -84,19 +88,20 @@ struct HubPanel: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text(reordering ? "Change Order" : "MacExtras").font(.system(size: 15, weight: .semibold))
+            Text(!isEditing ? "MacExtras" : shownPage == .home ? "Customize Home" : "Change Order").font(.system(size: 15, weight: .semibold))
             Spacer()
-            if reordering {
-                Button("Done") { reordering = false }
+            if isEditing {
+                Button("Done") { isEditing = false }
                     .font(.system(size: 12, weight: .medium))
                     .buttonStyle(.borderless)
                     .keyboardShortcut(.defaultAction)
             } else {
                 if shownPage == .batteries, state.items.count > 1 {
-                    headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
+                    headerButton("arrow.up.arrow.down", "Change order") { isEditing = true }
                 }
                 if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: state.onRefresh) }
-                if shownPage != .home { KeepAwakeMenu(awake: extras.awake) }   // Home has a bigger one
+                if shownPage == .home { headerButton("slider.horizontal.3", "Customize Home") { isEditing = true } }
+                if shownPage != .home || homeLayout.hidden.contains(.awake) { KeepAwakeMenu(awake: extras.awake) }   // Home has a bigger one
                 headerButton("gearshape", "Settings") { settingsPage = .general }
                     .keyboardShortcut(",")
                     .overlay(alignment: .topTrailing) {
