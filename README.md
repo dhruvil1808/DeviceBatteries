@@ -3,7 +3,7 @@
 <h1 align="center">MacExtras</h1>
 
 <p align="center">An app in your Mac's notch, and a desktop widget, with things macOS leaves out:<br>
-the battery of <b>every</b> device you own, volume and speakers for each app, and Windows-style shortcuts.</p>
+the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts, and brightness of your monitors.</p>
 
 <p align="center"><img src="docs/images/notch-batteries.png" width="700" alt="The app open in the notch: a ring for every device"></p>
 <p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, cut files"></p>
@@ -82,6 +82,17 @@ Windows key.
 While you rename, search or use a dialog, keys work as usual. The ⌃⌥ shortcuts and ⌃⇧Esc pause while VoiceOver is on,
 because it uses the same keys.
 
+### Displays
+Off until you turn it on, in the welcome page or under gear → **General**.
+
+- **Brightness of every screen in one place:** the Mac's own and external monitors. It changes the monitor's real backlight, like
+  its own buttons do.
+- **Keyboard light** of a MacBook.
+
+Monitors need to support DDC/CI, which most computer monitors do and most TVs don't.
+
+<p align="center"><img src="docs/images/notch-displays.png" width="560" alt="Displays page: brightness of the screens and the keyboard"></p>
+
 ### Light on resources
 About 1 % of one CPU core in the background and 40 MB of memory, measured with everything turned on and default settings.
 
@@ -147,10 +158,11 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode and Apple Pencil come from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
-- `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order (`swift test --package-path Packages/ExtrasCore`).
+- `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order, and the messages to monitors (`swift test --package-path Packages/ExtrasCore`).
 - `Hub/Island/` — the window around the notch, the wide panel that opens out of it, and live info.
 - `Hub/` — the app: menu bar icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
-  `Hub/Sound` and `Hub/Shortcuts` hold those two parts. App volumes use Core Audio process taps, and shortcuts an event tap.
+  `Hub/Sound`, `Hub/Shortcuts` and `Hub/Displays` hold those parts. App volumes use Core Audio process taps, shortcuts an event
+  tap, and monitors DDC/CI messages over the display cable.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.
 - `Widget/` — WidgetKit extension (sandboxed) that only reads the shared file.
 - `SharedUI/` — the ring and row views used by both.
@@ -169,7 +181,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **Sound** from an app whose volume or speakers you changed passes through this app on its way out, and is never recorded.
   Other apps' sound isn't touched.
 - A few things use undocumented parts of macOS, so an update could break them: checking the sound permission, finding which app
-  a helper process belongs to, and locking the screen.
+  a helper process belongs to, locking the screen, and changing the brightness of screens and the keyboard.
 - Device names and levels appear in the Mac's own system log, for troubleshooting.
 
 ## Troubleshooting
@@ -185,6 +197,8 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **An app is loud, or on the wrong speakers, for a moment when it starts playing:** your choice applies a fraction of a second later.
 - **All browser tabs share one volume:** browsers mix them before macOS gets the sound.
 - **Shortcuts do nothing:** check the permission under gear → **Shortcuts**. An orange dot on the gear means it's missing.
+- **A monitor says "Not available":** turn on **DDC/CI** in its own menu, or try another cable or port. Docks and adapters can
+  block it too.
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
 - **A device is in the app but not the widget:** click the two arrows at the top of the app and drag it closer to the start.
 - **Clicking the desktop while the notch is open only closes it:** click again to show the desktop. Otherwise macOS would slide

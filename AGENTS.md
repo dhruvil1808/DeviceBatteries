@@ -1,6 +1,6 @@
 # Guide for AI coding assistants
 
-MacExtras is a macOS app in the notch (batteries, sound and shortcuts) plus a desktop widget called Device Batteries, which is also
+MacExtras is a macOS app in the notch (batteries, sound, shortcuts and brightness) plus a desktop widget called Device Batteries, which is also
 the name of the Xcode project. There is no download; it is built from source.
 Background is in [README.md](README.md); iPhone, iPad and Watch setup is in [docs/device-setup.md](docs/device-setup.md).
 
@@ -28,7 +28,8 @@ wait for the person to confirm. Never ask for their Apple ID password.
    (macOS 15: **Control Center**). Do step 8 first, or no battery icon is left after a restart.
 10. **Person, optional:** gear → **General** turns on **Sound** (volume and speakers for each app, preferred microphone) and
     **Shortcuts** (Windows habits). Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on
-    MacExtras. For sound, macOS asks the first time an app's volume or speakers are changed.
+    MacExtras. For sound, macOS asks the first time an app's volume or speakers are changed. **Displays** (brightness of
+    screens, monitors and the keyboard) needs no permission.
 
 ### iPhone, iPad and Watch
 1. **Person:** connect the iPhone or iPad with a cable, unlock it, tap **Trust**. In Finder, select it → **General** →
@@ -45,9 +46,9 @@ These tools print device ids; don't post them publicly.
 - `Hub/Island/LiveInfo.swift` decides what the closed notch shows. Check changes to either design in both places.
 - Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
 - The pictures in `docs/images` show made-up devices; keep it that way.
-- `Hub/Sound` and `Hub/Shortcuts` are the other two parts, turned on and off by `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
+- `Hub/Sound`, `Hub/Shortcuts` and `Hub/Displays` are the other parts, turned on and off by `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
 - Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.
-  Battery parsing, merging and ordering rules live in the first; shortcut, snapping and device order rules in the second. Add
+  Battery parsing, merging and ordering rules live in the first; shortcut, snapping, device order and monitor message rules in the second. Add
   tests with changes.
 - `DeviceBatteries.xcodeproj` is generated from `project.yml` by `scripts/rebuild.sh`; edit `project.yml`, never the project.
 - `config.env` and `build/` are local and git-ignored. Keep team ids, serial numbers, and real device names out of commits.
