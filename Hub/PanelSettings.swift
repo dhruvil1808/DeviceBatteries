@@ -100,13 +100,15 @@ struct SettingsContent: View {
                 // The menu bar's design has it on the main page.
                 if isWide { Button("Quit MacExtras", action: state.onQuit).controlSize(.small).padding(.horizontal, 10) }
             }
-            PanelCard(heading: "Features", note: state.batteriesOn ? "Turn off what you don't use."
+            PanelCard(heading: "Features", note: state.batteriesOn ? (extras.displays != nil && !extras.hasDisplays ? "Displays shows up while a monitor is connected." : "Turn off what you don't use.")
                       : "Devices aren't checked, and the widget is paused. If you hid the Mac's own battery icon, turn it back on in System Settings.") {
                 SwitchRow(title: "Batteries", symbol: "battery.75percent", color: .green, isOn: state.$batteriesOn)
                 RowDivider()
                 SwitchRow(title: "Sound", symbol: "speaker.wave.2.fill", color: .blue, isOn: $extras.isSoundOn)
                 RowDivider()
                 SwitchRow(title: "Shortcuts", symbol: "command", color: .purple, isOn: $extras.areShortcutsOn)
+                RowDivider()
+                SwitchRow(title: "Displays", symbol: "sun.max.fill", color: .orange, isOn: $extras.areDisplaysOn)
             }
         }
     }

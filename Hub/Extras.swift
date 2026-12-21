@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import os
 
@@ -10,12 +11,19 @@ let extrasLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "MacExtras", c
 final class Extras: ObservableObject {
     @Published private(set) var sound: Sound?
     @Published private(set) var keys: KeyListener?
+    @Published private(set) var displays: Displays?
+    /// The Displays page is only there while it has something to show.
+    @Published private(set) var hasDisplays = false
 
     @Published var isSoundOn = UserDefaults.standard.bool(forKey: "soundOn") {
         didSet { UserDefaults.standard.set(isSoundOn, forKey: "soundOn"); update() }
     }
     @Published var areShortcutsOn = UserDefaults.standard.bool(forKey: "shortcutsOn") {
         didSet { UserDefaults.standard.set(areShortcutsOn, forKey: "shortcutsOn"); update() }
+    }
+
+    @Published var areDisplaysOn = UserDefaults.standard.bool(forKey: "displaysOn") {
+        didSet { UserDefaults.standard.set(areDisplaysOn, forKey: "displaysOn"); update() }
     }
 
     init() {
@@ -31,6 +39,12 @@ final class Extras: ObservableObject {
         if !isSoundOn, let old = sound { old.stop(); sound = nil }
         if areShortcutsOn, keys == nil { keys = KeyListener() }
         if !areShortcutsOn, let old = keys { old.stop(); keys = nil }
+        if areDisplaysOn, displays == nil {
+            let new = Displays()
+            displays = new
+            new.$monitors.combineLatest(new.$keyboard) { !$0.isEmpty || $1 != nil }.removeDuplicates().assign(to: &$hasDisplays)
+        }
+        if !areDisplaysOn, let old = displays { old.stop(); displays = nil }
     }
 }
 

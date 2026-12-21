@@ -44,7 +44,12 @@ struct NotchPanel: View {
                     switch shownPage {
                     case .batteries: batteries.page(0).transition(fade)
                     case .sound: sound.page(1).transition(fade)
-                    case nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(2).transition(fade)
+                    case .displays:
+                        if let displays = extras.displays {
+                            DisplaysPage(displays: displays).frame(maxWidth: 460).frame(maxWidth: .infinity)
+                                .padding(.top, 10).padding(.bottom, 20).page(2).transition(fade)
+                        }
+                    case nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(9).transition(fade)
                     }
                 }
             }
@@ -58,7 +63,7 @@ struct NotchPanel: View {
         }
     }
 
-    private var number: Int { !welcomed ? 20 : shownSettings != nil ? 10 : shownPage?.rawValue ?? 2 }
+    private var number: Int { !welcomed ? 20 : shownSettings != nil ? 10 : shownPage?.rawValue ?? 9 }
     private var fade: AnyTransition { .opacity.animation(.panelPage) }
 
     @ViewBuilder private var leading: some View {

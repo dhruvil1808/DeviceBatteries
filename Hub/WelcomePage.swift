@@ -38,6 +38,8 @@ struct WelcomePage: View {
             RowDivider()
             row("Shortcuts", "Cut files, snap windows", "command", .purple, $extras.areShortcutsOn)
             RowDivider()
+            row("Displays", "Brightness of screens and keyboard", "sun.max.fill", .orange, $extras.areDisplaysOn)
+            RowDivider()
             row("Open at Login", "Ready when you start your Mac", "power", .gray, $openAtLogin)
         }
     }

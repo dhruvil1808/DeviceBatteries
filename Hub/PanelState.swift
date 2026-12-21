@@ -24,6 +24,7 @@ struct PanelState {
             switch $0 {
             case .batteries: batteriesOn
             case .sound: extras.sound != nil
+            case .displays: extras.displays != nil && extras.hasDisplays
             }
         }
     }
