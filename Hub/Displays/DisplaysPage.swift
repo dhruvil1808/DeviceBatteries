@@ -68,7 +68,7 @@ private struct BrightnessCard: View {
     }
 
     private var slider: some View {
-        BrightnessSlider(name: name, level: level, unavailable: unavailable, iconWidth: 30, height: 28, fill: 0.3, onChange: onChange) {
+        LevelSlider(label: "\(name) brightness", level: level, unavailable: unavailable, iconWidth: 30, height: 28, fill: 0.3, onChange: onChange) {
             HStack {
                 Image(systemName: kind == .keyboard ? "light.min" : "sun.min.fill").font(.system(size: 12)).frame(width: 30)
                 Spacer()
@@ -78,62 +78,13 @@ private struct BrightnessCard: View {
     }
 }
 
-/// A small laptop, monitor or keyboard, lit as brightly as the real one.
-private struct ScreenDrawing: View {
-    enum Kind { case laptop, monitor, keyboard }
-    let kind: Kind
-    let level: Double
-
-    private var light: Double { 0.15 + 0.85 * level }   // never so dark that it can't be seen
-
-    var body: some View {
-        switch kind {
-        case .laptop:
-            VStack(spacing: 0) {
-                screen.aspectRatio(1.55, contentMode: .fit).padding(.horizontal, 7)
-                UnevenRoundedRectangle(topLeadingRadius: 1, bottomLeadingRadius: 4, bottomTrailingRadius: 4, topTrailingRadius: 1)
-                    .fill(Color(white: 0.62)).frame(height: 5)
-            }
-            .fixedSize(horizontal: true, vertical: false)
-        case .monitor:
-            VStack(spacing: 0) {
-                screen.aspectRatio(1.78, contentMode: .fit)
-                Rectangle().fill(Color(white: 0.48)).frame(width: 12, height: 6)
-                Capsule().fill(Color(white: 0.62)).frame(width: 34, height: 3)
-            }
-            .fixedSize(horizontal: true, vertical: false)
-        case .keyboard:
-            VStack(spacing: 3) {
-                ForEach(0..<3) { _ in HStack(spacing: 3) { ForEach(0..<9) { _ in keyShape(width: 7) } } }
-                HStack(spacing: 3) { keyShape(width: 7); keyShape(width: 7); keyShape(width: 47); keyShape(width: 7); keyShape(width: 7) }
-            }
-            .padding(5)
-            .background(RoundedRectangle(cornerRadius: 5).fill(Color(white: 0.2)))
-            .shadow(color: .white.opacity(0.35 * level), radius: 7)
-        }
-    }
-
-    private func keyShape(width: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 1.5).fill(.white.opacity(light)).frame(width: width, height: 7)
-    }
-
-    private var screen: some View {
-        let shape = RoundedRectangle(cornerRadius: 4)
-        let colors = [Color(red: 0.42, green: 0.72, blue: 1), Color(red: 0.62, green: 0.5, blue: 0.95), Color(red: 1, green: 0.62, blue: 0.55)]
-        return shape.fill(.black)
-            .overlay { LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(light).clipShape(shape) }
-            .overlay { shape.strokeBorder(Color(white: 0.3), lineWidth: 2) }
-            .shadow(color: colors[1].opacity(0.55 * level), radius: 8)
-    }
-}
-
 /// On Home.
 struct MonitorRow: View {
     let monitor: Displays.Monitor
     let displays: Displays
 
     var body: some View {
-        BrightnessRow(name: monitor.name, symbol: monitor.brightness < 0.4 ? "sun.min.fill" : "sun.max.fill",
+        BrightnessRow(name: monitor.name, kind: CGDisplayIsBuiltin(monitor.id) != 0 ? .laptop : .monitor,
                       level: monitor.brightness, unavailable: monitor.unavailable) { displays.set($0, for: monitor.id) }
     }
 }
@@ -158,7 +109,7 @@ struct KeyboardRow: View {
     let displays: Displays
 
     var body: some View {
-        BrightnessRow(name: "Keyboard", symbol: keyboard.brightness < 0.4 ? "light.min" : "light.max", level: keyboard.brightness,
+        BrightnessRow(name: "Keyboard", kind: .keyboard, level: keyboard.brightness,
                       unavailable: keyboard.unavailable) { displays.setKeyboard($0) }
     }
 }
@@ -179,63 +130,20 @@ extension View {
 /// One wide slider with a name inside, like the ones on the Sound page.
 private struct BrightnessRow: View {
     let name: String
-    let symbol: String
+    let kind: ScreenDrawing.Kind
     let level: Double
     let unavailable: String?
     let onChange: (Double) -> Void
 
     var body: some View {
-        BrightnessSlider(name: name, level: level, unavailable: unavailable, iconWidth: 40, height: 38, fill: 0.16, onChange: onChange) {
+        LevelSlider(label: "\(name) brightness", level: level, unavailable: unavailable, iconWidth: 40, height: 38, fill: 0.16, onChange: onChange) {
             HStack(spacing: 0) {
-                Image(systemName: symbol).font(.system(size: 15)).frame(width: 40)
+                ScreenDrawing(kind: kind, level: unavailable == nil ? level : 0).frame(height: 62).scaleEffect(0.29).frame(width: 40, height: 20)
                 Text(name).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 6)
                 Text(unavailable ?? "\(Int((level * 100).rounded()))%").font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary).padding(.trailing, 12)
             }
         }
         .opacity(unavailable == nil ? 1 : 0.6)
-    }
-}
-
-/// A slider to drag anywhere, with something drawn on it.
-private struct BrightnessSlider<Content: View>: View {
-    let name: String
-    let level: Double
-    /// Why it can't be changed right now.
-    let unavailable: String?
-    /// Stays filled, so the lowest levels can be seen and reached.
-    let iconWidth: CGFloat
-    let height: CGFloat
-    let fill: Double
-    let onChange: (Double) -> Void
-    @ViewBuilder let content: Content
-    @State private var isHovering = false
-
-    private var isReady: Bool { unavailable == nil }
-
-    var body: some View {
-        GeometryReader { geometry in
-            let shape = RoundedRectangle(cornerRadius: height > 30 ? 10 : 8)
-            ZStack(alignment: .leading) {
-                shape.fill(.primary.opacity(isHovering && isReady ? 0.09 : 0.06))
-                if isReady {
-                    Rectangle().fill(.primary.opacity(fill)).frame(width: iconWidth + (geometry.size.width - iconWidth) * level)
-                }
-                content
-            }
-            .clipShape(shape)
-            .contentShape(shape)
-            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                onChange(min(max((drag.location.x - iconWidth) / (geometry.size.width - iconWidth), 0), 1))
-            }, isEnabled: isReady)
-            .onHover { isHovering = $0 }
-        }
-        .frame(height: height)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name) brightness")
-        .accessibilityValue(unavailable ?? "\(Int((level * 100).rounded()))%")
-        .accessibilityAdjustableAction { direction in
-            if isReady { onChange(min(max(level + (direction == .increment ? 0.1 : -0.1), 0), 1)) }
-        }
     }
 }

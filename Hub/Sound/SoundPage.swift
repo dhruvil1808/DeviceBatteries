@@ -12,41 +12,34 @@ struct SoundPage: View {
     @Environment(\.isWide) private var isWide
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: isWide ? 8 : 12) {
             NowPlayingCard(playing: nowPlaying)
             columns
         }
     }
 
     @ViewBuilder private var columns: some View {
-        if isWide {
-            HStack(alignment: .top, spacing: 0) {
-                apps.frame(width: 268)
-                DevicePicker(title: "Speakers", devices: speakers).frame(maxWidth: .infinity)
-                DevicePicker(title: "Microphone", devices: microphones, mute: mute).frame(maxWidth: .infinity)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 14) {
-                apps
-                DevicePicker(title: "Speakers", devices: speakers)
-                DevicePicker(title: "Microphone", devices: microphones, mute: mute)
-            }
+        apps
+        let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 8)) : AnyLayout(VStackLayout(spacing: 12))
+        layout {
+            DevicePicker(title: "Speakers", devices: speakers)
+            DevicePicker(title: "Microphone", devices: microphones, mute: mute)
         }
+        .padding(.horizontal, 10)
     }
 
     @ViewBuilder private var apps: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Apps").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 10)
             if volumes.apps.isEmpty {
                 Label("Apps show up here when they play sound", systemImage: "music.note")
-                    .font(.system(size: isWide ? 11 : 12)).foregroundStyle(.secondary)
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity).frame(height: 56)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.05)))
-            } else if volumes.apps.count > 4 {
-                // Beyond four, the list scrolls; half a row shows that there's more.
-                ScrollView { rows }.frame(height: (AppVolumeRow.height + 6) * 4 + AppVolumeRow.height / 2)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.06)))
+            } else if volumes.apps.count > (isWide ? 8 : 3) {
+                // Beyond that, the list scrolls; half a row shows that there's more.
+                ScrollView { cards }.frame(height: (AppVolumeCard.height(isFlat: !isWide) + 8) * (isWide ? 1.5 : 2.5))
             } else {
-                rows
+                cards
             }
             if volumes.isBlocked {
                 Label("Allow MacExtras under System Audio Recording to change apps' sound.", systemImage: "exclamationmark.triangle.fill")
@@ -61,12 +54,125 @@ struct SoundPage: View {
         .padding(.horizontal, 10)
     }
 
-    private var rows: some View {
-        VStack(spacing: 6) {
-            ForEach(volumes.apps) { app in
-                AppVolumeRow(app: app, volumes: volumes, speakers: speakers)
+    private var cards: some View {
+        let count = volumes.apps.count
+        let isFlat = !isWide || count == 1   // a single tall card would be mostly empty
+        let columns = !isWide ? 1 : count == 5 || count == 6 ? 3 : min(count, 4)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
+            ForEach(volumes.apps) { AppVolumeCard(app: $0, volumes: volumes, speakers: speakers, isFlat: isFlat) }
+        }
+    }
+}
+
+/// An app with sound waves as strong as its volume. Clicking the icon mutes.
+private struct AppVolumeCard: View {
+    let app: SoundApp
+    @ObservedObject var volumes: AppVolumes
+    @ObservedObject var speakers: SoundDevices
+    /// The icon beside the slider, not above it.
+    let isFlat: Bool
+    @State private var beforeMute = 1.0
+
+    static func height(isFlat: Bool) -> CGFloat { isFlat ? 66 : 124 }
+
+    private var volume: Double { volumes.volume(app.id) }
+    private var hasMenu: Bool { speakers.connected.count > 1 || volumes.outputs[app.id] != nil }
+
+    var body: some View {
+        Group {
+            if isFlat {
+                HStack(spacing: 10) { picture.frame(width: 78); VStack(spacing: 5) { title; controls } }
+            } else {
+                VStack(spacing: 8) { picture.frame(maxWidth: .infinity); title; controls }
             }
         }
+        .padding(10)
+        .frame(height: Self.height(isFlat: isFlat))
+        .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.06)))
+        .opacity(app.isPlaying ? 1 : 0.6)
+        .help(app.usesMicrophone ? "\(app.name) is using the microphone, so its sound can't be changed now" : "")
+    }
+
+    private var picture: some View {
+        let size: CGFloat = isFlat ? 36 : 44
+        return Button {
+            if volume > 0 { beforeMute = volume; volumes.set(0, for: app.id) } else { volumes.set(beforeMute, for: app.id) }
+        } label: {
+            HStack(spacing: 5) {
+                waves("wave.3.left")
+                Image(nsImage: app.icon).resizable().frame(width: size, height: size)
+                    .saturation(volume > 0 ? 1 : 0).opacity(volume > 0 ? 1 : 0.4)
+                    .overlay {
+                        if volume == 0 { Image(systemName: "speaker.slash.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(.red) }
+                    }
+                waves("wave.3.right")
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(app.usesMicrophone)
+        .help(volume > 0 ? "Mute \(app.name)" : "Unmute \(app.name)")
+        .accessibilityLabel(volume > 0 ? "Mute \(app.name)" : "Unmute \(app.name)")
+    }
+
+    private func waves(_ symbol: String) -> some View {
+        Image(systemName: symbol, variableValue: volume).font(.system(size: isFlat ? 13 : 17, weight: .medium))
+            .foregroundStyle(volume > 0 ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
+    }
+
+    private var title: some View {
+        HStack(spacing: 4) {
+            Text(app.name).font(.system(size: 12.5, weight: .medium)).help(app.name)
+            Spacer(minLength: 0)
+            Text(app.usesMicrophone ? "In call" : volume > 0 ? "\(Int((volume * 100).rounded()))%" : "Muted")
+                .font(.system(size: app.usesMicrophone || volume == 0 ? 11 : 13, weight: .semibold)).monospacedDigit().fixedSize()
+        }
+        .lineLimit(1)
+        .accessibilityHidden(true)   // the slider says the same
+    }
+
+    private var controls: some View {
+        HStack(spacing: 6) {
+            LevelSlider(label: "\(app.name) volume", level: volume, unavailable: app.usesMicrophone ? "In call" : nil,
+                        iconWidth: 26, height: 26, fill: 0.3, emptiesAtZero: true, onChange: { volumes.set($0, for: app.id) }) {
+                Image(systemName: "speaker.fill").font(.system(size: 11)).frame(width: 26)
+            }
+            if hasMenu { SpeakersMenu(app: app, volumes: volumes, speakers: speakers).frame(width: 28, height: 26) }
+        }
+    }
+}
+
+/// Which speakers an app plays on.
+private struct SpeakersMenu: View {
+    let app: SoundApp
+    @ObservedObject var volumes: AppVolumes
+    @ObservedObject var speakers: SoundDevices
+
+    /// nil for the ones the Mac uses.
+    private var output: String? { volumes.outputs[app.id] }
+
+    var body: some View {
+        Menu {
+            Picker("Play \(app.name) on", selection: Binding(get: { output }, set: { volumes.setOutput($0, for: app.id) })) {
+                Text("Same as Mac").tag(String?.none)
+                ForEach(speakers.list(all: false)) { Label($0.name, systemImage: speakers.symbol($0.id)).tag(String?.some($0.id)) }
+                if let output, speakers.connected[output] == nil {
+                    Text("\(speakers.name(output)) (not connected)").tag(String?.some(output))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            // The device it plays on, so there's no second speaker button to mix up with mute.
+            Image(systemName: (output ?? speakers.current).map(speakers.symbol) ?? "hifispeaker.fill").font(.system(size: 13))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .tint(output == nil ? .secondary : .accentColor)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(0.06)))
+        .disabled(app.usesMicrophone)
+        .help(output.map { "Plays on \(speakers.name($0))\(speakers.connected[$0] == nil ? ", which isn't connected" : "")" } ?? "Choose speakers for \(app.name)")
+        .accessibilityLabel("Speakers for \(app.name)")
     }
 }
 
@@ -91,7 +197,7 @@ struct AppVolumeRow: View {
         HStack(spacing: 6) {
             slider
             // With one pair of speakers there's nothing to choose.
-            if speakers.connected.count > 1 || output != nil { outputMenu }
+            if speakers.connected.count > 1 || output != nil { SpeakersMenu(app: app, volumes: volumes, speakers: speakers).frame(width: 30, height: Self.height) }
         }
         .frame(height: Self.height)
         .opacity(app.isPlaying ? 1 : 0.6)
@@ -164,80 +270,62 @@ struct AppVolumeRow: View {
     private func toggleMute() {
         if volume > 0 { beforeMute = volume; volume = 0 } else { volume = beforeMute }
     }
-
-    private var outputMenu: some View {
-        Menu {
-            Picker("Play \(app.name) on", selection: Binding(get: { output }, set: { volumes.setOutput($0, for: app.id) })) {
-                Text("Same as Mac").tag(String?.none)
-                ForEach(speakers.list(all: false)) { Label($0.name, systemImage: speakers.symbol($0.id)).tag(String?.some($0.id)) }
-                if let output, speakers.connected[output] == nil {
-                    Text("\(speakers.name(output)) (not connected)").tag(String?.some(output))
-                }
-            }
-            .pickerStyle(.inline)
-        } label: {
-            // The device it plays on, so there's no second speaker button to mix up with mute.
-            Image(systemName: (output ?? speakers.current).map(speakers.symbol) ?? "hifispeaker.fill").font(.system(size: 13))
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .tint(output == nil ? .secondary : .accentColor)
-        .frame(width: 30, height: Self.height)
-        .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.06)))
-        .disabled(app.usesMicrophone)
-        .help("Choose speakers for \(app.name)")
-        .accessibilityLabel("Speakers for \(app.name)")
-    }
 }
 
-/// The connected devices; click one to use it. The one in use has a filled circle, like in macOS's Sound menu.
+/// The connected devices; click one to use it. The one in use is blue.
 private struct DevicePicker: View {
     let title: String
     @ObservedObject var devices: SoundDevices
     var mute: MicrophoneMute?
-    @Environment(\.isWide) private var isWide
 
     var body: some View {
-        if isWide {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 7)
-                list
-            }
-            .padding(.horizontal, 3)
-        } else {
-            PanelCard(heading: title) { list.padding(3) }
-        }
-    }
-
-    private var list: some View {
-            VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top), count: 3), spacing: 8) {
                 ForEach(devices.list(all: false)) { device in
                     let isCurrent = device.id == devices.current
                     Button { devices.use(device.id) } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: devices.symbol(device.id)).font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(isCurrent ? .white : .primary)
-                                .frame(width: 26, height: 26)
-                                .background(Circle().fill(isCurrent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.1))))
-                            Text(device.name).font(.system(size: isWide ? 12 : 13, weight: isCurrent ? .medium : .regular)).lineLimit(isWide ? 2 : 1)
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 7)
-                        .frame(height: 36)
-                        .contentShape(Rectangle())
+                        DeviceButton(name: device.name, symbol: devices.symbol(device.id), color: isCurrent ? .accentColor : nil)
                     }
                     .buttonStyle(PanelButtonStyle(shape: .row))
-                    .help(isWide ? device.name : "")
+                    .help(device.name)
                     .accessibilityAddTraits(isCurrent ? .isSelected : [])
                 }
-                if let mute { MuteRow(mute: mute) }
+                if let mute { MuteButton(mute: mute) }
             }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.06)))
+    }
+}
+
+/// A big round symbol with a name below it.
+private struct DeviceButton: View {
+    let name: String
+    let symbol: String
+    /// nil while it's not in use.
+    let color: Color?
+    var isWarning = false
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Image(systemName: symbol).font(.system(size: 18, weight: .medium))
+                .foregroundStyle(color == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+                .frame(width: 42, height: 42)
+                .background(Circle().fill(color.map { AnyShapeStyle($0.gradient) } ?? AnyShapeStyle(.primary.opacity(0.1))))
+                .shadow(color: color?.opacity(0.5) ?? .clear, radius: 6)
+            Text(name).font(.system(size: 10.5, weight: color == nil ? .regular : .medium)).foregroundStyle(isWarning ? .orange : .primary)
+                .lineLimit(2).multilineTextAlignment(.center).frame(height: 27, alignment: .top)
+        }
+        .padding(.horizontal, 3).padding(.top, 3)
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
     }
 }
 
 /// Mutes all microphones; red while they are.
-private struct MuteRow: View {
+private struct MuteButton: View {
     @ObservedObject var mute: MicrophoneMute
 
     private var note: String? {
@@ -246,20 +334,8 @@ private struct MuteRow: View {
 
     var body: some View {
         Button { mute.toggle() } label: {
-            HStack(spacing: 10) {
-                Image(systemName: mute.isMuted ? "mic.slash.fill" : "mic.fill").font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(mute.isMuted ? .white : .primary)
-                    .frame(width: 26, height: 26)
-                    .background(Circle().fill(mute.isMuted ? AnyShapeStyle(.red) : AnyShapeStyle(.primary.opacity(0.1))))
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(mute.isMuted ? "Muted" : "Mute").font(.system(size: 12.5, weight: mute.isMuted ? .medium : .regular))
-                    if let note { Text(note).font(.system(size: 10)).foregroundStyle(.orange).lineLimit(1) }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 7)
-            .frame(height: 36)
-            .contentShape(Rectangle())
+            DeviceButton(name: note ?? (mute.isMuted ? "Muted" : "Mute"), symbol: mute.isMuted ? "mic.slash.fill" : "mic.fill",
+                         color: mute.isMuted ? .red : nil, isWarning: note != nil)
         }
         .buttonStyle(PanelButtonStyle(shape: .row))
         .help(note ?? (mute.isMuted ? "Turn the microphones on again" : "Mute all microphones"))

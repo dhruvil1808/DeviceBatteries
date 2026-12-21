@@ -166,3 +166,48 @@ struct ChoiceRow<Choice: Hashable>: View {
         }
     }
 }
+
+/// A slider to drag anywhere, with something drawn on it.
+struct LevelSlider<Content: View>: View {
+    let label: String
+    let level: Double
+    /// Why it can't be changed right now.
+    let unavailable: String?
+    /// Stays filled, so the lowest levels can be seen and reached.
+    let iconWidth: CGFloat
+    let height: CGFloat
+    let fill: Double
+    /// Shows nothing at all at the lowest level, for muted apps.
+    var emptiesAtZero = false
+    let onChange: (Double) -> Void
+    @ViewBuilder let content: Content
+    @State private var isHovering = false
+
+    private var isReady: Bool { unavailable == nil }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let shape = RoundedRectangle(cornerRadius: height > 30 ? 10 : 8)
+            ZStack(alignment: .leading) {
+                shape.fill(.primary.opacity(isHovering && isReady ? 0.09 : 0.06))
+                if isReady, level > 0 || !emptiesAtZero {
+                    Rectangle().fill(.primary.opacity(fill)).frame(width: iconWidth + (geometry.size.width - iconWidth) * level)
+                }
+                content
+            }
+            .clipShape(shape)
+            .contentShape(shape)
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                onChange(min(max((drag.location.x - iconWidth) / (geometry.size.width - iconWidth), 0), 1))
+            }, isEnabled: isReady)
+            .onHover { isHovering = $0 }
+        }
+        .frame(height: height)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(unavailable ?? "\(Int((level * 100).rounded()))%")
+        .accessibilityAdjustableAction { direction in
+            if isReady { onChange(min(max(level + (direction == .increment ? 0.1 : -0.1), 0), 1)) }
+        }
+    }
+}

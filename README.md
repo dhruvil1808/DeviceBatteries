@@ -6,9 +6,9 @@
 the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts,<br>
 a window switcher, brightness of your monitors, and a shelf for files.</p>
 
-<p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: rings for four devices, the song, brightness, microphone and Keep Awake"></p>
+<p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: drawings of four devices filled up to their battery level, the song, brightness, microphone and Keep Awake"></p>
 <p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, brightness, muted microphone, cut files"></p>
-<p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: volume for each app, speakers and microphone"></p>
+<p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: a card with the volume of each app, speakers and microphone"></p>
 
 It started as a battery widget, so this project and the widget are still called **Device Batteries**.
 
@@ -43,7 +43,7 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear â†
 <p align="center"><img src="docs/images/notch-customize.png" width="560" alt="Customizing Home"></p>
 
 ### Batteries
-<p align="center"><img src="docs/images/notch-batteries.png" width="560" alt="Batteries page: a card for every device"></p>
+<p align="center"><img src="docs/images/notch-batteries.png" width="560" alt="Batteries page: a card for every device, with a drawing filled up to its level"></p>
 
 - **Your devices:** Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and their case, and Bluetooth keyboards and mice that
   report a level. iPhone, iPad and Watch are read over Wi-Fi on the same network as your Mac, with no iOS app to install.
@@ -78,7 +78,7 @@ Off until you turn it on, in the welcome page or under gear â†’ **General**.
 
 - **Now playing:** the song in Spotify or Apple Music, with play and skip buttons. macOS asks once for each player before
   they work. It doesn't tell apps like this one what's playing elsewhere, such as in a browser.
-- **Volume for each app** that plays sound: drag anywhere on its row, or click its icon to mute it. Volumes are remembered.
+- **Volume for each app** that plays sound: drag its slider, or click its icon to mute it. Volumes are remembered.
 - **Speakers for each app,** when more than one is connected: music on one, everything else on another.
 - **Choose the Mac's speakers and microphone** in one click.
 - **Mute** every microphone at once, whichever one an app uses. An iPhone used as a microphone can't be muted; the app says so.

@@ -9,14 +9,20 @@ struct ShelfPage: View {
     var body: some View {
         Group {
             if files.isEmpty {
-                VStack(spacing: 6) {
-                    Image(systemName: "tray.and.arrow.down").font(.system(size: 20))
+                VStack(spacing: 14) {
+                    HStack(alignment: .bottom, spacing: 16) {
+                        ForEach([38.0, 48, 30, 44], id: \.self) { height in
+                            RoundedRectangle(cornerRadius: 5).strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: 36, height: height)
+                        }
+                    }
+                    .opacity(store.isTargeted ? 1 : 0.4)
                     Text(store.isTargeted ? "Drop to keep here" : "Drag files onto the notch to keep them here").font(.system(size: 12))
                 }
                 .foregroundStyle(store.isTargeted ? .primary : .secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, ShelfTile.top + ShelfTile.picture - 48)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else {
-                HStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 0) {
                     ScrollView(.horizontal) {
                         HStack(alignment: .top, spacing: 2) {
                             ForEach(files) { file in ShelfTile(file: file, picture: store.pictures[file.id], store: store) }
@@ -24,35 +30,48 @@ struct ShelfPage: View {
                         .padding(.horizontal, 8)
                     }
                     .scrollIndicators(.automatic)
-                    if files.count > 1 { AllFiles(store: store).padding(.trailing, 8) }
+                    if files.count > 1 { AllFiles(store: store).padding(.trailing, 14).padding(.top, 12) }
                 }
-                .frame(maxHeight: .infinity)
+                .frame(maxHeight: .infinity, alignment: .top)
             }
         }
-        .frame(height: 104)
+        .frame(height: 116)
+        .background(alignment: .top) { Board().padding(.horizontal, 10).padding(.top, ShelfTile.top + ShelfTile.picture) }
         .background {
             let shape = RoundedRectangle(cornerRadius: 10)
             shape.fill(.white.opacity(store.isTargeted ? 0.12 : 0.05))
-            shape.strokeBorder(.white.opacity(store.isTargeted ? 0.6 : files.isEmpty ? 0.2 : 0), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+            shape.strokeBorder(.white.opacity(store.isTargeted ? 0.6 : 0))
         }
         .onAppear { store.refresh() }
     }
 }
 
+/// What the files stand on.
+private struct Board: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 2).fill(LinearGradient(colors: [Color(white: 0.55), Color(white: 0.3)], startPoint: .top, endPoint: .bottom))
+            .frame(height: 5).shadow(color: .black, radius: 5, y: 4)
+    }
+}
+
 private struct ShelfTile: View {
+    static let top: CGFloat = 10
+    static let picture: CGFloat = 54
+
     let file: Shelf.File
     let picture: NSImage?
     let store: ShelfStore
     @State private var isHovering = false
 
     var body: some View {
-        VStack(spacing: 4) {
-            Image(nsImage: picture ?? NSImage()).resizable().scaledToFit().frame(width: 48, height: 48)
+        VStack(spacing: 10) {
+            Image(nsImage: picture ?? NSImage()).resizable().scaledToFit().frame(width: Self.picture, height: Self.picture, alignment: .bottom)
+                .shadow(color: .black.opacity(0.5), radius: 3, x: 1)
             Text(file.url.lastPathComponent).font(.system(size: 10)).lineLimit(2).truncationMode(.middle).multilineTextAlignment(.center)
                 .frame(height: 26, alignment: .top)
         }
-        .frame(width: 76)
-        .padding(.top, 8)
+        .frame(width: 80)
+        .padding(.top, Self.top)
         .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(isHovering ? 0.08 : 0)).padding(.vertical, 2))
         .overlay { DragSource(files: [file], store: store) }
         .overlay(alignment: .topTrailing) {
@@ -84,7 +103,7 @@ private struct AllFiles: View {
                 Text("Drag All \(store.shelf.files.count)").font(.system(size: 10.5, weight: .medium))
             }
             .frame(width: 74, height: 54)
-            .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.1)))
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color(white: 0.2)))
             .overlay { DragSource(files: store.shelf.files, store: store) }
             Button("Clear") { store.remove(Set(store.shelf.files.map(\.id))) }
                 .font(.system(size: 11)).buttonStyle(.borderless).help("Take everything off the shelf. The files stay where they are.")
