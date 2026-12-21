@@ -52,8 +52,10 @@ public enum AccessoryParser {
             guard var r = live.removeValue(forKey: p.id) else { return p }
             r.kind = p.kind
             let extra = p.subLevels.filter { s in !r.subLevels.contains { $0.label == s.label } }
-            // Without L/R detail, the live combined level is the only current one for the buds.
-            r.subLevels = (r.subLevels.contains { $0.label != "Case" } ? extra : extra.filter { $0.label == "Case" }) + r.subLevels
+            // Without live L/R detail, the profiler's may be old: use it only if it matches the live combined level.
+            let hasSides = r.subLevels.contains { $0.label != "Case" }
+            let isCurrent = p.subLevels.filter { $0.label != "Case" }.map(\.level).min() == r.level
+            r.subLevels = (hasSides || isCurrent ? extra : extra.filter { $0.label == "Case" }) + r.subLevels
             return r
         }
         return updated + accessories.filter { live.removeValue(forKey: $0.id) != nil }

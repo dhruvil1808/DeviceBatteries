@@ -39,11 +39,11 @@ public struct DisplayItem: Identifiable, Equatable, Sendable {
     public let isCharging: Bool?
     /// The reading this item came from (for age / staleness / connection).
     public let reading: DeviceReading
-    /// Left and right earbud, only when their levels differ; `level` is the lower one.
+    /// Left and right earbud, when both are known; `level` is the lower one.
     public var earbuds: (left: Int, right: Int)? {
         guard !id.hasSuffix(Self.caseSuffix),
               let left = reading.subLevels.first(where: { $0.label == "L" })?.level,
-              let right = reading.subLevels.first(where: { $0.label == "R" })?.level, left != right else { return nil }
+              let right = reading.subLevels.first(where: { $0.label == "R" })?.level else { return nil }
         return (left, right)
     }
     public var earbudText: String? { earbuds.map { "L \($0.left)% · R \($0.right)%" } }

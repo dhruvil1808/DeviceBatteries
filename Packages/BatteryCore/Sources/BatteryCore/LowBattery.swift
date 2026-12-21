@@ -31,7 +31,7 @@ public extension DisplayItem {
     var fullName: String { title == reading.name ? title : "\(reading.name) \(title)" }
 
     var reminderText: String {
-        let side = earbuds.map { $0.left < $0.right ? "Left earbud: " : "Right earbud: " } ?? ""
+        let side = earbuds.map { $0.left < $0.right ? "Left earbud: " : $0.right < $0.left ? "Right earbud: " : "" } ?? ""
         return "\(side)\(level)% left. Charge it soon."
     }
 }
