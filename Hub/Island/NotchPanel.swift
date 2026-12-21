@@ -171,10 +171,11 @@ private struct BatteryStrip: View {
 
     private var row: some View {
         let hasDetail = items.contains { detail($0) != nil }
+        let names = shortNames(items.map(\.title))
         return HStack(alignment: .top, spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 let isDragged = item.id == draggedID
-                tile(item, hasDetail: hasDetail)
+                tile(item, name: names[index], hasDetail: hasDetail)
                     .background {
                         if isEnabled { RoundedRectangle(cornerRadius: 12).fill(isDragged ? Color(white: 0.24) : Color(white: 0.11)).padding(.horizontal, 2) }
                     }
@@ -189,28 +190,32 @@ private struct BatteryStrip: View {
                     .accessibilityAction(named: "Move right") { onMove(item.id, index + 1) }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)   // all tiles as tall as the tallest
     }
 
-    private func tile(_ item: DisplayItem, hasDetail: Bool) -> some View {
+    private func tile(_ item: DisplayItem, name: String, hasDetail: Bool) -> some View {
         VStack(spacing: 2) {
             BatteryRing(item: item, size: 46).padding(.top, 6).padding(.bottom, 3)
             Text("\(item.level)%").font(.system(size: 13, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(needsCharging(item, now: now) ? AnyShapeStyle(LevelBand.low.color) : AnyShapeStyle(.primary))
-            Text(item.title).font(.system(size: 10.5)).foregroundStyle(.secondary)
-            if hasDetail { Text(detail(item) ?? " ").font(.system(size: 9.5)).foregroundStyle(.secondary) }
+            Text(name).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if hasDetail { Text(detail(item) ?? " ").font(.system(size: 9.5)).foregroundStyle(.secondary).minimumScaleFactor(0.8) }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.85)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 3)
         .padding(.bottom, 4)
         .frame(width: tileWidth)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxHeight: .infinity, alignment: .top)
         .opacity(isStale(item.reading, now: now) ? 0.45 : 1)
     }
 
     /// Only what the ring can't show; charging and Low Power Mode are in its bolt and color.
     private func detail(_ item: DisplayItem) -> String? {
         showsAge(item.reading, now: now) || !item.reading.isConnected
-            ? (item.reading.updatedAt == .distantPast ? "last known" : ageText(item.reading, now: now)) : item.earbudText
+            ? (item.reading.updatedAt == .distantPast ? "last known" : ageText(item.reading, now: now))
+            : item.earbuds.map { "L \($0.left) · R \($0.right)" }   // no room for percent signs
     }
 
     private func shift(_ index: Int) -> CGFloat {
