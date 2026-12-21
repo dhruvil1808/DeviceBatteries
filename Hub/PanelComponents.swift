@@ -8,13 +8,12 @@ protocol SwitcherPage: Hashable {
 
 /// The panel's pages.
 enum PanelPage: Int, CaseIterable, SwitcherPage {
-    case batteries, sound, shortcuts
+    case batteries, sound
 
     var title: String {
         switch self {
         case .batteries: "Batteries"
         case .sound: "Sound"
-        case .shortcuts: "Shortcuts"
         }
     }
 
@@ -22,7 +21,6 @@ enum PanelPage: Int, CaseIterable, SwitcherPage {
         switch self {
         case .batteries: "battery.75percent"
         case .sound: "speaker.wave.2.fill"
-        case .shortcuts: "command"
         }
     }
 }

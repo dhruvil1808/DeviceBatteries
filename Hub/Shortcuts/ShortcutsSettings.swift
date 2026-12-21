@@ -1,8 +1,8 @@
 import SwiftUI
 import ExtrasCore
 
-/// The panel's Shortcuts page: a switch for each one.
-struct ShortcutsPage: View {
+/// The settings' Shortcuts page: a switch for each one.
+struct ShortcutsSettings: View {
     @ObservedObject var keys: KeyListener
 
     var body: some View {

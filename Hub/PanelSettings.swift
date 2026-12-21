@@ -3,13 +3,14 @@ import BatteryCore
 
 /// The pages of the settings.
 enum SettingsPage: Int, CaseIterable, SwitcherPage {
-    case general, batteries, sound
+    case general, batteries, sound, shortcuts
 
     var title: String {
         switch self {
         case .general: "General"
         case .batteries: "Batteries"
         case .sound: "Sound"
+        case .shortcuts: "Shortcuts"
         }
     }
 
@@ -18,6 +19,7 @@ enum SettingsPage: Int, CaseIterable, SwitcherPage {
         case .general: "gearshape"
         case .batteries: "battery.75percent"
         case .sound: "speaker.wave.2.fill"
+        case .shortcuts: "command"
         }
     }
 }
@@ -32,8 +34,8 @@ struct PanelSettings: View {
     let remindersBlocked: Bool
     @Binding var batteryCheck: BatteryCheck
     @Binding var lowPowerCheck: LowPowerCheck
+    @State var page = SettingsPage.general
     let onBack: () -> Void
-    @State private var page = SettingsPage.general
     /// Brought back when low battery notifications are turned on again.
     @AppStorage("lowBatteryLastLimit") private var lastLimit = LowBatteryLimit.at20.rawValue
 
@@ -60,6 +62,7 @@ struct PanelSettings: View {
                 case .general: general.page(0).transition(fade)
                 case .batteries: batteries.page(1).transition(fade)
                 case .sound: if let sound = extras.sound { SoundSettings(sound: sound).page(2).transition(fade) }
+                case .shortcuts: if let keys = extras.keys { ShortcutsSettings(keys: keys).page(3).transition(fade) }
                 }
             }
         }
@@ -68,8 +71,10 @@ struct PanelSettings: View {
     }
 
     private var fade: AnyTransition { .opacity.animation(.panelPage) }
-    private var pages: [SettingsPage] { SettingsPage.allCases.filter { $0 != .sound || extras.sound != nil } }
-    /// Falls back to General when Sound was turned off.
+    private var pages: [SettingsPage] {
+        SettingsPage.allCases.filter { ($0 != .sound || extras.sound != nil) && ($0 != .shortcuts || extras.keys != nil) }
+    }
+    /// Falls back to General when the page was turned off.
     private var shownPage: SettingsPage { pages.contains(page) ? page : .general }
 
     private var general: some View {
@@ -77,7 +82,7 @@ struct PanelSettings: View {
             PanelCard {
                 SwitchRow(title: "Open at Login", symbol: "power", color: .gray, isOn: $openAtLogin)
             }
-            PanelCard(heading: "Pages", note: "Turn off what you don't use.") {
+            PanelCard(heading: "Features", note: "Turn off what you don't use.") {
                 SwitchRow(title: "Sound", symbol: "speaker.wave.2.fill", color: .blue, isOn: $extras.isSoundOn)
                 RowDivider()
                 SwitchRow(title: "Shortcuts", symbol: "command", color: .purple, isOn: $extras.areShortcutsOn)

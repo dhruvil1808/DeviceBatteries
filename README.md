@@ -8,7 +8,7 @@ the battery of <b>every</b> device you own, volume and speakers for each app, an
 <p align="center">
   <img src="docs/images/panel-batteries.png" width="205" alt="Menu bar panel, Batteries page">
   <img src="docs/images/panel-sound.png" width="205" alt="Menu bar panel, Sound page">
-  <img src="docs/images/panel-shortcuts.png" width="205" alt="Menu bar panel, Shortcuts page">
+  <img src="docs/images/panel-shortcuts.png" width="205" alt="Shortcuts settings">
   <img src="docs/images/panel-settings.png" width="205" alt="Menu bar panel, settings">
 </p>
 <p align="center">
@@ -30,7 +30,8 @@ It started as a battery widget, so this project and the widget are still called 
 - **Can replace the Mac's own battery icon:** same look, with an optional percentage. See
   [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
 - **Your order:** click ↑↓ in the panel and drag batteries up or down. Small and medium widgets show the first 4, large the first 6.
-- **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below, and ⚡ while charging.
+- **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below, and ⚡ while charging. A battery that needs charging stands
+  out in the panel.
 - **Left and right earbuds** are both listed in the panel and large widget, whenever macOS reports them. The ring shows the
   lower one.
 - **Notifications** for every battery in the list, each with its own switch: when it's low (10, 20 or 30 %) and when it's
@@ -40,7 +41,7 @@ It started as a battery widget, so this project and the widget are still called 
   stop answering keep their last level for up to a week.
 
 ### Sound
-Off until you turn it on under gear → **General**.
+Off until you turn it on, in the welcome page or under gear → **General**.
 
 - **Volume for each app** that plays sound: drag anywhere on its row, or click its icon to mute it. Volumes are remembered.
 - **Speakers for each app,** when more than one is connected: music on one, everything else on another.
@@ -50,7 +51,7 @@ Off until you turn it on under gear → **General**.
   lowers their sound quality.
 
 ### Shortcuts
-Off until you turn it on under gear → **General**. Each one has its own switch, and ⌃⌥ (Control + Option) stands in for the
+Off until you turn it on, in the welcome page or under gear → **General**. Each one has its own switch, and ⌃⌥ (Control + Option) stands in for the
 Windows key.
 
 | Keys | What it does |
@@ -93,8 +94,8 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
    A battery icon appears in the menu bar.
 3. **Add the widget:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size.
 4. **Start at login:** click the menu bar battery icon → the gear → turn on **Open at Login**.
-5. **Sound and Shortcuts (optional):** turn them on under gear → **General**.
-   - Shortcuts need a permission: open the **Shortcuts** page → **Open Privacy Settings…** → turn on MacExtras, or add it with **+**.
+5. **Sound and Shortcuts (optional):** turn them on in the welcome page, or later under gear → **General**.
+   - Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on MacExtras, or add it with **+**.
    - For sound, macOS asks the first time you change an app's volume or speakers.
 6. **iPhone, iPad and Watch:** follow **[docs/device-setup.md](docs/device-setup.md)** (about 2 minutes).
 
@@ -131,7 +132,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
 - `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order (`swift test --package-path Packages/ExtrasCore`).
 - `Hub/` — menu bar app: icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
-  `Hub/Sound` and `Hub/Shortcuts` hold those two pages. App volumes use Core Audio process taps, and shortcuts an event tap.
+  `Hub/Sound` and `Hub/Shortcuts` hold those two parts. App volumes use Core Audio process taps, and shortcuts an event tap.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.
 - `Widget/` — WidgetKit extension (sandboxed) that only reads the shared file.
 - `SharedUI/` — the ring and row views used by both.
@@ -164,7 +165,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
   speakers. macOS turns down all other sound during a call, and sound played through this app would count as that.
 - **An app is loud, or on the wrong speakers, for a moment when it starts playing:** your choice applies a fraction of a second later.
 - **All browser tabs share one volume:** browsers mix them before macOS gets the sound.
-- **Shortcuts do nothing:** check the permission on the **Shortcuts** page.
+- **Shortcuts do nothing:** check the permission under gear → **Shortcuts**. An orange dot on the gear means it's missing.
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
 - **A device is in the panel but not the widget:** click ↑↓ in the panel and drag it higher.
 

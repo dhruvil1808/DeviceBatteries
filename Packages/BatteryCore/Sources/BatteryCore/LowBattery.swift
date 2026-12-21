@@ -35,3 +35,8 @@ public extension DisplayItem {
         return "\(side)\(level)% left. Charge it soon."
     }
 }
+
+/// Whether to point out a battery in the list: red, not charging, and read recently enough to act on.
+public func needsCharging(_ item: DisplayItem, now: Date) -> Bool {
+    LevelBand(level: item.level, isLowPower: false) == .low && item.isCharging != true && !isStale(item.reading, now: now)
+}

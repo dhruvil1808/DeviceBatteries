@@ -83,13 +83,15 @@ struct BatteryRow: View {
     let item: DisplayItem
     let now: Date
     var ringSize: CGFloat = 34
+    /// Point out a battery that needs charging, in words and red.
+    var isAlert = false
 
     private var status: String? {
         let r = item.reading
         if r.updatedAt == .distantPast { return "Last known level" }
         if !r.isConnected { return "Not connected · \(ageText(r, now: now))" }
         if showsAge(r, now: now) { return ageText(r, now: now).capitalizedFirst }
-        let parts = [item.isCharging == true ? "Charging" : nil, r.isLowPower == true ? "Low Power Mode" : nil,
+        let parts = [isAlert ? "Low battery" : nil, item.isCharging == true ? "Charging" : nil, r.isLowPower == true ? "Low Power Mode" : nil,
                      item.earbudText].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -105,9 +107,9 @@ struct BatteryRow: View {
             }
             Spacer(minLength: 6)
             Text("\(item.level)%")
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 13, weight: isAlert ? .semibold : .medium))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isAlert ? AnyShapeStyle(LevelBand.low.color) : AnyShapeStyle(.secondary))
         }
         .opacity(isStale(item.reading, now: now) ? 0.45 : 1)
     }

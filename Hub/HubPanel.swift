@@ -18,19 +18,30 @@ struct HubPanel: View {
     let onMove: (_ id: String, _ index: Int) -> Void
     let onQuit: () -> Void
     private static let width: CGFloat = 320
-    @State private var page = PanelPage.batteries
-    @State private var showingSettings = false
+    /// Kept, so the panel opens where it was left.
+    @AppStorage("lastPage") private var page = PanelPage.batteries
+    /// The settings page to open, or nil while the settings are closed.
+    @State private var settingsPage: SettingsPage?
     @State private var reordering = false
+    @AppStorage("welcomed") private var welcomed = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        PageStack(current: showingSettings ? 1 : 0) {
-            if showingSettings {
+        PageStack(current: !welcomed ? 2 : settingsPage != nil ? 1 : 0) {
+            if !welcomed {
+                WelcomePage(extras: extras, openAtLogin: $openAtLogin) {
+                    welcomed = true
+                    // Shortcuts do nothing until they're allowed.
+                    if extras.keys?.isAllowed == false { settingsPage = .shortcuts }
+                }
+                .page(2)
+                .transition(fade)
+            } else if let settingsPage {
                 PanelSettings(extras: extras, openAtLogin: $openAtLogin, iconShowsPercentage: $iconShowsPercentage,
                               lowBatteryLimit: $lowBatteryLimit,
                               remindsWhenFull: $remindsWhenFull, remindersBlocked: remindersBlocked, batteryCheck: $batteryCheck,
-                              lowPowerCheck: $lowPowerCheck, onBack: { showingSettings = false })
+                              lowPowerCheck: $lowPowerCheck, page: settingsPage, onBack: { self.settingsPage = nil })
                     .page(1)
                     .transition(slide(from: Self.width))
             } else {
@@ -42,8 +53,7 @@ struct HubPanel: View {
         .frame(width: Self.width)
         .clipped()
         .onDisappear {
-            page = .batteries
-            showingSettings = false
+            settingsPage = nil
             reordering = false
         }
     }
@@ -64,7 +74,6 @@ struct HubPanel: View {
             switch shownPage {
             case .batteries: VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(fade)
             case .sound: soundPage.page(1).transition(fade)
-            case .shortcuts: shortcutsPage.page(2).transition(fade)
             }
         }
         Divider().padding(.top, 10)
@@ -78,7 +87,6 @@ struct HubPanel: View {
             switch $0 {
             case .batteries: true
             case .sound: extras.sound != nil
-            case .shortcuts: extras.keys != nil
             }
         }
     }
@@ -91,10 +99,6 @@ struct HubPanel: View {
             SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes)
                 .onAppear { sound.volumes.refresh() }
         }
-    }
-
-    @ViewBuilder private var shortcutsPage: some View {
-        if let keys = extras.keys { ShortcutsPage(keys: keys) }
     }
 
     private var header: some View {
@@ -111,8 +115,11 @@ struct HubPanel: View {
                     headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
                 }
                 if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: onRefresh) }
-                headerButton("gearshape", "Settings") { showingSettings = true }
+                headerButton("gearshape", "Settings") { settingsPage = .general }
                     .keyboardShortcut(",")
+                    .overlay(alignment: .topTrailing) {
+                        if let keys = extras.keys { PermissionDot(keys: keys) }
+                    }
             }
         }
         .frame(height: 20)
@@ -165,6 +172,17 @@ struct HubPanel: View {
     }
 }
 
+/// On the gear while shortcuts are turned on but macOS hasn't allowed them.
+private struct PermissionDot: View {
+    @ObservedObject var keys: KeyListener
+    var body: some View {
+        if !keys.isAllowed {
+            Circle().fill(.orange).frame(width: 6, height: 6).offset(x: 2, y: -2)
+                .allowsHitTesting(false).accessibilityLabel("Shortcuts need your permission")
+        }
+    }
+}
+
 /// Battery rows. While enabled they can be dragged up and down; the others make room while dragging.
 private struct ReorderableBatteryList: View {
     let items: [DisplayItem]
@@ -188,8 +206,9 @@ private struct ReorderableBatteryList: View {
         VStack(spacing: Self.spacing) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 let isDragged = item.id == draggedID
+                let isAlert = needsCharging(item, now: now)
                 HStack(spacing: 8) {
-                    BatteryRow(item: item, now: now, ringSize: 30)
+                    BatteryRow(item: item, now: now, ringSize: 30, isAlert: isAlert)
                     if isEnabled {
                         Image(systemName: "line.3.horizontal").font(.system(size: 12)).foregroundStyle(.tertiary)
                             .transition(.opacity.animation(.panelPage))
@@ -201,7 +220,7 @@ private struct ReorderableBatteryList: View {
                     let shape = RoundedRectangle(cornerRadius: 8)
                     // Opaque while dragged, so the rows underneath don't show through.
                     if isDragged { shape.fill(.background).shadow(color: .black.opacity(0.3), radius: 4, y: 1) }
-                    shape.fill(.quaternary.opacity(0.5))
+                    shape.fill(isAlert ? AnyShapeStyle(LevelBand.low.color.opacity(0.14)) : AnyShapeStyle(.quaternary.opacity(0.5)))
                 }
                 .contentShape(Rectangle())
                 .offset(y: isDragged ? distance : shift(index))
