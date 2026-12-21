@@ -14,6 +14,7 @@ final class Extras: ObservableObject {
     @Published private(set) var sound: Sound?
     @Published private(set) var keys: KeyListener?
     @Published private(set) var displays: Displays?
+    @Published private(set) var shelf: ShelfStore?
     /// The Displays page is only there while it has something to show.
     @Published private(set) var hasDisplays = false
 
@@ -26,6 +27,11 @@ final class Extras: ObservableObject {
 
     @Published var areDisplaysOn = UserDefaults.standard.bool(forKey: "displaysOn") {
         didSet { UserDefaults.standard.set(areDisplaysOn, forKey: "displaysOn"); update() }
+    }
+
+    /// Only in the notch, since nothing can be dropped on a menu bar icon.
+    @Published var isShelfOn = UserDefaults.standard.bool(forKey: "shelfOn") {
+        didSet { UserDefaults.standard.set(isShelfOn, forKey: "shelfOn"); update() }
     }
 
     init() {
@@ -47,6 +53,7 @@ final class Extras: ObservableObject {
             new.$monitors.combineLatest(new.$keyboard) { !$0.isEmpty || $1 != nil }.removeDuplicates().assign(to: &$hasDisplays)
         }
         if !areDisplaysOn, let old = displays { old.stop(); displays = nil }
+        if isShelfOn != (shelf != nil) { shelf = isShelfOn ? ShelfStore() : nil }
         if sound == nil, keys == nil { microphone.set(false) }   // nothing left to turn it on again with
     }
 }

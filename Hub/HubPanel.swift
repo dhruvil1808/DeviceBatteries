@@ -60,7 +60,7 @@ struct HubPanel: View {
             case .batteries: VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(fade)
             case .sound: soundPage.page(1).transition(fade)
             case .displays: if let displays = extras.displays { DisplaysPage(displays: displays).page(2).transition(fade) }
-            case nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(-1).transition(fade)
+            case .shelf, nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(-1).transition(fade)
             }
         }
         Divider().padding(.top, 10)

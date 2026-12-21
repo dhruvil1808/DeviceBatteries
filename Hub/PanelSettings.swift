@@ -112,6 +112,11 @@ struct SettingsContent: View {
                 SwitchRow(title: "Shortcuts", symbol: "command", color: .purple, isOn: $extras.areShortcutsOn)
                 RowDivider()
                 SwitchRow(title: "Displays", symbol: "sun.max.fill", color: .orange, isOn: $extras.areDisplaysOn)
+                if place == .notch {
+                    RowDivider()
+                    SwitchRow(title: "Shelf", symbol: "tray.fill", color: .teal, isOn: $extras.isShelfOn)
+                        .help("Keeps files you drag onto the notch")
+                }
             }
         }
     }

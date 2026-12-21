@@ -101,6 +101,15 @@ Monitors need to support DDC/CI, which most computer monitors do and most TVs do
 
 <p align="center"><img src="docs/images/notch-displays.png" width="560" alt="Displays page: brightness of the screens and the keyboard"></p>
 
+### Shelf
+Only in the notch, and off until you turn it on, in the welcome page or under gear → **General**.
+
+Drag files or folders onto the notch to keep them at hand, then drag them out again somewhere else, one by one or all together.
+They stay where they are on your Mac: the shelf only points to them, and finds them again when they're moved or renamed. Files
+leave the shelf once they're dropped somewhere. Double-click one to open it.
+
+<p align="center"><img src="docs/images/notch-shelf.png" width="560" alt="Shelf page with four files"></p>
+
 ### Light on resources
 About 1 % of one CPU core in the background and 40 MB of memory, measured with everything turned on and default settings.
 
@@ -166,10 +175,10 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode and Apple Pencil come from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
-- `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order, and the messages to monitors (`swift test --package-path Packages/ExtrasCore`).
+- `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order, messages to monitors and the shelf (`swift test --package-path Packages/ExtrasCore`).
 - `Hub/Island/` — the window around the notch, the wide panel that opens out of it, and live info.
 - `Hub/` — the app: menu bar icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
-  `Hub/Sound`, `Hub/Shortcuts` and `Hub/Displays` hold those parts. App volumes use Core Audio process taps, shortcuts an event
+  `Hub/Sound`, `Hub/Shortcuts`, `Hub/Displays` and `Hub/Shelf` hold those parts. App volumes use Core Audio process taps, shortcuts an event
   tap, and monitors DDC/CI messages over the display cable.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.
 - `Widget/` — WidgetKit extension (sandboxed) that only reads the shared file.

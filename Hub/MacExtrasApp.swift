@@ -58,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Taking the icon away leaves its open panel behind.
             for window in NSApp.windows where NSStringFromClass(type(of: window)).contains("MenuBarExtra") { window.orderOut(nil) }
             island = IslandController { PanelHost(hub: self.hub, reminders: self.hub.reminders, extras: self.extras, island: $0) }
+            island?.shelf = { [extras] in UserDefaults.standard.bool(forKey: "welcomed") ? extras.shelf : nil }
             liveInfo = island.map { LiveInfo(hub: hub, extras: extras, model: $0.model) }
         }
     }

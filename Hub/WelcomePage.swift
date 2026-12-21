@@ -40,6 +40,10 @@ struct WelcomePage: View {
             RowDivider()
             row("Displays", "Brightness of screens and keyboard", "sun.max.fill", .orange, $extras.areDisplaysOn)
             RowDivider()
+            if isWide {
+                row("Shelf", "Keep files you drag onto the notch", "tray.fill", .teal, $extras.isShelfOn)
+                RowDivider()
+            }
             row("Open at Login", "Ready when you start your Mac", "power", .gray, $openAtLogin)
         }
     }
