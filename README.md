@@ -27,7 +27,8 @@ Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and Bluetooth accessories 
   significant energy. See [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
 - **Your order:** click ↑↓ in the panel and drag batteries up or down. Small and medium widgets show the first 4, large the first 6.
 - **Mac + Bluetooth** (AirPods and their case, keyboards, mice that report a level): updates within about a minute.
-- **Earbuds at different levels** show the lower one, with both sides listed in the panel and large widget.
+- **Left and right earbuds** are both listed in the panel and large widget, whenever macOS reports them. The ring shows the
+  lower one.
 - **Choose how often to check** devices and Low Power Mode, with a warning when a choice uses more battery.
 - **iPhone, iPad, Apple Watch** over Wi-Fi, while they're on the same network as your Mac — no iOS app to install.
 - **Apple Pencil** through its iPad, about every 10 minutes by default.
