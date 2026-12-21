@@ -15,7 +15,7 @@ struct SmallView: View {
         } else {
             // Four rings, sized so a charging bolt and age captions stay inside the widget.
             Grid(horizontalSpacing: 16, verticalSpacing: 6) {
-                ForEach(Array(Array(items.prefix(4)).rows(of: 2).enumerated()), id: \.offset) { _, row in
+                ForEach(Array(Array(items.prefix(WidgetCapacity.small)).rows(of: 2).enumerated()), id: \.offset) { _, row in
                     GridRow { ForEach(row) { BatteryTile(item: $0, now: now, size: 40, reserveAgeLine: needsAgeLine(row, now)) } }
                 }
             }
@@ -28,18 +28,9 @@ struct MediumView: View {
     let items: [DisplayItem]
     let now: Date
     var body: some View {
-        if items.count <= 4 {
-            HStack(spacing: 0) {
-                ForEach(items) { BatteryTile(item: $0, now: now, size: 56, reserveAgeLine: needsAgeLine(items, now)).frame(maxWidth: .infinity) }
-            }
-        } else {
-            // Two even rows: 5–6 devices → 3 per row, 7–8 → 4 per row.
-            let perRow = min(4, (min(items.count, 8) + 1) / 2)
-            Grid(horizontalSpacing: 0, verticalSpacing: 6) {
-                ForEach(Array(Array(items.prefix(8)).rows(of: perRow).enumerated()), id: \.offset) { _, row in
-                    GridRow { ForEach(row) { BatteryTile(item: $0, now: now, size: 36, reserveAgeLine: needsAgeLine(row, now)).frame(maxWidth: .infinity) } }
-                }
-            }
+        let shown = Array(items.prefix(WidgetCapacity.medium))
+        HStack(spacing: 0) {
+            ForEach(shown) { BatteryTile(item: $0, now: now, size: 56, reserveAgeLine: needsAgeLine(shown, now)).frame(maxWidth: .infinity) }
         }
     }
 }
@@ -49,7 +40,7 @@ struct LargeView: View {
     let now: Date
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(items.prefix(8).enumerated()), id: \.element.id) { i, item in
+            ForEach(Array(items.prefix(WidgetCapacity.large).enumerated()), id: \.element.id) { i, item in
                 if i > 0 { Divider().padding(.leading, 44) }
                 BatteryRow(item: item, now: now).padding(.vertical, 6)
             }

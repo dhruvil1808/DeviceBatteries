@@ -33,6 +33,17 @@ public func carryForward(previous: [DeviceReading], current: [DeviceReading]) ->
     }
 }
 
+/// Devices macOS has stopped reporting (out of range, asleep) keep their last level and its age,
+/// for up to a week so unpaired devices eventually go away.
+private func lastKnown(_ stored: [DeviceReading], missingFrom polled: [DeviceReading], now: Date) -> [DeviceReading] {
+    let have = Set(polled.map(\.id))
+    return stored.filter { !have.contains($0.id) && now.timeIntervalSince($0.updatedAt) <= 7 * 86400 }.map {
+        var r = $0
+        r.isConnected = false
+        return r
+    }
+}
+
 private let kindOrder: [DeviceKind] = [.mac, .iphone, .ipad, .watch, .airpods, .headphones, .keyboard, .mouse, .other]
 
 /// Builds the full list for the widget. `bluetooth == nil` means "not polled yet": stored
@@ -42,8 +53,9 @@ public func mergeReadings(previous: [DeviceReading], mac: DeviceReading?, blueto
                           files: [DeviceReading]?, pendingFileIDs: Set<String> = [], now: Date) -> [DeviceReading] {
     // An empty answer (Bluetooth still waking up) is treated as "no data", not "no devices".
     let polled = (bluetooth?.isEmpty ?? true) ? nil : bluetooth
-    let bt = polled.map { carryForward(previous: previous, current: $0) }
-        ?? previous.filter { $0.source == "bluetooth" }
+    let storedBT = previous.filter { $0.source == "bluetooth" }
+    let bt = polled.map { carryForward(previous: previous, current: $0) + lastKnown(storedBT, missingFrom: $0, now: now) }
+        ?? storedBT
     let phones: [DeviceReading]
     if let files {
         // Files iCloud hasn't downloaded yet (or mid-write) keep their stored row.

@@ -5,6 +5,7 @@ import BatteryCore
 struct BatteriesEntry: TimelineEntry {
     let date: Date
     let readings: [DeviceReading]
+    var order: [String] = []
 }
 
 struct Provider: TimelineProvider {
@@ -14,19 +15,24 @@ struct Provider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (BatteriesEntry) -> Void) {
         let real = load()
-        completion(BatteriesEntry(date: .now, readings: context.isPreview && real.isEmpty ? SampleReadings.all(now: .now) : real))
+        completion(BatteriesEntry(date: .now, readings: context.isPreview && real.isEmpty ? SampleReadings.all(now: .now) : real, order: loadOrder()))
     }
 
     /// Entries every 15 min for an hour so ages and stale-dimming stay correct between reloads.
     func getTimeline(in context: Context, completion: @escaping (Timeline<BatteriesEntry>) -> Void) {
         let readings = load()
+        let order = loadOrder()
         let now = Date()
-        let entries = (0...4).map { BatteriesEntry(date: now.addingTimeInterval(Double($0) * 900), readings: readings) }
+        let entries = (0...4).map { BatteriesEntry(date: now.addingTimeInterval(Double($0) * 900), readings: readings, order: order) }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 
     private func load() -> [DeviceReading] {
         ReadingsStore.sharedURL(groupID: AppGroup.id).map(ReadingsStore.init)?.load() ?? []
+    }
+
+    private func loadOrder() -> [String] {
+        DisplayOrderStore.shared(groupID: AppGroup.id)?.load() ?? []
     }
 }
 
@@ -39,7 +45,7 @@ struct BatteriesWidgetView: View {
             if entry.readings.isEmpty {
                 EmptyStateView()
             } else {
-                let items = displayItems(entry.readings)
+                let items = DisplayOrder.apply(entry.order, to: displayItems(entry.readings))
                 switch family {
                 case .systemSmall: SmallView(items: items, now: entry.date)
                 case .systemMedium: MediumView(items: items, now: entry.date)

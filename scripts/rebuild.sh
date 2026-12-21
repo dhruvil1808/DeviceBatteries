@@ -32,6 +32,8 @@ cp -R build/Build/Products/Release/BatteriesHub.app ~/Applications/
 LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 "$LSREG" -u build/Build/Products/Release/BatteriesHub.app 2>/dev/null || true
 "$LSREG" -f ~/Applications/BatteriesHub.app
+# macOS keeps the old widget process (and its old code) running after an update; it restarts on demand.
+pkill -x BatteriesWidget 2>/dev/null || true
 open ~/Applications/BatteriesHub.app
 CERT_END=$(security find-certificate -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
 echo "Batteries Hub rebuilt and relaunched from ~/Applications (signing certificate valid until ${CERT_END:-unknown})."
