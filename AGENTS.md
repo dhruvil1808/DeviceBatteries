@@ -27,7 +27,7 @@ wait for the person to confirm. Never ask for their Apple ID password.
 9. **Person, optional:** to use this app's icon instead of Apple's, turn off **Battery** in System Settings → **Menu Bar**
    (macOS 15: **Control Center**). Do step 8 first, or no battery icon is left after a restart.
 10. **Person, optional:** gear → **General** turns on **Sound** (volume and speakers for each app, preferred microphone) and
-    **Shortcuts** (Windows habits). Shortcuts need a permission: **Shortcuts** page → **Open Privacy Settings…** → turn on
+    **Shortcuts** (Windows habits). Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on
     MacExtras. For sound, macOS asks the first time an app's volume or speakers are changed.
 
 ### iPhone, iPad and Watch
@@ -41,7 +41,7 @@ These tools print device ids; don't post them publicly.
 
 ## Working on the code
 - Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
-- `Hub/Sound` and `Hub/Shortcuts` are the other two pages, turned on and off by `Hub/Extras.swift`. They save their own settings.
+- `Hub/Sound` and `Hub/Shortcuts` are the other two parts, turned on and off by `Hub/Extras.swift`. They save their own settings.
 - Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.
   Battery parsing, merging and ordering rules live in the first; shortcut, snapping and device order rules in the second. Add
   tests with changes.

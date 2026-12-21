@@ -23,7 +23,7 @@ private struct DeviceOrderCard: View {
     @ObservedObject var devices: SoundDevices
     @State private var draggedID: String?
     @State private var distance: CGFloat = 0
-    private static let rowHeight: CGFloat = 32
+    private static let rowHeight: CGFloat = 36
 
     var body: some View {
         let list = devices.order.devices
@@ -55,9 +55,13 @@ private struct DeviceOrderCard: View {
     }
 
     private func row(_ device: KnownDevice, isDragged: Bool) -> some View {
-        HStack(spacing: 8) {
-            Text(device.name).font(.system(size: 13)).lineLimit(1)
-                .opacity(devices.connected[device.id] == nil ? 0.5 : 1)
+        HStack(spacing: 10) {
+            Group {
+                Image(systemName: devices.symbol(device.id)).font(.system(size: 12, weight: .medium))
+                    .frame(width: 26, height: 26).background(Circle().fill(.primary.opacity(0.1)))
+                Text(device.name).font(.system(size: 13)).lineLimit(1)
+            }
+            .opacity(devices.connected[device.id] == nil ? 0.5 : 1)
             Spacer(minLength: 4)
             if devices.order.devices.count > 1 {
                 Image(systemName: "line.3.horizontal").font(.system(size: 12)).foregroundStyle(.tertiary)

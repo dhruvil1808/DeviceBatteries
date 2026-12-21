@@ -1,0 +1,58 @@
+import SwiftUI
+
+/// Shown once, before anything else: what the app does, and a switch for each part that's off at first.
+struct WelcomePage: View {
+    @ObservedObject var extras: Extras
+    @Binding var openAtLogin: Bool
+    let onDone: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            VStack(spacing: 6) {
+                Image(nsImage: NSApplication.shared.applicationIconImage).resizable().frame(width: 60, height: 60)
+                    .accessibilityHidden(true)
+                Text("Welcome to MacExtras").font(.system(size: 17, weight: .semibold))
+                Text("All your batteries in one place. Turn on anything else you'd like.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 24)
+
+            PanelCard {
+                row("Sound", "Volume and speakers for each app", "speaker.wave.2.fill", .blue, $extras.isSoundOn)
+                RowDivider()
+                row("Shortcuts", "Cut files, snap windows", "command", .purple, $extras.areShortcutsOn)
+                RowDivider()
+                row("Open at Login", "Ready when you start your Mac", "power", .gray, $openAtLogin)
+            }
+
+            Button(action: onDone) {
+                Text("Get Started").font(.system(size: 13, weight: .medium)).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+            .padding(.horizontal, 10)
+
+            Text("You can change these later in the settings.").font(.system(size: 11)).foregroundStyle(.secondary)
+        }
+        .padding(.top, 18)
+        .padding(.bottom, 14)
+    }
+
+    private func row(_ title: String, _ detail: String, _ symbol: String, _ color: Color, _ isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 26, height: 26).background(RoundedRectangle(cornerRadius: 6).fill(color.gradient))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(size: 13, weight: .medium))
+                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 48)
+    }
+}

@@ -18,7 +18,13 @@ final class Extras: ObservableObject {
         didSet { UserDefaults.standard.set(areShortcutsOn, forKey: "shortcutsOn"); update() }
     }
 
-    init() { update() }
+    init() {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: "soundOn") != nil || defaults.object(forKey: "shortcutsOn") != nil {
+            defaults.set(true, forKey: "welcomed")   // set up before there was a welcome page
+        }
+        update()
+    }
 
     private func update() {
         if isSoundOn, sound == nil { sound = Sound() }
