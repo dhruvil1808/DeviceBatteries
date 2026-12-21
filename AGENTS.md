@@ -23,6 +23,8 @@ wait for the person to confirm. Never ask for their Apple ID password.
    `/usr/bin/log show --last 5m --info --predicate 'category == "hub"' --style compact | tail -1`
 8. **Person:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size. Then menu bar
    battery icon → gear → **Open at Login**.
+9. **Person, optional:** to use this app's icon instead of Apple's, turn off **Battery** in System Settings → **Menu Bar**
+   (macOS 15: **Control Center**). Do step 8 first, or no battery icon is left after a restart.
 
 ### iPhone, iPad and Watch
 1. **Person:** connect the iPhone or iPad with a cable, unlock it, tap **Trust**. In Finder, select it → **General** →
@@ -34,6 +36,7 @@ wait for the person to confirm. Never ask for their Apple ID password.
 These tools print device ids; don't post them publicly.
 
 ## Working on the code
+- Panel, icon and settings are in `Hub/`; settings are saved in the app's `UserDefaults` by `HubController`.
 - Tests: `swift test --package-path Packages/BatteryCore`. Parsing, merging and ordering rules live there; add tests with changes.
 - `DeviceBatteries.xcodeproj` is generated from `project.yml` by `scripts/rebuild.sh`; edit `project.yml`, never the project.
 - `config.env` and `build/` are local and git-ignored. Keep team ids, serial numbers, and real device names out of commits.
