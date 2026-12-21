@@ -65,3 +65,14 @@ public func displayItems(_ readings: [DeviceReading]) -> [DisplayItem] {
         ]
     }
 }
+
+/// Names without their owner ("Alex’s iPhone" → "iPhone"), for small spaces. Those that would then look the same stay whole.
+public func shortNames(_ names: [String]) -> [String] {
+    let short = names.map { name -> String in
+        guard let owner = name.firstRange(of: /^.+?['’]s\s+/), owner.upperBound < name.endIndex else { return name }
+        return String(name[owner.upperBound...])
+    }
+    return zip(names, short).map { name, candidate in
+        short.filter { $0.caseInsensitiveCompare(candidate) == .orderedSame }.count > 1 ? name : candidate
+    }
+}
