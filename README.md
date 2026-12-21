@@ -5,49 +5,55 @@
 <p align="center">An app in your Mac's notch, and a desktop widget, with things macOS leaves out:<br>
 the battery of <b>every</b> device you own, volume and speakers for each app, and Windows-style shortcuts.</p>
 
-<p align="center">
-  <img src="docs/images/panel-batteries.png" width="205" alt="Menu bar panel, Batteries page">
-  <img src="docs/images/panel-sound.png" width="205" alt="Menu bar panel, Sound page">
-  <img src="docs/images/panel-shortcuts.png" width="205" alt="Shortcuts settings">
-  <img src="docs/images/panel-settings.png" width="205" alt="Menu bar panel, settings">
-</p>
-<p align="center">
-  <img src="docs/images/small-dark.png" height="190" alt="Small widget">
-  <img src="docs/images/medium-dark.png" height="190" alt="Medium widget">
-</p>
-<p align="center">
-  <img src="docs/images/large-dark.png" height="380" alt="Large widget">
-  <img src="docs/images/medium-light.png" height="190" alt="Medium widget, light mode">
-</p>
+<p align="center"><img src="docs/images/notch-batteries.png" width="700" alt="The app open in the notch: a ring for every device"></p>
+<p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, cut files"></p>
+<p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: volume for each app, speakers and microphone"></p>
 
 It started as a battery widget, so this project and the widget are still called **Device Batteries**.
 
 ## Features
-Click the notch and the app opens out of it; click elsewhere or press Esc to close it. On screens without a notch there's a
-small black tab at the top instead. Or keep it in the menu bar, with a taller panel: gear → **General** → **Show In**. Macs
-without a notch start with that.
-
-While closed, the notch shows **live info** for a few seconds: the charger is plugged in, headphones connect, or a battery is
-low or full. Scissors stay there while cut files wait to be pasted. Turn it off with gear → **General** → **Live Info**.
-
 Turn each part on or off under gear → **General**.
+
+### In the notch or the menu bar
+- **Notch:** click it, or just under it, and the app opens out of it. Click elsewhere or press Esc to close it. The pages are to
+  the left of the notch; change order, refresh and settings to the right.
+- **Live info:** the closed notch widens for a few seconds when the charger is plugged in, Bluetooth headphones connect, or a
+  battery is low or full. Scissors stay there while cut files wait to be pasted. Gear → **General** → **Live Info** turns it off.
+- **Menu bar:** a battery icon and a taller panel instead. Choose with gear → **General** → **Show In**. Macs without a notch
+  start with this; if you pick the notch there, it's a small black tab at the top of the screen.
+
+<p align="center"><img src="docs/images/notch-settings.png" width="560" alt="Settings in the notch"></p>
+<p align="center">
+  <img src="docs/images/panel-batteries.png" width="240" alt="Menu bar panel, Batteries page">
+  <img src="docs/images/panel-sound.png" width="240" alt="Menu bar panel, Sound page">
+</p>
 
 ### Batteries
 - **Your devices:** Mac, iPhone, iPad, Apple Pencil, Apple Watch, AirPods and their case, and Bluetooth keyboards and mice that
   report a level. iPhone, iPad and Watch are read over Wi-Fi on the same network as your Mac, with no iOS app to install.
-- **Desktop widget** styled like Apple's own, in small, medium and large sizes, light and dark mode.
+- **Desktop widget** styled like Apple's own, in small, medium and large sizes, light and dark mode ([pictures](#the-widget)).
 - **Can replace the Mac's own battery icon:** same look, with an optional percentage. See
   [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
-- **Your order:** click ↑↓ in the panel and drag batteries up or down. Small and medium widgets show the first 4, large the first 6.
+- **Your order:** click the two arrows at the top of the app and drag the batteries. Small and medium widgets show the first 4, large the first 6.
 - **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below, and ⚡ while charging. A battery that needs charging stands
-  out in the panel.
-- **Left and right earbuds** are both listed in the panel and large widget, whenever macOS reports them. The ring shows the
+  out in the app.
+- **Left and right earbuds** are both listed in the app and large widget, whenever macOS reports them. The ring shows the
   lower one.
 - **Notifications** for every battery in the list, each with its own switch: when it's low (10, 20 or 30 %) and when it's
   fully charged. Once per charge, and earbuds and Apple Pencil topping up from above 80 % don't count.
 - **Choose how often to check,** with a warning when a choice uses more battery.
 - **Honest data:** readings older than 15 minutes show their age; older than an hour are dimmed. Devices that
   stop answering keep their last level for up to a week.
+
+### The widget
+<p align="center">
+  <img src="docs/images/small-dark.png" height="150" alt="Small widget">
+  <img src="docs/images/medium-dark.png" height="150" alt="Medium widget">
+</p>
+<p align="center">
+  <img src="docs/images/large-dark.png" height="300" alt="Large widget">
+  <img src="docs/images/medium-light.png" height="150" alt="Medium widget, light mode">
+</p>
 
 ### Sound
 Off until you turn it on, in the welcome page or under gear → **General**.
@@ -70,6 +76,8 @@ Windows key.
 | ⌃⌥ ← → ↑ ↓ | Snap a window to a half or quarter, fill the screen, restore, minimize |
 | ⌃⌥E, ⌃⌥D, ⌃⌥L | Open Finder, show the desktop, lock the screen |
 | ⌃⌥⇧S, ⌃⇧Esc | Copy part of the screen, open Activity Monitor |
+
+<p align="center"><img src="docs/images/notch-shortcuts.png" width="560" alt="Shortcuts settings"></p>
 
 While you rename, search or use a dialog, keys work as usual. The ⌃⌥ shortcuts and ⌃⇧Esc pause while VoiceOver is on,
 because it uses the same keys.
@@ -102,7 +110,7 @@ Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
    An older `BatteriesHub.app` (its former name) is replaced.
    It opens out of the notch, with a welcome page the first time. Without a notch, a battery icon appears in the menu bar.
 3. **Add the widget:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size.
-4. **Start at login:** click the notch → the gear → turn on **Open at Login**.
+4. **Start at login:** click the notch (or the menu bar icon) → the gear → turn on **Open at Login**.
 5. **Sound and Shortcuts (optional):** turn them on in the welcome page, or later under gear → **General**.
    - Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on MacExtras, or add it with **+**.
    - For sound, macOS asks the first time you change an app's volume or speakers.
@@ -140,7 +148,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
 - `Packages/ExtrasCore` — rules for shortcuts, window snapping and device order (`swift test --package-path Packages/ExtrasCore`).
-- `Hub/Island/` — the window around the notch, and the wide panel that opens out of it.
+- `Hub/Island/` — the window around the notch, the wide panel that opens out of it, and live info.
 - `Hub/` — the app: menu bar icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
   `Hub/Sound` and `Hub/Shortcuts` hold those two parts. App volumes use Core Audio process taps, and shortcuts an event tap.
 - `DeviceReader/` — small helper that reads iPhones/iPads/Watches over Wi-Fi or USB, in its own process.
@@ -155,7 +163,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - iOS doesn't answer questions about Low Power Mode, so every 10 minutes by default the app listens to the log of the device's
   home screen process for up to 45 seconds. It keeps only device names, on/off and an Apple Pencil's
   battery, and discards everything else.
-  You can change how often, or turn it off, in the panel's settings.
+  You can change how often, or turn it off, under gear → **Batteries**.
 - The `DeviceReader` helper may load Homebrew's libimobiledevice, so library validation is off for that helper only.
 - **Shortcuts** only compares keys with the list above; nothing you type is saved or logged.
 - **Sound** from an app whose volume or speakers you changed passes through this app on its way out, and is never recorded.
@@ -169,7 +177,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **Widget says "Open MacExtras":** start the app from `~/Applications`; click the notch to check that it's running.
 - **A phone or Watch doesn't appear:** see the troubleshooting section in [docs/device-setup.md](docs/device-setup.md).
 - **Debug log:** `/usr/bin/log stream --info --predicate 'category == "hub"'` for batteries, or `"extras"` for sound and shortcuts.
-- **No battery notifications:** turn them on in the panel's settings, and allow notifications for MacExtras in
+- **No battery notifications:** turn them on under gear → **Batteries**, and allow notifications for MacExtras in
   System Settings → **Notifications**. Batteries whose last reading is over 15 minutes old are skipped, and a device with a
   charge limit (such as 80 %) never counts as fully charged.
 - **An app's volume slider says "In call":** apps that are using the microphone keep their normal volume and
@@ -178,7 +186,10 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **All browser tabs share one volume:** browsers mix them before macOS gets the sound.
 - **Shortcuts do nothing:** check the permission under gear → **Shortcuts**. An orange dot on the gear means it's missing.
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.
-- **A device is in the panel but not the widget:** click ↑↓ in the panel and drag it higher.
+- **A device is in the app but not the widget:** click the two arrows at the top of the app and drag it closer to the start.
+- **Clicking the desktop while the notch is open only closes it:** click again to show the desktop. Otherwise macOS would slide
+  all windows away while the app closes.
+- **The app is gone from the menu bar:** it's in the notch, or in the small black tab at the top of the screen.
 
 ## License
 [MIT](LICENSE)
