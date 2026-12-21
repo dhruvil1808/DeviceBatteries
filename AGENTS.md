@@ -29,7 +29,7 @@ wait for the person to confirm. Never ask for their Apple ID password.
 10. **Person, optional:** gear → **General** turns on **Sound** (volume and speakers for each app, preferred microphone) and
     **Shortcuts** (Windows habits). Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on
     MacExtras. For sound, macOS asks the first time an app's volume or speakers are changed. **Displays** (brightness of
-    screens, monitors and the keyboard) needs no permission.
+    screens, monitors and the keyboard) needs no permission, except for the brightness keys, which use the same one as shortcuts.
 
 ### iPhone, iPad and Watch
 1. **Person:** connect the iPhone or iPad with a cable, unlock it, tap **Trust**. In Finder, select it → **General** →

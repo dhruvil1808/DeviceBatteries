@@ -3,7 +3,7 @@ import BatteryCore
 
 /// The pages of the settings.
 enum SettingsPage: Int, CaseIterable, SwitcherPage {
-    case general, batteries, sound, shortcuts
+    case general, batteries, sound, shortcuts, displays
 
     var title: String {
         switch self {
@@ -11,6 +11,7 @@ enum SettingsPage: Int, CaseIterable, SwitcherPage {
         case .batteries: "Batteries"
         case .sound: "Sound"
         case .shortcuts: "Shortcuts"
+        case .displays: "Displays"
         }
     }
 
@@ -20,6 +21,7 @@ enum SettingsPage: Int, CaseIterable, SwitcherPage {
         case .batteries: "battery.75percent"
         case .sound: "speaker.wave.2.fill"
         case .shortcuts: "command"
+        case .displays: "sun.max.fill"
         }
     }
 }
@@ -77,6 +79,7 @@ struct SettingsContent: View {
             case .batteries: batteries.page(1).transition(fade)
             case .sound: if let sound = extras.sound { SoundSettings(sound: sound).page(2).transition(fade) }
             case .shortcuts: if let keys = extras.keys { ShortcutsSettings(keys: keys).page(3).transition(fade) }
+            case .displays: if let displays = extras.displays { DisplaysSettings(keys: displays.keys).page(4).transition(fade) }
             }
         }
     }

@@ -8,20 +8,11 @@ struct ShortcutsSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if !keys.isAllowed {
-                PanelCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Shortcuts need your permission", systemImage: "exclamationmark.triangle.fill")
-                            .font(.system(size: 12, weight: .medium)).foregroundStyle(.orange)
-                        Text("Add or turn on MacExtras in Privacy & Security, under the permission to control your Mac. What you type is never saved.")
-                            .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        Button("Open Privacy Settings…") { keys.askForPermission() }.controlSize(.small)
-                    }
-                    .padding(10)
-                }
+                PermissionCard(title: "Shortcuts need your permission")
             }
             Columns {
                 card("In Finder", [.cut, .open, .trash], note: keys.cutFileCount > 0 ? cutNote : nil)
-                card("Anywhere", [.snap, .finder, .desktop, .lock, .screenshot, .activity],
+                card("Anywhere", [.snap, .finder, .desktop, .lock, .screenshot, .activity, .microphone],
                      note: "⌃⌥ (Control + Option) stands in for the Windows key.")
             }
         }
@@ -47,6 +38,27 @@ struct ShortcutsSettings: View {
     }
 }
 
+/// macOS has one permission for shortcuts, brightness keys and moving windows.
+struct PermissionCard: View {
+    let title: String
+    var body: some View {
+        PanelCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Label(title, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.orange)
+                Text("Add or turn on MacExtras in Privacy & Security, under the permission to control your Mac. What you type is never saved.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Open Privacy Settings…") {
+                    AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                }
+                .controlSize(.small)
+            }
+            .padding(10)
+        }
+    }
+}
+
 private extension Shortcut {
     var title: String {
         switch self {
@@ -59,6 +71,7 @@ private extension Shortcut {
         case .lock: "Lock Screen"
         case .screenshot: "Copy Screenshot"
         case .activity: "Activity Monitor"
+        case .microphone: "Mute Microphone"
         }
     }
 
@@ -73,6 +86,7 @@ private extension Shortcut {
         case .lock: "⌃⌥L"
         case .screenshot: "⌃⌥⇧S"
         case .activity: "⌃⇧Esc"
+        case .microphone: "⌃⌥M"
         }
     }
 
@@ -87,6 +101,7 @@ private extension Shortcut {
         case .lock: "lock.fill"
         case .screenshot: "camera.viewfinder"
         case .activity: "chart.bar.fill"
+        case .microphone: "mic.slash.fill"
         }
     }
 
@@ -94,7 +109,7 @@ private extension Shortcut {
         switch self {
         case .cut: .orange
         case .open, .finder: .blue
-        case .trash: .red
+        case .trash, .microphone: .red
         case .snap: .purple
         case .desktop: .teal
         case .lock: .gray

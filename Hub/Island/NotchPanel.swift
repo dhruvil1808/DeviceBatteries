@@ -94,6 +94,7 @@ struct NotchPanel: View {
                 if state.items.count > 1 { NotchButton(symbol: "arrow.left.arrow.right", label: "Change order") { reordering = true } }
                 NotchButton(symbol: "arrow.clockwise", label: "Refresh now", action: state.onRefresh)
             }
+            KeepAwakeMenu(awake: extras.awake)
             NotchButton(symbol: "gearshape", label: "Settings") { reordering = false; settingsPage = .general }
                 .keyboardShortcut(",")
                 .overlay(alignment: .topTrailing) { if let keys = extras.keys { PermissionDot(keys: keys).offset(x: -6, y: 3) } }
@@ -106,7 +107,7 @@ struct NotchPanel: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 28)
         } else {
             VStack(spacing: 8) {
-                BatteryStrip(items: state.items, now: state.now, isEnabled: reordering, onMove: state.onMove)
+                BatteryStrip(items: state.items, now: state.now, timeLeft: state.timeLeft, isEnabled: reordering, onMove: state.onMove)
                 if reordering {
                     Text("Widgets show the first \(WidgetCapacity.medium) or \(WidgetCapacity.large).")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
@@ -118,7 +119,7 @@ struct NotchPanel: View {
 
     @ViewBuilder private var sound: some View {
         if let sound = extras.sound {
-            SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes)
+            SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes, mute: extras.microphone)
                 .onAppear { sound.volumes.refresh() }
                 .padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 18)
         }
@@ -137,7 +138,7 @@ private struct NotchButton: View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(isOn ? 1 : 0.6))
-                .frame(width: 34, height: 22)
+                .frame(width: 32, height: 22)   // six of them fit beside a wide notch
                 .background(Capsule().fill(.primary.opacity(isOn ? 0.18 : isHovering ? 0.1 : 0)))
                 .contentShape(Capsule())
         }
@@ -153,6 +154,7 @@ private struct NotchButton: View {
 private struct BatteryStrip: View {
     let items: [DisplayItem]
     let now: Date
+    let timeLeft: String?
     let isEnabled: Bool
     let onMove: (_ id: String, _ index: Int) -> Void
     @State private var draggedID: String?
@@ -189,7 +191,7 @@ private struct BatteryStrip: View {
                     .animation(isDragged || draggedID == nil ? nil : .easeOut(duration: 0.15), value: target)
                     .zIndex(isDragged ? 1 : 0)
                     .gesture(drag(item), isEnabled: isEnabled)
-                    .help([item.title, statusText(item, now: now, isAlert: needsCharging(item, now: now))].compactMap { $0 }.joined(separator: "\n"))
+                    .help([item.title, statusText(item, now: now, isAlert: needsCharging(item, now: now)), item.reading.kind == .mac ? timeLeft : nil].compactMap { $0 }.joined(separator: "\n"))
                     .accessibilityElement(children: .combine)
                     .accessibilityAction(named: "Move left") { onMove(item.id, index - 1) }
                     .accessibilityAction(named: "Move right") { onMove(item.id, index + 1) }
@@ -221,6 +223,7 @@ private struct BatteryStrip: View {
         showsAge(item.reading, now: now) || !item.reading.isConnected
             ? (item.reading.updatedAt == .distantPast ? "last known" : ageText(item.reading, now: now))
             : item.earbuds.map { "L \($0.left) · R \($0.right)" }   // no room for percent signs
+                ?? (item.reading.kind == .mac ? timeLeft : nil)
     }
 
     private func shift(_ index: Int) -> CGFloat {

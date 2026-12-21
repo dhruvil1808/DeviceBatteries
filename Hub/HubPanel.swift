@@ -76,7 +76,7 @@ struct HubPanel: View {
 
     @ViewBuilder private var soundPage: some View {
         if let sound = extras.sound {
-            SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes)
+            SoundPage(microphones: sound.microphones, speakers: sound.speakers, volumes: sound.volumes, mute: extras.microphone)
                 .onAppear { sound.volumes.refresh() }
         }
     }
@@ -95,6 +95,7 @@ struct HubPanel: View {
                     headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
                 }
                 if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: state.onRefresh) }
+                KeepAwakeMenu(awake: extras.awake)
                 headerButton("gearshape", "Settings") { settingsPage = .general }
                     .keyboardShortcut(",")
                     .overlay(alignment: .topTrailing) {
@@ -116,7 +117,7 @@ struct HubPanel: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 20)
         } else {
-            ReorderableBatteryList(items: state.items, now: state.now, isEnabled: reordering, onMove: state.onMove)
+            ReorderableBatteryList(items: state.items, now: state.now, timeLeft: state.timeLeft, isEnabled: reordering, onMove: state.onMove)
                 .padding(.horizontal, 10)
             if reordering {
                 Text("Drag to reorder. Widgets show the top \(WidgetCapacity.medium) or \(WidgetCapacity.large).")
@@ -156,6 +157,7 @@ struct HubPanel: View {
 private struct ReorderableBatteryList: View {
     let items: [DisplayItem]
     let now: Date
+    let timeLeft: String?
     let isEnabled: Bool
     let onMove: (_ id: String, _ index: Int) -> Void
 
@@ -177,7 +179,7 @@ private struct ReorderableBatteryList: View {
                 let isDragged = item.id == draggedID
                 let isAlert = needsCharging(item, now: now)
                 HStack(spacing: 8) {
-                    BatteryRow(item: item, now: now, ringSize: 30, isAlert: isAlert)
+                    BatteryRow(item: item, now: now, ringSize: 30, isAlert: isAlert, extra: item.reading.kind == .mac ? timeLeft : nil)
                     if isEnabled {
                         Image(systemName: "line.3.horizontal").font(.system(size: 12)).foregroundStyle(.tertiary)
                             .transition(.opacity.animation(.panelPage))

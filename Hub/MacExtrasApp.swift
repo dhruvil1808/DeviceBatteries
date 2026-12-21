@@ -45,6 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Without the app there'd be no way to see that they're muted.
+    func applicationWillTerminate(_ notification: Notification) { extras.microphone.set(false) }
+
     private func updatePlace() {
         if UserDefaults.standard.showIn == AppPlace.menuBar.rawValue {
             liveInfo?.stop()
@@ -64,11 +67,22 @@ private struct MenuBarLabel: View {
     @ObservedObject var hub: HubController
     @ObservedObject var extras: Extras
     var body: some View {
-        if let keys = extras.keys {
-            CutIcon(keys: keys, icon: hub.menuIcon)
-        } else {
-            Image(nsImage: hub.menuIcon)
+        MicrophoneIcon(microphone: extras.microphone) {
+            if let keys = extras.keys {
+                CutIcon(keys: keys, icon: hub.menuIcon)
+            } else {
+                Image(nsImage: hub.menuIcon)
+            }
         }
+    }
+}
+
+/// A crossed-out microphone instead of the battery while it's muted.
+private struct MicrophoneIcon<Icon: View>: View {
+    @ObservedObject var microphone: MicrophoneMute
+    @ViewBuilder let icon: Icon
+    var body: some View {
+        if microphone.isMuted { Image(systemName: "mic.slash.fill").accessibilityLabel("Microphone muted") } else { icon }
     }
 }
 
@@ -108,7 +122,7 @@ struct PanelHost: View {
     }
 
     private func state(now: Date) -> PanelState {
-        PanelState(batteriesOn: $hub.isOn, items: hub.items, now: now, openAtLogin: $openAtLogin,
+        PanelState(batteriesOn: $hub.isOn, items: hub.items, now: now, timeLeft: hub.timeLeft?.text, openAtLogin: $openAtLogin,
                    iconShowsPercentage: $hub.iconShowsPercentage,
                    lowBatteryLimit: $hub.lowBatteryLimit, remindsWhenFull: $hub.remindsWhenFull,
                    remindersBlocked: reminders.isBlocked,

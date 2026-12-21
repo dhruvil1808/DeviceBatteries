@@ -11,6 +11,7 @@ final class KeyListener: ObservableObject {
         didSet { UserDefaults.standard.set(Shortcut.allCases.filter { !enabled.contains($0) }.map(\.rawValue), forKey: "shortcutsOff") }
     }
 
+    private let onMuteMicrophone: () -> Void
     private var tap: CFMachPort?
     private var cut = CutState()
     private var held: Set<Int64> = []
@@ -19,7 +20,8 @@ final class KeyListener: ObservableObject {
     /// Marks key presses sent by this app, so it doesn't react to them.
     private static let mark: Int64 = 0x4D455854
 
-    init() {
+    init(onMuteMicrophone: @escaping () -> Void) {
+        self.onMuteMicrophone = onMuteMicrophone
         let off = UserDefaults.standard.stringArray(forKey: "shortcutsOff") ?? []
         enabled = Set(Shortcut.allCases.filter { !off.contains($0.rawValue) })
         update()
@@ -34,11 +36,6 @@ final class KeyListener: ObservableObject {
         timer?.invalidate()
         if let tap { CFMachPortInvalidate(tap) }
         tap = nil
-    }
-
-    func askForPermission() {
-        AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
 
     private func update() {
@@ -100,7 +97,7 @@ final class KeyListener: ObservableObject {
         default: break
         }
         guard modifiers == .command || modifiers.isSuperset(of: .windows) else { return nil }
-        for (letter, key) in [("x", Key.x), ("v", .v), ("e", .e), ("d", .d), ("l", .l), ("s", .s)]
+        for (letter, key) in [("x", Key.x), ("v", .v), ("e", .e), ("d", .d), ("l", .l), ("s", .s), ("m", .m)]
         where KeyboardLayout.code(for: letter) == CGKeyCode(code) { return key }
         return nil
     }
@@ -129,6 +126,7 @@ final class KeyListener: ObservableObject {
         case .lockScreen: lockScreen()
         case .takeScreenshot:   // the Mac's own "copy part of the screen"
             for event in Self.events(CGKeyCode(kVK_ANSI_4), [.maskCommand, .maskShift, .maskControl]) { event.post(tap: .cghidEventTap) }
+        case .muteMicrophone: DispatchQueue.main.async { self.onMuteMicrophone() }
         case .openActivityMonitor:
             NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
         }
@@ -187,7 +185,7 @@ enum KeyboardLayout {
     private static var source = ""
     private static var codes: [String: CGKeyCode] = [:]
     private static let usCodes: [String: Int] = ["x": kVK_ANSI_X, "c": kVK_ANSI_C, "v": kVK_ANSI_V, "o": kVK_ANSI_O, "e": kVK_ANSI_E,
-                                                 "d": kVK_ANSI_D, "l": kVK_ANSI_L, "s": kVK_ANSI_S]
+                                                 "d": kVK_ANSI_D, "l": kVK_ANSI_L, "s": kVK_ANSI_S, "m": kVK_ANSI_M]
 
     static func code(for letter: String) -> CGKeyCode {
         let layout = TISCopyCurrentASCIICapableKeyboardLayoutInputSource().takeRetainedValue()

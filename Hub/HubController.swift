@@ -26,6 +26,7 @@ final class HubController: ObservableObject {
         }
     }
     @Published private(set) var isPluggedIn = false
+    @Published private(set) var timeLeft: TimeLeft?
     @Published var iconShowsPercentage = UserDefaults.standard.bool(forKey: "iconShowsPercentage") {
         didSet { UserDefaults.standard.set(iconShowsPercentage, forKey: "iconShowsPercentage") }
     }
@@ -140,6 +141,7 @@ final class HubController: ObservableObject {
                                    bluetooth: btReadings, wifi: Array(wifiReadings.values), now: now)
         readings = merged
         if isPluggedIn != mac.isPluggedIn { isPluggedIn = mac.isPluggedIn }
+        if timeLeft != mac.timeLeft { timeLeft = mac.timeLeft }
         reminders.check(items, limit: lowBatteryLimit, remindsWhenFull: remindsWhenFull, now: now)
         let result = (try? store?.save(merged)) ?? .unchanged
         let summary = merged.map { "\($0.name)=\($0.level)%\($0.isCharging == true ? "+" : "")\($0.isLowPower == true ? " LPM" : "")\($0.subLevels.map { " \($0.label)\($0.level)" }.joined()) @\(ageText($0, now: now))" }.joined(separator: ", ")

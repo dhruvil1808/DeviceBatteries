@@ -11,6 +11,8 @@ final class IslandModel: ObservableObject {
     @Published var notice: Notice?
     /// Shown for as long as cut files wait to be pasted.
     @Published var cutFileCount = 0
+    /// Shown for as long as the microphones are muted.
+    @Published var isMicrophoneMuted = false
     var toggle: () -> Void = {}
 }
 
@@ -27,7 +29,7 @@ struct IslandView: View {
     @AppStorage("liveInfo") private var showsLiveInfo = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var hasEars: Bool { showsLiveInfo && !model.isOpen && (model.notice != nil || model.cutFileCount > 0) }
+    private var hasEars: Bool { showsLiveInfo && !model.isOpen && (model.notice != nil || model.isMicrophoneMuted || model.cutFileCount > 0) }
 
     private var size: CGSize {
         if model.isOpen { return CGSize(width: Self.openWidth, height: max(panelHeight, model.clickHeight)) }
@@ -76,6 +78,8 @@ struct IslandView: View {
                 Group {
                     if let notice = model.notice {
                         Image(systemName: notice.symbol).foregroundStyle(notice.symbol.hasSuffix(".bolt") ? notice.color : .white)
+                    } else if model.isMicrophoneMuted {
+                        Image(systemName: "mic.slash.fill").foregroundStyle(.red)
                     } else {
                         Image(systemName: "scissors").foregroundStyle(.white)
                     }
@@ -86,7 +90,9 @@ struct IslandView: View {
                 Group {
                     if let notice = model.notice {
                         if let level = notice.level { Text("\(level)%").foregroundStyle(notice.color) }
-                        else { Image(systemName: "checkmark").foregroundStyle(notice.color) }
+                        else { Image(systemName: notice.mark).foregroundStyle(notice.color) }
+                    } else if model.isMicrophoneMuted {
+                        Text("Muted").font(.system(size: 11, weight: .semibold)).foregroundStyle(.red)
                     } else {
                         Text("\(model.cutFileCount)").foregroundStyle(.white)
                     }

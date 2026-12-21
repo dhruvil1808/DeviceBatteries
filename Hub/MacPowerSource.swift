@@ -8,9 +8,11 @@ final class MacPowerSource {
     private var box: Unmanaged<CallbackBox>?
     /// Updated by `current`. A full battery isn't charging, but can still be plugged in.
     private(set) var isPluggedIn = false
+    private(set) var timeLeft: TimeLeft?
 
     func current(now: Date) -> DeviceReading? {
         isPluggedIn = false
+        timeLeft = nil
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
         for ps in list {
@@ -20,6 +22,8 @@ final class MacPowerSource {
                   let maxCap = d[kIOPSMaxCapacityKey] as? Int, maxCap > 0 else { continue }
             let level = Int((Double(cap) / Double(maxCap) * 100).rounded())
             isPluggedIn = d[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
+            timeLeft = TimeLeft(minutesToEmpty: d[kIOPSTimeToEmptyKey] as? Int, minutesToFull: d[kIOPSTimeToFullChargeKey] as? Int,
+                                isCharging: d[kIOPSIsChargingKey] as? Bool == true, isPluggedIn: isPluggedIn)
             return DeviceReading(id: "mac", name: Host.current().localizedName ?? "Mac", kind: .mac,
                                  level: min(100, max(0, level)), isCharging: d[kIOPSIsChargingKey] as? Bool,
                                  isLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
