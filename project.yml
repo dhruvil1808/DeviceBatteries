@@ -17,8 +17,8 @@ settings:
     BUNDLE_PREFIX: ${BUNDLE_PREFIX}
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.1"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "2.2"
+    CURRENT_PROJECT_VERSION: "4"
 targets:
   MacExtras:
     type: application
