@@ -28,7 +28,7 @@ struct BatteryRing: View {
                 .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Image(systemName: item.symbol)
-                .font(.system(size: size * 0.38, weight: .regular))
+                .font(.system(size: size * 0.5, weight: .regular))
                 .foregroundStyle(.primary)
             if item.isCharging == true {
                 Image(systemName: "bolt.fill")
