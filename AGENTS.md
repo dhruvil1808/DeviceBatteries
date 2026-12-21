@@ -1,6 +1,6 @@
 # Guide for AI coding assistants
 
-MacExtras is a macOS app in the notch (batteries, sound, shortcuts and brightness) plus a desktop widget called Device Batteries, which is also
+MacExtras is a macOS app in the notch (batteries, sound, shortcuts, brightness and a shelf for files) plus a desktop widget called Device Batteries, which is also
 the name of the Xcode project. There is no download; it is built from source.
 Background is in [README.md](README.md); iPhone, iPad and Watch setup is in [docs/device-setup.md](docs/device-setup.md).
 
@@ -30,6 +30,7 @@ wait for the person to confirm. Never ask for their Apple ID password.
     **Shortcuts** (Windows habits). Shortcuts need a permission: gear → **Shortcuts** → **Open Privacy Settings…** → turn on
     MacExtras. For sound, macOS asks the first time an app's volume or speakers are changed. **Displays** (brightness of
     screens, monitors and the keyboard) needs no permission, except for the brightness keys, which use the same one as shortcuts.
+    **Shelf** (files dragged onto the notch) needs none.
 
 ### iPhone, iPad and Watch
 1. **Person:** connect the iPhone or iPad with a cable, unlock it, tap **Trust**. In Finder, select it → **General** →
