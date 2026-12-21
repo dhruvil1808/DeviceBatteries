@@ -1,16 +1,18 @@
 import SwiftUI
 import BatteryCore
+import ExtrasCore
 
-/// The panel's design for the menu bar. Pages: every device in the user's order, and the extras that are turned on.
+/// The panel's design for the menu bar. It always opens on Home.
 struct HubPanel: View {
     @ObservedObject var extras: Extras
     let state: PanelState
     private static let width: CGFloat = 320
-    /// Kept, so the panel opens where it was left.
-    @AppStorage("lastPage") private var page = PanelPage.batteries
+    @State private var page = PanelPage.home
     /// The settings page to open, or nil while the settings are closed.
     @State private var settingsPage: SettingsPage?
-    @State private var reordering = false
+    /// Changing the order of the batteries, or what's on Home.
+    @State private var isEditing = false
+    @AppStorage("homeLayout") private var homeLayout = HomeLayout()
     @AppStorage("welcomed") private var welcomed = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,7 +41,8 @@ struct HubPanel: View {
         .clipped()
         .onDisappear {
             settingsPage = nil
-            reordering = false
+            isEditing = false
+            page = .home
         }
     }
 
@@ -51,15 +54,17 @@ struct HubPanel: View {
 
     @ViewBuilder private var main: some View {
         header
-        if pages.count > 1, !reordering {
-            PageSwitcher(pages: pages, page: $page).padding(.horizontal, 10).padding(.bottom, 10)
+        if pages.count > 1, !isEditing {
+            PageSwitcher(pages: pages, page: Binding(get: { shownPage ?? page }, set: { page = $0 })).padding(.horizontal, 10).padding(.bottom, 10)
         }
-        PageStack(current: shownPage?.rawValue ?? -1) {
+        PageStack(current: isEditing && shownPage == .home ? HomeEditor.pageNumber : shownPage?.rawValue ?? -1) {
             // One branch per page, so each fades in and out.
             switch shownPage {
-            case .batteries: VStack(alignment: .leading, spacing: 0) { batteries }.page(0).transition(fade)
-            case .sound: soundPage.page(1).transition(fade)
-            case .displays: if let displays = extras.displays { DisplaysPage(displays: displays).page(2).transition(fade) }
+            case .home where isEditing: HomeEditor(extras: extras, state: state).page(HomeEditor.pageNumber).transition(fade)
+            case .home: HomePage(extras: extras, state: state) { page = $0 }.page(PanelPage.home.rawValue).transition(fade)
+            case .batteries: BatteriesPage(state: state, isReordering: isEditing).page(PanelPage.batteries.rawValue).transition(fade)
+            case .sound: soundPage.page(PanelPage.sound.rawValue).transition(fade)
+            case .displays: if let displays = extras.displays { DisplaysPage(displays: displays).page(PanelPage.displays.rawValue).transition(fade) }
             case .shelf, nil: NothingOn(hasShortcuts: extras.keys != nil) { settingsPage = .general }.page(-1).transition(fade)
             }
         }
@@ -71,7 +76,7 @@ struct HubPanel: View {
 
     private var pages: [PanelPage] { state.pages(extras) }
 
-    /// Falls back to the other page when the chosen one was turned off; nil when both are.
+    /// Falls back to the first page when the chosen one is turned off; nil when all are.
     private var shownPage: PanelPage? { pages.contains(page) ? page : pages.first }
 
     @ViewBuilder private var soundPage: some View {
@@ -83,19 +88,20 @@ struct HubPanel: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text(reordering ? "Change Order" : "MacExtras").font(.system(size: 15, weight: .semibold))
+            Text(!isEditing ? "MacExtras" : shownPage == .home ? "Customize Home" : "Change Order").font(.system(size: 15, weight: .semibold))
             Spacer()
-            if reordering {
-                Button("Done") { reordering = false }
+            if isEditing {
+                Button("Done") { isEditing = false }
                     .font(.system(size: 12, weight: .medium))
                     .buttonStyle(.borderless)
                     .keyboardShortcut(.defaultAction)
             } else {
                 if shownPage == .batteries, state.items.count > 1 {
-                    headerButton("arrow.up.arrow.down", "Change order") { reordering = true }
+                    headerButton("arrow.up.arrow.down", "Change order") { isEditing = true }
                 }
                 if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: state.onRefresh) }
-                KeepAwakeMenu(awake: extras.awake)
+                if shownPage == .home { headerButton("slider.horizontal.3", "Customize Home") { isEditing = true } }
+                if shownPage != .home || homeLayout.hidden.contains(.awake) { KeepAwakeMenu(awake: extras.awake) }   // Home has a bigger one
                 headerButton("gearshape", "Settings") { settingsPage = .general }
                     .keyboardShortcut(",")
                     .overlay(alignment: .topTrailing) {
@@ -107,27 +113,6 @@ struct HubPanel: View {
         .padding(.horizontal, 14)
         .padding(.top, 10)
         .padding(.bottom, 8)
-    }
-
-    @ViewBuilder private var batteries: some View {
-        if state.items.isEmpty {
-            Text("No batteries found yet")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.vertical, 20)
-        } else {
-            ReorderableBatteryList(items: state.items, now: state.now, timeLeft: state.timeLeft, isEnabled: reordering, onMove: state.onMove)
-                .padding(.horizontal, 10)
-            if reordering {
-                Text("Drag to reorder. Widgets show the top \(WidgetCapacity.medium) or \(WidgetCapacity.large).")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 6)
-                    .transition(.opacity.animation(.panelPage))
-            }
-        }
     }
 
     private func menuButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -150,80 +135,5 @@ struct HubPanel: View {
         .buttonStyle(PanelButtonStyle(shape: .icon))
         .help(label)
         .accessibilityLabel(label)
-    }
-}
-
-/// Battery rows. While enabled they can be dragged up and down; the others make room while dragging.
-private struct ReorderableBatteryList: View {
-    let items: [DisplayItem]
-    let now: Date
-    let timeLeft: String?
-    let isEnabled: Bool
-    let onMove: (_ id: String, _ index: Int) -> Void
-
-    private static let rowHeight: CGFloat = 38
-    private static let spacing: CGFloat = 2
-    private static let step = rowHeight + spacing
-
-    @State private var draggedID: String?
-    @State private var distance: CGFloat = 0
-
-    private var from: Int? { items.firstIndex { $0.id == draggedID } }
-    private var target: Int? {
-        from.map { DisplayOrder.dropIndex(from: $0, distance: distance, rowHeight: Self.step, count: items.count) }
-    }
-
-    var body: some View {
-        VStack(spacing: Self.spacing) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                let isDragged = item.id == draggedID
-                let isAlert = needsCharging(item, now: now)
-                HStack(spacing: 8) {
-                    BatteryRow(item: item, now: now, ringSize: 30, isAlert: isAlert, extra: item.reading.kind == .mac ? timeLeft : nil)
-                    if isEnabled {
-                        Image(systemName: "line.3.horizontal").font(.system(size: 12)).foregroundStyle(.tertiary)
-                            .transition(.opacity.animation(.panelPage))
-                    }
-                }
-                .padding(.horizontal, 8)
-                .frame(height: Self.rowHeight)
-                .background {
-                    let shape = RoundedRectangle(cornerRadius: 8)
-                    // Opaque while dragged, so the rows underneath don't show through.
-                    if isDragged { shape.fill(.background).shadow(color: .black.opacity(0.3), radius: 4, y: 1) }
-                    shape.fill(isAlert ? AnyShapeStyle(LevelBand.low.color.opacity(0.14)) : AnyShapeStyle(.quaternary.opacity(0.5)))
-                }
-                .contentShape(Rectangle())
-                .offset(y: isDragged ? distance : shift(index))
-                .animation(isDragged || draggedID == nil ? nil : .easeOut(duration: 0.15), value: target)
-                .zIndex(isDragged ? 1 : 0)
-                .gesture(drag(item), isEnabled: isEnabled)
-                .accessibilityElement(children: .combine)
-                .accessibilityAction(named: "Move up") { onMove(item.id, index - 1) }
-                .accessibilityAction(named: "Move down") { onMove(item.id, index + 1) }
-            }
-        }
-    }
-
-    /// How far a row moves aside for the dragged one.
-    private func shift(_ index: Int) -> CGFloat {
-        guard let from, let target else { return 0 }
-        if from < index, index <= target { return -Self.step }
-        if target <= index, index < from { return Self.step }
-        return 0
-    }
-
-    private func drag(_ item: DisplayItem) -> some Gesture {
-        // Global: the row itself moves, so distances in its own space would jitter.
-        DragGesture(minimumDistance: 4, coordinateSpace: .global)
-            .onChanged {
-                draggedID = item.id
-                distance = $0.translation.height
-            }
-            .onEnded { _ in
-                if let from, let target, from != target { onMove(item.id, target) }
-                draggedID = nil
-                distance = 0
-            }
     }
 }

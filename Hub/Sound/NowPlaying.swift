@@ -163,25 +163,7 @@ struct NowPlayingCard: View {
     var body: some View {
         if let track = playing.track {
             VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 10) {
-                    Image(nsImage: icon(track.player)).resizable().frame(width: 32, height: 32).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(track.title.isEmpty ? track.player.name : track.title).font(.system(size: 12.5, weight: .medium))
-                        Text(track.title.isEmpty ? "Shows the song when it changes" : track.artist).font(.system(size: 11)).foregroundStyle(.secondary)
-                    }
-                    .lineLimit(1)
-                    .help(track.title.isEmpty ? "" : [track.title, track.artist].joined(separator: "\n"))
-                    Spacer(minLength: 6)
-                    HStack(spacing: 12) {
-                        button("backward.fill", "Previous", .previous)
-                        button(track.isPlaying ? "pause.fill" : "play.fill", track.isPlaying ? "Pause" : "Play", .playOrPause)
-                        button("forward.fill", "Next", .next)
-                    }
-                    .padding(.trailing, 4)
-                }
-                .padding(.horizontal, 10)
-                .frame(height: 48)
-                .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.06)))
+                SongRow(playing: playing, height: 48)
                 if playing.isBlocked {
                     Label("Allow MacExtras to control \(track.player.name) under Automation.", systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 10.5, weight: .medium)).foregroundStyle(.orange).padding(.horizontal, 10)
@@ -194,6 +176,38 @@ struct NowPlayingCard: View {
             .padding(.horizontal, 10)
         }
     }
+}
+
+/// The song with its buttons; nothing while no player is open.
+struct SongRow: View {
+    @ObservedObject var playing: NowPlaying
+    var height = HomePage.rowHeight
+
+    var body: some View {
+        if let track = playing.track {
+            let isTall = height > HomePage.rowHeight
+            HStack(spacing: isTall ? 10 : 8) {
+                Image(nsImage: icon(track.player)).resizable().frame(width: isTall ? 32 : 24, height: isTall ? 32 : 24).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: isTall ? 1 : 0) {
+                    Text(track.title.isEmpty ? track.player.name : track.title).font(.system(size: 12.5, weight: .medium))
+                    Text(track.title.isEmpty ? "Shows the song when it changes" : track.artist)
+                        .font(.system(size: isTall ? 11 : 10)).foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .help(track.title.isEmpty ? "" : [track.title, track.artist].joined(separator: "\n"))
+                Spacer(minLength: 4)
+                HStack(spacing: isTall ? 12 : 6) {
+                    button("backward.fill", "Previous", .previous)
+                    button(track.isPlaying ? "pause.fill" : "play.fill", track.isPlaying ? "Pause" : "Play", .playOrPause)
+                    button("forward.fill", "Next", .next)
+                }
+                .padding(.trailing, isTall ? 4 : 0)
+            }
+            .padding(.leading, isTall ? 10 : 8).padding(.trailing, 10)
+            .frame(height: height)
+            .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.06)))
+        }
+    }
 
     private func icon(_ player: MusicPlayer) -> NSImage {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: player.rawValue).map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage()
@@ -201,7 +215,7 @@ struct NowPlayingCard: View {
 
     private func button(_ symbol: String, _ name: String, _ command: NowPlaying.Command) -> some View {
         Button { playing.send(command) } label: {
-            Image(systemName: symbol).font(.system(size: 14)).frame(width: 20, height: 20).contentShape(Rectangle())
+            Image(systemName: symbol).font(.system(size: height > HomePage.rowHeight ? 14 : 12)).frame(width: 20, height: 20).contentShape(Rectangle())
         }
         .buttonStyle(PanelButtonStyle(shape: .icon)).help(name).accessibilityLabel(name)
     }

@@ -17,9 +17,12 @@ public enum DisplayOrder {
         }.map(\.element)
     }
 
-    /// Where a row lands after being dragged `distance` points down (negative: up).
-    public static func dropIndex(from index: Int, distance: Double, rowHeight: Double, count: Int) -> Int {
-        min(max(0, index + Int((distance / rowHeight).rounded())), max(0, count - 1))
+    /// Where a card in a grid lands after being dragged `x` columns to the right and `y` rows down (negative: left and up).
+    public static func dropIndex(from index: Int, x: Double, y: Double, columns: Int, count: Int) -> Int {
+        guard columns > 0, count > 0 else { return 0 }
+        let column = min(max(0, index % columns + Int(x.rounded())), columns - 1)
+        let row = min(max(0, index / columns + Int(y.rounded())), (count - 1) / columns)
+        return min(row * columns + column, count - 1)
     }
 
     /// New saved order after moving `id` to `index` among the visible items.

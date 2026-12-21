@@ -11,7 +11,7 @@ its iPhone. You connect each iPhone or iPad with a cable once.
 ## Good to know
 - A locked or sleeping device answers only now and then. Its last level stays, with its age, for up to a week.
 - Low Power Mode (yellow ring) is checked every 10 minutes by default, and can take longer to show or clear while the device
-  is idle. The refresh button (↻) in the app checks right away.
+  is idle. The refresh button (↻) on the Batteries page checks right away.
 - An Apple Pencil appears through its iPad, while it's connected to it. It's read together with Low Power Mode, so it
   updates just as often, and not at all when that is **Off**.
 - To change how often levels, charging or Low Power Mode are checked, open the gear → **Batteries**. Checking more often uses
@@ -23,5 +23,5 @@ its iPhone. You connect each iPhone or iPad with a cable once.
 ## Troubleshooting
 - **Device never appears:** run `idevice_id -n` a few times with the device unlocked. If it's never listed, redo the
   steps above and check that both are on the same network.
-- **Just installed libimobiledevice:** click refresh in the app; otherwise the app looks for it every 10 minutes.
+- **Just installed libimobiledevice:** click refresh on the Batteries page; otherwise the app looks for it every 10 minutes.
 - **Watch missing:** it's read through its iPhone, so the iPhone has to be set up and reachable.

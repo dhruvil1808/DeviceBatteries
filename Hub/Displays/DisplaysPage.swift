@@ -8,35 +8,58 @@ struct DisplaysPage: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Brightness").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 10)
             ForEach(displays.monitors) { monitor in
-                BrightnessRow(name: monitor.name, symbol: monitor.brightness < 0.4 ? "sun.min.fill" : "sun.max.fill",
-                              level: monitor.brightness, unavailable: unavailable(monitor)) { displays.set($0, for: monitor.id) }
+                MonitorRow(monitor: monitor, displays: displays)
                 if monitor.state == .unsupported {
                     Text("This monitor doesn't answer. Turn on **DDC/CI** in its own menu, or try another cable or port.")
                         .font(.system(size: 10.5)).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 10)
                 }
             }
-            if let keyboard = displays.keyboard {
-                BrightnessRow(name: "Keyboard", symbol: keyboard.brightness < 0.4 ? "light.min" : "light.max", level: keyboard.brightness,
-                              unavailable: keyboard.isOffInBrightRoom ? "Off in a bright room" : nil) { displays.setKeyboard($0) }
-            }
+            if let keyboard = displays.keyboard { KeyboardRow(keyboard: keyboard, displays: displays) }
         }
         .padding(.horizontal, 10)
-        .onAppear { displays.refresh() }
-        .task {
-            while !Task.isCancelled {
-                displays.follow()
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
+        .followsBrightness(displays)
+    }
+}
+
+struct MonitorRow: View {
+    let monitor: Displays.Monitor
+    let displays: Displays
+
+    var body: some View {
+        BrightnessRow(name: monitor.name, symbol: monitor.brightness < 0.4 ? "sun.min.fill" : "sun.max.fill",
+                      level: monitor.brightness, unavailable: unavailable) { displays.set($0, for: monitor.id) }
     }
 
-    private func unavailable(_ monitor: Displays.Monitor) -> String? {
+    private var unavailable: String? {
         switch monitor.state {
         case .checking: "Connecting…"
         case .ready: nil
         case .unsupported: "Not available"
         }
+    }
+}
+
+struct KeyboardRow: View {
+    let keyboard: Displays.Keyboard
+    let displays: Displays
+
+    var body: some View {
+        BrightnessRow(name: "Keyboard", symbol: keyboard.brightness < 0.4 ? "light.min" : "light.max", level: keyboard.brightness,
+                      unavailable: keyboard.isOffInBrightRoom ? "Off in a bright room" : nil) { displays.setKeyboard($0) }
+    }
+}
+
+extension View {
+    /// Keeps the levels current while they're on screen.
+    @MainActor func followsBrightness(_ displays: Displays) -> some View {
+        onAppear { displays.refresh() }
+            .task {
+                while !Task.isCancelled {
+                    displays.follow()
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
     }
 }
 
