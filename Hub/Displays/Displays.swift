@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import ExtrasCore
 
 /// Brightness of the Mac's own screen, external monitors and the keyboard.
@@ -22,6 +23,9 @@ final class Displays: ObservableObject {
 
     @Published private(set) var monitors: [Monitor] = []
     @Published private(set) var keyboard: Keyboard?
+    /// A monitor's new level, after a brightness key.
+    let keyChanges = PassthroughSubject<Double, Never>()
+    private(set) lazy var keys = BrightnessKeys { [weak self] in self?.keyPressed(isUp: $0, isFine: $1) ?? false }
     private let light = KeyboardLight()
     private var lastKeyboardChange = Date.distantPast
     private var links: [CGDirectDisplayID: MonitorLink] = [:]
@@ -38,9 +42,23 @@ final class Displays: ObservableObject {
             MainActor.assumeIsolated { self?.screensChanged() }
         }
         screensChanged()
+        _ = keys
+    }
+
+    /// False when macOS should do it: on its own screens, or when the monitor doesn't answer.
+    private func keyPressed(isUp: Bool, isFine: Bool) -> Bool {
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }),
+              let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID,
+              let monitor = monitors.first(where: { $0.id == id }), !monitor.isApple, monitor.state == .ready else { return false }
+        let level = brightnessStep(from: monitor.brightness, up: isUp, isFine: isFine)
+        set(level, for: id)
+        keyChanges.send(level)
+        return true
     }
 
     func stop() {
+        keys.stop()
         observer.map(NotificationCenter.default.removeObserver)
         checking?.cancel()
         monitors = []
@@ -53,7 +71,8 @@ final class Displays: ObservableObject {
             if let level = AppleScreen.brightness(of: id) {
                 return Monitor(id: id, name: screen.localizedName, state: .ready, brightness: level, isApple: true)
             }
-            guard CGDisplayIsBuiltin(id) == 0 else { return nil }
+            // Sidecar and AirPlay screens ("aapl") have no cable; real monitors have a much smaller number.
+            guard CGDisplayIsBuiltin(id) == 0, CGDisplayVendorNumber(id) != 0x6161_706C else { return nil }
             return monitors.first { $0.id == id && !$0.isApple } ?? Monitor(id: id, name: screen.localizedName)
         }
         .sorted { CGDisplayIsBuiltin($0.id) > CGDisplayIsBuiltin($1.id) }

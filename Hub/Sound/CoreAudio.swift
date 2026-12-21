@@ -54,11 +54,12 @@ final class ChangeListener {
     private var address: AudioObjectPropertyAddress
     private let id: Int
 
-    init(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ handler: @escaping @MainActor () -> Void) {
+    init(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal,
+         _ handler: @escaping @MainActor () -> Void) {
         Self.lastID += 1
         id = Self.lastID
         self.object = object
-        address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+        address = AudioObjectPropertyAddress(mSelector: selector, mScope: scope,
                                              mElement: kAudioObjectPropertyElementMain)
         Self.handlers[id] = handler
         AudioObjectAddPropertyListener(object, &address, Self.callback, UnsafeMutableRawPointer(bitPattern: id))

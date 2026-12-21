@@ -6,7 +6,7 @@
 the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts, and brightness of your monitors.</p>
 
 <p align="center"><img src="docs/images/notch-batteries.png" width="700" alt="The app open in the notch: a ring for every device"></p>
-<p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, cut files"></p>
+<p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, brightness, muted microphone, cut files"></p>
 <p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: volume for each app, speakers and microphone"></p>
 
 It started as a battery widget, so this project and the widget are still called **Device Batteries**.
@@ -18,9 +18,12 @@ Turn each part on or off under gear → **General**.
 - **Notch:** click it, or just under it, and the app opens out of it. Click elsewhere or press Esc to close it. The pages are to
   the left of the notch; change order, refresh and settings to the right.
 - **Live info:** the closed notch widens for a few seconds when the charger is plugged in, Bluetooth headphones connect, or a
-  battery is low or full. Scissors stay there while cut files wait to be pasted. Gear → **General** → **Live Info** turns it off.
+  battery is low or full, and when you use the brightness keys on a monitor. Scissors stay there while cut files wait to be
+  pasted, and a red microphone while you're muted. Gear → **General** → **Live Info** turns it off.
 - **Menu bar:** a battery icon and a taller panel instead. Choose with gear → **General** → **Show In**. Macs without a notch
   start with this; if you pick the notch there, it's a small black tab at the top of the screen.
+- **Keep Awake:** the cup stops your Mac and its screen from going to sleep by themselves, for an hour or until you turn it off.
+  Closing the lid still puts a MacBook to sleep.
 
 <p align="center"><img src="docs/images/notch-settings.png" width="560" alt="Settings in the notch"></p>
 <p align="center">
@@ -37,6 +40,7 @@ Turn each part on or off under gear → **General**.
 - **Your order:** click the two arrows at the top of the app and drag the batteries. Small and medium widgets show the first 4, large the first 6.
 - **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below, and ⚡ while charging. A battery that needs charging stands
   out in the app.
+- **Time left:** how long until your Mac's battery is empty or full.
 - **Left and right earbuds** are both listed in the app and large widget, whenever macOS reports them. The ring shows the
   lower one.
 - **Notifications** for every battery in the list, each with its own switch: when it's low (10, 20 or 30 %) and when it's
@@ -61,6 +65,7 @@ Off until you turn it on, in the welcome page or under gear → **General**.
 - **Volume for each app** that plays sound: drag anywhere on its row, or click its icon to mute it. Volumes are remembered.
 - **Speakers for each app,** when more than one is connected: music on one, everything else on another.
 - **Choose the Mac's speakers and microphone** in one click.
+- **Mute** every microphone at once, whichever one an app uses. An iPhone used as a microphone can't be muted; the app says so.
 - **Your order of devices:** sort them under gear → **Sound**. With **Switch Automatically** on, the top connected one is used
   when something is connected or disconnected. It's on for microphones, so AirPods don't take over the Mac's microphone, which
   lowers their sound quality.
@@ -75,6 +80,7 @@ Windows key.
 | Enter / F2 / Delete | Open / rename / move to the Trash in Finder (F2 is fn+F2 on most Mac keyboards) |
 | ⌃⌥ ← → ↑ ↓ | Snap a window to a half or quarter, fill the screen, restore, minimize |
 | ⌃⌥E, ⌃⌥D, ⌃⌥L | Open Finder, show the desktop, lock the screen |
+| ⌃⌥M | Mute or unmute your microphones |
 | ⌃⌥⇧S, ⌃⇧Esc | Copy part of the screen, open Activity Monitor |
 
 <p align="center"><img src="docs/images/notch-shortcuts.png" width="560" alt="Shortcuts settings"></p>
@@ -88,6 +94,8 @@ Off until you turn it on, in the welcome page or under gear → **General**.
 - **Brightness of every screen in one place:** the Mac's own and external monitors. It changes the monitor's real backlight, like
   its own buttons do.
 - **Keyboard light** of a MacBook.
+- **Brightness keys** change the monitor your mouse is on; hold ⌥⇧ for smaller steps. They need the same permission as shortcuts.
+  Turn them off under gear → **Displays**.
 
 Monitors need to support DDC/CI, which most computer monitors do and most TVs don't.
 
@@ -135,7 +143,7 @@ In the menu bar, the app's icon follows your Mac's battery and is drawn like the
 2. Hide Apple's icon: on macOS 26 or later, System Settings → **Menu Bar** → turn off **Battery**. On macOS 15 it's under
    System Settings → **Control Center**.
 
-What Apple's menu has and this doesn't: the time until full, the Low Power Mode switch, apps using significant energy, and
+What Apple's menu has and this doesn't: the Low Power Mode switch, apps using significant energy, and
 charging options. Low Power Mode and charging options are also in System Settings → **Battery**.
 
 ### Optional settings
@@ -177,7 +185,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
   battery, and discards everything else.
   You can change how often, or turn it off, under gear → **Batteries**.
 - The `DeviceReader` helper may load Homebrew's libimobiledevice, so library validation is off for that helper only.
-- **Shortcuts** only compares keys with the list above; nothing you type is saved or logged.
+- **Shortcuts** and **Brightness Keys** only compare keys with the ones listed above; nothing you type is saved or logged.
 - **Sound** from an app whose volume or speakers you changed passes through this app on its way out, and is never recorded.
   Other apps' sound isn't touched.
 - A few things use undocumented parts of macOS, so an update could break them: checking the sound permission, finding which app
@@ -197,6 +205,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - **An app is loud, or on the wrong speakers, for a moment when it starts playing:** your choice applies a fraction of a second later.
 - **All browser tabs share one volume:** browsers mix them before macOS gets the sound.
 - **Shortcuts do nothing:** check the permission under gear → **Shortcuts**. An orange dot on the gear means it's missing.
+- **The brightness keys don't change the monitor:** move the mouse onto it, and check the permission under gear → **Displays**.
 - **A monitor says "Not available":** turn on **DDC/CI** in its own menu, or try another cable or port. Docks and adapters can
   block it too.
 - **Keyboard/mouse missing:** check that `pmset -g accps` lists it; some accessories don't report a battery level to macOS.

@@ -6,6 +6,7 @@ struct SoundPage: View {
     @ObservedObject var microphones: SoundDevices
     @ObservedObject var speakers: SoundDevices
     @ObservedObject var volumes: AppVolumes
+    let mute: MicrophoneMute
 
     @Environment(\.isWide) private var isWide
 
@@ -14,13 +15,13 @@ struct SoundPage: View {
             HStack(alignment: .top, spacing: 0) {
                 apps.frame(width: 268)
                 DevicePicker(title: "Speakers", devices: speakers).frame(maxWidth: .infinity)
-                DevicePicker(title: "Microphone", devices: microphones).frame(maxWidth: .infinity)
+                DevicePicker(title: "Microphone", devices: microphones, mute: mute).frame(maxWidth: .infinity)
             }
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 apps
                 DevicePicker(title: "Speakers", devices: speakers)
-                DevicePicker(title: "Microphone", devices: microphones)
+                DevicePicker(title: "Microphone", devices: microphones, mute: mute)
             }
         }
     }
@@ -183,6 +184,7 @@ private struct AppVolumeRow: View {
 private struct DevicePicker: View {
     let title: String
     @ObservedObject var devices: SoundDevices
+    var mute: MicrophoneMute?
     @Environment(\.isWide) private var isWide
 
     var body: some View {
@@ -219,6 +221,39 @@ private struct DevicePicker: View {
                     .help(isWide ? device.name : "")
                     .accessibilityAddTraits(isCurrent ? .isSelected : [])
                 }
+                if let mute { MuteRow(mute: mute) }
             }
+    }
+}
+
+/// Mutes all microphones; red while they are.
+private struct MuteRow: View {
+    @ObservedObject var mute: MicrophoneMute
+
+    private var note: String? {
+        mute.isMuted && !mute.stillOn.isEmpty ? "Except \(mute.stillOn.formatted())" : nil
+    }
+
+    var body: some View {
+        Button { mute.toggle() } label: {
+            HStack(spacing: 10) {
+                Image(systemName: mute.isMuted ? "mic.slash.fill" : "mic.fill").font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(mute.isMuted ? .white : .primary)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(mute.isMuted ? AnyShapeStyle(.red) : AnyShapeStyle(.primary.opacity(0.1))))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(mute.isMuted ? "Muted" : "Mute").font(.system(size: 12.5, weight: mute.isMuted ? .medium : .regular))
+                    if let note { Text(note).font(.system(size: 10)).foregroundStyle(.orange).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 7)
+            .frame(height: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PanelButtonStyle(shape: .row))
+        .help(note ?? (mute.isMuted ? "Turn the microphones on again" : "Mute all microphones"))
+        .accessibilityLabel("Mute microphones")
+        .accessibilityAddTraits(mute.isMuted ? .isSelected : [])
     }
 }

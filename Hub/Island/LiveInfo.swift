@@ -4,15 +4,16 @@ import Combine
 import CoreAudio
 import SwiftUI
 
-/// Something shown beside the closed notch for a few seconds: a symbol on the left, a level on the right.
+/// Something shown beside the closed notch for a few seconds: a symbol on the left, a level or mark on the right.
 struct Notice: Equatable {
     let symbol: String
-    /// nil shows a checkmark: connected, but the level isn't known.
+    /// nil shows `mark`: done or connected, but there's no level.
     var level: Int?
     let color: Color
+    var mark = "checkmark"
 }
 
-/// Tells the island about the charger, headphones, low and full batteries, and files waiting to be pasted.
+/// Tells the island about the charger, headphones, low and full batteries, brightness keys, the microphone and cut files.
 @MainActor
 final class LiveInfo {
     private let hub: HubController
@@ -23,12 +24,14 @@ final class LiveInfo {
     private var waiting: [Notice] = []
     private var showing: Task<Void, Never>?
     private static let duration: Duration = .seconds(4)
+    private let microphone: MicrophoneMute
 
     static var isOn: Bool { UserDefaults.standard.object(forKey: "liveInfo") as? Bool ?? true }
 
     init(hub: HubController, extras: Extras, model: IslandModel) {
         self.hub = hub
         self.model = model
+        microphone = extras.microphone
         hub.reminders.onRemind = { [weak self] item, isFull in
             self?.show(Notice(symbol: item.symbol, level: item.level, color: isFull ? LevelBand.good.color : LevelBand.low.color))
         }
@@ -41,6 +44,21 @@ final class LiveInfo {
         .store(in: &subscriptions)
         extras.$keys.map { $0?.$cutFileCount.eraseToAnyPublisher() ?? Just(0).eraseToAnyPublisher() }.switchToLatest()
             .removeDuplicates().sink { [weak model] in model?.cutFileCount = $0 }.store(in: &subscriptions)
+        extras.$displays.map { $0?.keyChanges.eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher() }.switchToLatest()
+            .sink { [weak self] in
+                self?.showNow(Notice(symbol: "sun.max.fill", level: Int(($0 * 100).rounded()), color: .white))
+            }
+            .store(in: &subscriptions)
+        microphone.$isMuted.sink { [weak model] in model?.isMicrophoneMuted = $0 }.store(in: &subscriptions)
+        microphone.onToggle = { [weak self] worked in
+            guard let self else { return }
+            if !worked {
+                showNow(Notice(symbol: "mic.fill", color: .orange, mark: "exclamationmark.triangle.fill"))
+            } else {
+                // While muted that shows by itself, without a notice in front of it.
+                showNow(microphone.isMuted ? nil : Notice(symbol: "mic.fill", color: LevelBand.good.color))
+            }
+        }
         headphones = Set(Self.findHeadphones().keys)
         devices = ChangeListener(.system, kAudioHardwarePropertyDevices) { [weak self] in self?.devicesChanged() }
     }
@@ -49,6 +67,8 @@ final class LiveInfo {
         subscriptions = []
         devices?.stop()
         hub.reminders.onRemind = nil
+        microphone.onToggle = { _ in }
+        model.isMicrophoneMuted = false
         showing?.cancel()
         waiting = []
         model.notice = nil
@@ -59,15 +79,34 @@ final class LiveInfo {
     func show(_ notice: Notice) {
         guard Self.isOn, !model.isOpen, !waiting.contains(notice), model.notice != notice else { return }
         waiting.append(notice)
-        guard showing == nil else { return }
+        if showing == nil { showWaiting() }
+    }
+
+    /// The answer to a key press: right away, before anything that's waiting.
+    private func showNow(_ notice: Notice?) {
+        guard Self.isOn, !model.isOpen else { return }
+        showing?.cancel()
+        model.notice = notice
+        showWaiting(after: .seconds(1.5))
+    }
+
+    private func showWaiting(after pause: Duration? = nil) {
         showing = Task { [weak self] in
+            // A cancelled one has been replaced, so it mustn't touch what's shown now.
+            if let pause {
+                try? await Task.sleep(for: pause)
+                guard !Task.isCancelled else { return }
+                self?.model.notice = nil
+                try? await Task.sleep(for: .milliseconds(500))
+            }
             while let self, !Task.isCancelled, !waiting.isEmpty {
                 model.notice = waiting.removeFirst()
                 try? await Task.sleep(for: Self.duration)
+                guard !Task.isCancelled else { return }
                 model.notice = nil
                 try? await Task.sleep(for: .milliseconds(500))
             }
-            self?.showing = nil
+            if !Task.isCancelled { self?.showing = nil }
         }
     }
 

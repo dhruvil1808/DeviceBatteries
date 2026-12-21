@@ -96,8 +96,13 @@ struct BatteryRow: View {
     var ringSize: CGFloat = 34
     /// Point out a battery that needs charging, in words and red.
     var isAlert = false
+    /// Added to the status.
+    var extra: String?
 
-    private var status: String? { statusText(item, now: now, isAlert: isAlert) }
+    private var status: String? {
+        let parts = [statusText(item, now: now, isAlert: isAlert), extra].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 
     var body: some View {
         HStack(spacing: 10) {

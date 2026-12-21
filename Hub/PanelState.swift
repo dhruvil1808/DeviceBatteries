@@ -7,6 +7,8 @@ struct PanelState {
     @Binding var batteriesOn: Bool
     let items: [DisplayItem]
     let now: Date
+    /// "5h left", for the Mac's own battery.
+    let timeLeft: String?
     @Binding var openAtLogin: Bool
     @Binding var iconShowsPercentage: Bool
     @Binding var lowBatteryLimit: LowBatteryLimit
@@ -36,6 +38,7 @@ struct PanelState {
             case .batteries: batteriesOn
             case .sound: extras.sound != nil
             case .shortcuts: extras.keys != nil
+            case .displays: extras.displays != nil
             }
         }
     }

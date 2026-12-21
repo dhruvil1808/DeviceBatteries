@@ -9,6 +9,8 @@ let extrasLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "MacExtras", c
 /// permission they don't need.
 @MainActor
 final class Extras: ObservableObject {
+    let awake = KeepAwake()
+    let microphone = MicrophoneMute()
     @Published private(set) var sound: Sound?
     @Published private(set) var keys: KeyListener?
     @Published private(set) var displays: Displays?
@@ -37,7 +39,7 @@ final class Extras: ObservableObject {
     private func update() {
         if isSoundOn, sound == nil { sound = Sound() }
         if !isSoundOn, let old = sound { old.stop(); sound = nil }
-        if areShortcutsOn, keys == nil { keys = KeyListener() }
+        if areShortcutsOn, keys == nil { keys = KeyListener { [microphone] in microphone.toggle() } }
         if !areShortcutsOn, let old = keys { old.stop(); keys = nil }
         if areDisplaysOn, displays == nil {
             let new = Displays()
@@ -45,6 +47,7 @@ final class Extras: ObservableObject {
             new.$monitors.combineLatest(new.$keyboard) { !$0.isEmpty || $1 != nil }.removeDuplicates().assign(to: &$hasDisplays)
         }
         if !areDisplaysOn, let old = displays { old.stop(); displays = nil }
+        if sound == nil, keys == nil { microphone.set(false) }   // nothing left to turn it on again with
     }
 }
 
