@@ -6,6 +6,8 @@ struct HubPanel: View {
     let items: [DisplayItem]
     let now: Date
     @Binding var openAtLogin: Bool
+    @Binding var batteryCheck: BatteryCheck
+    @Binding var lowPowerCheck: LowPowerCheck
     let onRefresh: () -> Void
     let onMove: (_ id: String, _ index: Int) -> Void
     let onQuit: () -> Void
@@ -100,6 +102,18 @@ struct HubPanel: View {
         .controlSize(.mini)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+
+        Divider()
+
+        FrequencyRow(title: "Battery and charging", selection: $batteryCheck, choices: BatteryCheck.allCases, name: \.title,
+                     note: "How often to check levels and ⚡ on other devices. This Mac updates by itself.",
+                     warning: batteryCheck.usesMoreBattery ? "Uses more battery on your iPhone, iPad and Mac." : nil)
+
+        Divider()
+
+        FrequencyRow(title: "Low Power Mode", selection: $lowPowerCheck, choices: LowPowerCheck.allCases, name: \.title,
+                     note: lowPowerCheck.note,
+                     warning: lowPowerCheck.usesMoreBattery ? "Uses more battery on your iPhone and iPad." : nil)
     }
 
     private func headerButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -110,6 +124,67 @@ struct HubPanel: View {
         .buttonStyle(.borderless)
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+/// A setting for how often something is checked, with a warning when the choice costs battery.
+private struct FrequencyRow<Choice: Hashable>: View {
+    let title: String
+    @Binding var selection: Choice
+    let choices: [Choice]
+    let name: (Choice) -> String
+    let note: String
+    let warning: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).font(.system(size: 13)).lineLimit(1)
+                Spacer(minLength: 4)
+                Picker(title, selection: $selection) {
+                    ForEach(choices, id: \.self) { Text(name($0)).tag($0) }
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+            }
+            Text(note)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let warning {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.orange)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+}
+
+private extension BatteryCheck {
+    var title: String {
+        switch self {
+        case .seconds15: "Every 15 sec"
+        case .seconds30: "Every 30 sec"
+        case .minute: "Every minute"
+        case .minutes5: "Every 5 min"
+        }
+    }
+}
+
+private extension LowPowerCheck {
+    var title: String {
+        switch self {
+        case .off: "Off"
+        default: "Every \(rawValue) min"
+        }
+    }
+
+    var note: String {
+        self == .off ? "iPhone, iPad and Apple Watch aren't checked, so their rings won't turn yellow."
+            : "How often to check iPhone, iPad and Apple Watch. Each check reads the device's log for up to 45 seconds."
     }
 }
 

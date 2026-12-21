@@ -16,7 +16,7 @@ Mac, iPhone, iPad, Apple Watch, AirPods and Bluetooth accessories — styled lik
 
 ## Features
 - **Desktop widget** in small, medium and large sizes, light and dark mode.
-- **Menu bar panel** (Batteries Hub) listing every device, with refresh and settings.
+- **Menu bar panel** (Batteries Hub) listing every device, with refresh and settings (how often to check, Open at Login).
 - **Your order:** click ↑↓ in the panel and drag batteries up or down. Small and medium widgets show the first 4, large the first 6.
 - **Mac + Bluetooth** (AirPods left/right/case, keyboards, mice that report a level): updates within about a minute.
 - **iPhone, iPad, Apple Watch** over Wi-Fi, while they're on the same network as your Mac — no iOS app to install.
@@ -69,8 +69,8 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | Source | How | Freshness |
 |---|---|---|
 | Mac | IOKit power-source notifications | live |
-| AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` + IOKit accessory power sources, every 60 s | ~1 min (last known level when disconnected) |
-| iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; checks every 15 s, reads each device at most once a minute; the Watch is read through its iPhone. Low Power Mode comes from the device's log, about every 10 min | whenever the device answers (locked phones answer now and then) |
+| AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` + IOKit accessory power sources, every minute by default | ~1 min (last known level when disconnected) |
+| iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode comes from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
 
 - `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
 - `Hub/` — menu bar app: collects readings, writes them to the App Group shared with the widget.
@@ -83,8 +83,9 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - The Hub runs outside the app sandbox (needed to read Bluetooth info and run its helper), with the hardened runtime enabled.
   The widget is sandboxed.
 - Only iPhones and iPads that already trust this Mac are contacted, and they're only asked for name, model and battery.
-- iOS doesn't answer questions about Low Power Mode, so about every 10 minutes the app listens to the log of the device's
+- iOS doesn't answer questions about Low Power Mode, so every 10 minutes the app listens to the log of the device's
   home screen process for up to 45 seconds. It keeps only device names and on/off, and discards everything else.
+  You can change how often, or turn it off, in the panel's settings.
 - The `DeviceReader` helper may load Homebrew's libimobiledevice, so library validation is off for that helper only.
 - Device names and levels appear in the Mac's own system log, for troubleshooting.
 

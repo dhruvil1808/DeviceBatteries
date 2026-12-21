@@ -29,4 +29,14 @@ final class LowPowerTests: XCTestCase {
         // An hour without news: don't keep claiming it.
         XCTAssertEqual(tracker.apply(to: [reading("iPhone")], now: t0 + 3601).map(\.isLowPower), [nil])
     }
+
+    // After a restart, stored rows say what was last known until the next check.
+    func testTrackerRestoresStoredRows() {
+        var stored = reading("iPhone"), mac = reading("Mac")
+        stored.isLowPower = true
+        mac.id = "mac"; mac.isLowPower = true
+        let tracker = LowPowerTracker(stored: [stored, mac, reading("iPad")])
+        XCTAssertEqual(tracker.apply(to: [reading("iPhone"), reading("iPad")], now: t0 + 60).map(\.isLowPower), [true, nil])
+        XCTAssertEqual(tracker.apply(to: [reading("iPhone")], now: t0 + 3601).map(\.isLowPower), [nil])
+    }
 }
