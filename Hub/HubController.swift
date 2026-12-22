@@ -20,7 +20,7 @@ final class HubController: ObservableObject {
             do { try batterySwitch?.set(isOn) } catch {
                 log.error("saving the batteries switch failed: \(error.localizedDescription, privacy: .public)")
             }
-            if isOn { start() } else { stop() }
+            if isOn { start(); readHealth() } else { stop() }
             log.info("batteries turned \(self.isOn ? "on" : "off", privacy: .public)")
             WidgetCenter.shared.reloadAllTimelines()
         }
@@ -105,6 +105,7 @@ final class HubController: ObservableObject {
 
     /// system_profiler takes a moment, so it runs in the background.
     private func readHealth() {
+        guard isOn else { return }   // the batteries are turned off
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")

@@ -13,7 +13,7 @@ a window switcher, brightness of your monitors, and a shelf for files.</p>
 It started as a battery widget, so this project and the widget are still called **Device Batteries**.
 
 ## Features
-Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear → **General**.
+Turn Batteries, Sound, Shortcuts, Displays, the Shelf, Keep Awake, the timer and cleaning on or off under gear → **General**.
 
 ### In the notch or the menu bar
 - **Home:** the app always opens here, with the first four batteries in your order (besides the Mac's), the song or the apps
@@ -39,7 +39,8 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
   - Scissors while cut files wait to be pasted, a red microphone while you're muted, and the player's icon with a moving
     waveform while a song plays in Spotify or Music.
 
-  Gear → **General** → **Live Info** turns it off.
+  Gear → **General** → **Live Info** turns it all off, and gear → **Live Info** has a switch for each one, including
+  whether MacExtras takes the volume keys.
 - **Menu bar:** a battery icon and a taller panel instead. Choose with gear → **General** → **Show In**. Macs without a notch
   start with this; if you pick the notch there, it's a small black tab at the top of the screen.
 - **Keep Awake:** the cup on Home. It stops your Mac and its screen from going to sleep by themselves, for

@@ -3,7 +3,7 @@ import BatteryCore
 
 /// The pages of the settings.
 enum SettingsPage: Int, CaseIterable, SwitcherPage {
-    case general, batteries, sound, shortcuts, displays
+    case general, batteries, sound, shortcuts, displays, liveInfo
 
     var title: String {
         switch self {
@@ -12,6 +12,7 @@ enum SettingsPage: Int, CaseIterable, SwitcherPage {
         case .sound: "Sound"
         case .shortcuts: "Shortcuts"
         case .displays: "Displays"
+        case .liveInfo: "Live Info"
         }
     }
 
@@ -22,6 +23,7 @@ enum SettingsPage: Int, CaseIterable, SwitcherPage {
         case .sound: "speaker.wave.2.fill"
         case .shortcuts: "command"
         case .displays: "sun.max.fill"
+        case .liveInfo: "sparkles"
         }
     }
 }
@@ -80,6 +82,7 @@ struct SettingsContent: View {
             case .sound: if let sound = extras.sound { SoundSettings(sound: sound).page(2).transition(fade) }
             case .shortcuts: if let keys = extras.keys { ShortcutsSettings(keys: keys).page(3).transition(fade) }
             case .displays: if let displays = extras.displays { DisplaysSettings(keys: displays.keys).page(4).transition(fade) }
+            case .liveInfo: LiveInfoSettings().page(5).transition(fade)
             }
         }
     }
@@ -97,7 +100,7 @@ struct SettingsContent: View {
                     if place == .notch {
                         RowDivider()
                         SwitchRow(title: "Live Info", symbol: "sparkles", color: .indigo, isOn: $showsLiveInfo)
-                            .help("Shows the charger, headphones, low batteries and cut files beside the notch")
+                            .help("Shows the volume, the song, the timer and more beside the notch. Its own page has a switch for each.")
                     }
                 }
                 // The menu bar's design has it on the main page.
@@ -117,6 +120,13 @@ struct SettingsContent: View {
                     SwitchRow(title: "Shelf", symbol: "tray.fill", color: .teal, isOn: $extras.isShelfOn)
                         .help("Keeps files you drag onto the notch")
                 }
+                RowDivider()
+                SwitchRow(title: "Keep Awake", symbol: "cup.and.saucer.fill", color: .brown, isOn: $extras.isAwakeOn)
+                RowDivider()
+                SwitchRow(title: "Timer", symbol: "timer", color: .orange, isOn: $extras.isTimerOn)
+                RowDivider()
+                SwitchRow(title: "Cleaning", symbol: "bubbles.and.sparkles.fill", color: .cyan, isOn: $extras.isCleaningOn)
+                    .help("Blocks the keyboard and trackpad to wipe them")
             }
         }
     }

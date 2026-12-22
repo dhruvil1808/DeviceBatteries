@@ -56,6 +56,12 @@ struct IslandView: View {
     @State private var isHovering = false
     @State private var panelHeight: CGFloat = 0
     @AppStorage("liveInfo") private var showsLiveInfo = true
+    @AppStorage(LiveItem.song.key) private var showsSong = true
+    @AppStorage(LiveItem.timer.key) private var showsTimer = true
+    @AppStorage(LiveItem.camera.key) private var showsCamera = true
+    @AppStorage(LiveItem.microphone.key) private var showsMicrophone = true
+    @AppStorage(LiveItem.awake.key) private var showsAwake = true
+    @AppStorage(LiveItem.cut.key) private var showsCut = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What's beside the closed notch: the most pressing first.
@@ -67,12 +73,13 @@ struct IslandView: View {
         guard showsLiveInfo, !model.isOpen else { return nil }
         if let notice = model.notice { return .notice(notice) }
         if let screenshot = model.screenshot { return .screenshot(screenshot) }
-        if model.isTimerDone { return .timerDone }
-        if model.isMicrophoneMuted { return .muted }
-        if model.isCameraOn { return .camera }
-        if let end = model.timerEnd { return .timer(end) }
-        if model.cutFileCount > 0 { return .cut(model.cutFileCount) }
-        if let player = model.song { return .song(player) }
+        if model.isTimerDone, showsTimer { return .timerDone }
+        if model.isMicrophoneMuted, showsMicrophone { return .muted }
+        if model.isCameraOn, showsCamera { return .camera }
+        if let end = model.timerEnd, showsTimer { return .timer(end) }
+        if model.cutFileCount > 0, showsCut { return .cut(model.cutFileCount) }
+        if let player = model.song, showsSong { return .song(player) }
+        guard showsAwake else { return nil }
         switch model.awake {
         case .off: return nil
         case .on: return .awake(nil)

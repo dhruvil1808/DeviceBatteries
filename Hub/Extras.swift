@@ -12,6 +12,16 @@ final class Extras: ObservableObject {
     let awake = KeepAwake()
     let timer = CountdownTimer()
     let cleaning = CleaningMode()
+    /// Turned off, they're on neither Home nor beside the gear.
+    @Published var isAwakeOn = UserDefaults.standard.object(forKey: "awakeOn") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(isAwakeOn, forKey: "awakeOn"); if !isAwakeOn { awake.stop() } }
+    }
+    @Published var isTimerOn = UserDefaults.standard.object(forKey: "timerOn") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(isTimerOn, forKey: "timerOn"); if !isTimerOn { timer.stop() } }
+    }
+    @Published var isCleaningOn = UserDefaults.standard.object(forKey: "cleaningOn") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(isCleaningOn, forKey: "cleaningOn") }
+    }
     let microphone = MicrophoneMute()
     @Published private(set) var sound: Sound?
     @Published private(set) var keys: KeyListener?

@@ -110,9 +110,9 @@ struct HubPanel: View {
                 if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: state.onRefresh) }
                 if shownPage == .home { headerButton("slider.horizontal.3", "Customize Home") { isEditing = true } }
                 // Only when Home doesn't have them: it's one click away, and the closed notch shows how they are.
-            if isOffHome(.cleaning) { CleaningMenu(cleaning: extras.cleaning) }
-            if isOffHome(.timer) { TimerMenu(timer: extras.timer) }
-            if isOffHome(.awake) { KeepAwakeMenu(awake: extras.awake) }
+            if extras.isCleaningOn, isOffHome(.cleaning) { CleaningMenu(cleaning: extras.cleaning) }
+            if extras.isTimerOn, isOffHome(.timer) { TimerMenu(timer: extras.timer) }
+            if extras.isAwakeOn, isOffHome(.awake) { KeepAwakeMenu(awake: extras.awake) }
                 headerButton("gearshape", "Settings") { settingsPage = .general }
                     .keyboardShortcut(",")
                     .overlay(alignment: .topTrailing) {

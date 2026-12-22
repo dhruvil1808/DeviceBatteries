@@ -162,9 +162,9 @@ struct NotchPanel: View {
             }
             if shownPage == .home { NotchButton(symbol: "slider.horizontal.3", label: "Customize Home") { isEditing = true } }
             // Only when Home doesn't have them: it's one click away, and the closed notch shows how they are.
-            if isOffHome(.cleaning) { CleaningMenu(cleaning: extras.cleaning) }
-            if isOffHome(.timer) { TimerMenu(timer: extras.timer) }
-            if isOffHome(.awake) { KeepAwakeMenu(awake: extras.awake) }
+            if extras.isCleaningOn, isOffHome(.cleaning) { CleaningMenu(cleaning: extras.cleaning) }
+            if extras.isTimerOn, isOffHome(.timer) { TimerMenu(timer: extras.timer) }
+            if extras.isAwakeOn, isOffHome(.awake) { KeepAwakeMenu(awake: extras.awake) }
             NotchButton(symbol: "gearshape", label: "Settings") { isEditing = false; settingsPage = .general }
                 .keyboardShortcut(",")
                 .overlay(alignment: .topTrailing) { if let keys = extras.keys { PermissionDot(keys: keys).offset(x: -6, y: 3) } }

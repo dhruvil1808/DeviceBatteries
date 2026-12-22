@@ -120,7 +120,8 @@ final class VolumeKeys {
     }
 
     private func update() {
-        if AXIsProcessTrusted(), LiveInfo.isOn { if tap == nil { start() } } else { removeTap() }
+        let wanted = LiveInfo.isOn && LiveItem.volume.isOn && LiveItem.volumeKeys.isOn
+        if wanted, AXIsProcessTrusted() { if tap == nil { start() } } else { removeTap() }
     }
 
     private func start() {

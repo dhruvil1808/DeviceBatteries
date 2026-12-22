@@ -47,7 +47,9 @@ struct PanelState {
             case .displays: extras.displays != nil && extras.hasDisplays
             case .shelf: pages(extras).contains(.shelf)
             case .microphone: extras.sound != nil || extras.keys != nil   // muting belongs to these two
-            case .awake, .timer, .cleaning: true
+            case .awake: extras.isAwakeOn
+            case .timer: extras.isTimerOn
+            case .cleaning: extras.isCleaningOn
             }
         }
     }
@@ -60,6 +62,7 @@ struct PanelState {
             case .sound: extras.sound != nil
             case .shortcuts: extras.keys != nil
             case .displays: extras.displays != nil
+            case .liveInfo: UserDefaults.standard.showIn != AppPlace.menuBar.rawValue   // only the notch has it
             }
         }
     }

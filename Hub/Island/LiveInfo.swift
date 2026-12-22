@@ -42,6 +42,7 @@ final class LiveInfo {
         volumeKeys = VolumeKeys(volume: volume)
         volumeKeys.takesKeys = { [weak model] in model?.isOpen == false }
         volume.onChange = { [weak self] level, isMuted in
+            guard LiveItem.volume.isOn else { return }
             let percent = Int((level * 100).rounded())
             if isMuted || percent == 0 {
                 self?.showNow(Notice(symbol: "speaker.slash.fill", color: .white, text: isMuted ? "Muted" : nil))
@@ -52,7 +53,7 @@ final class LiveInfo {
         }
         camera.onChange = { [weak model] in model?.isCameraOn = $0 }
         model.isCameraOn = camera.isOn
-        screenshots.onNew = { [weak self] in self?.showScreenshot($0, shelf: extras.shelf) }
+        screenshots.onNew = { [weak self] in if LiveItem.screenshots.isOn { self?.showScreenshot($0, shelf: extras.shelf) } }
         model.onScreenshot = { screenshot in
             if let shelf = extras.shelf, UserDefaults.standard.bool(forKey: "welcomed") {
                 shelf.add([screenshot.url])
@@ -70,18 +71,20 @@ final class LiveInfo {
         .store(in: &subscriptions)
         extras.awake.$state.sink { [weak model] in model?.awake = $0 }.store(in: &subscriptions)
         hub.reminders.onRemind = { [weak self] item, isFull in
+            guard LiveItem.batteries.isOn else { return }
             self?.show(Notice(symbol: item.symbol, level: item.level, color: isFull ? LevelBand.good.color : LevelBand.low.color))
         }
         // The first value is only how things are at launch.
         hub.$isPluggedIn.removeDuplicates().dropFirst().filter { $0 }.sink { [weak self] _ in
             // The reading that comes with it is already in place.
-            guard let level = self?.hub.readings.first(where: { $0.kind == .mac })?.level else { return }
+            guard LiveItem.charger.isOn, let level = self?.hub.readings.first(where: { $0.kind == .mac })?.level else { return }
             self?.show(Notice(symbol: "battery.100percent.bolt", level: level, color: LevelBand.good.color))
         }
         .store(in: &subscriptions)
         extras.$keys.map { $0?.$cutFileCount.eraseToAnyPublisher() ?? Just(0).eraseToAnyPublisher() }.switchToLatest()
             .removeDuplicates().sink { [weak model] in model?.cutFileCount = $0 }.store(in: &subscriptions)
         extras.$displays.map { $0?.keyChanges.eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher() }.switchToLatest()
+            .filter { _ in LiveItem.brightness.isOn }
             .sink { [weak self] in
                 self?.showNow(Notice(symbol: "sun.max.fill", level: Int(($0 * 100).rounded()), color: .white))
             }
@@ -193,7 +196,7 @@ final class LiveInfo {
         let found = Self.findHeadphones()
         let new = found.filter { !headphones.contains($0.key) }
         headphones = Set(found.keys)
-        for name in new.values where hub.isOn { announce(name, since: .now) }
+        for name in new.values where hub.isOn && LiveItem.headphones.isOn { announce(name, since: .now) }
     }
 
     /// The level comes from Bluetooth, which can take a moment to know it.
