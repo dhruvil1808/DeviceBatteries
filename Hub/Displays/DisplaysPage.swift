@@ -154,10 +154,9 @@ private struct BrightnessRow: View {
     let onChange: (Double) -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            slider.opacity(unavailable == nil ? 1 : 0.6)
-            if let automatic { AutoButton(automatic: automatic, height: 38) }
-        }
+        slider.opacity(unavailable == nil ? 1 : 0.6)
+            // Above the slider, so a click doesn't change the level.
+            .overlay(alignment: .trailing) { automatic.map { AutoButton(automatic: $0, height: 22, isRound: true).padding(.trailing, 9) } }
     }
 
     private var slider: some View {
@@ -166,7 +165,7 @@ private struct BrightnessRow: View {
                 ScreenDrawing(kind: kind, level: unavailable == nil ? level : 0).frame(height: 62).scaleEffect(0.29).frame(width: 40, height: 20)
                 Text(name).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 6)
-                Text(unavailable ?? "\(Int((level * 100).rounded()))%").font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary).padding(.trailing, 12)
+                Text(unavailable ?? "\(Int((level * 100).rounded()))%").font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary).padding(.trailing, automatic == nil ? 12 : 38)
             }
         }
     }
@@ -184,22 +183,15 @@ struct AutoBrightness {
 private struct AutoButton: View {
     let automatic: AutoBrightness
     let height: CGFloat
+    /// Just an "A" in a circle, to sit inside a row.
+    var isRound = false
     @State private var isHovering = false
 
     var body: some View {
         let isOn = automatic.isOn
         let tint: Color = automatic.isBlocking ? .orange : .accentColor
         Button { automatic.set(!isOn) } label: {
-            HStack(spacing: 3) {
-                Image(systemName: "a.circle\(isOn ? ".fill" : "")").font(.system(size: 11, weight: .semibold))
-                Text("Auto").font(.system(size: 11, weight: .semibold))
-            }
-            .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-            .padding(.horizontal, 9)
-            .frame(height: height)
-            .background(RoundedRectangle(cornerRadius: height > 30 ? 10 : 8)
-                .fill(isOn ? AnyShapeStyle(tint.opacity(isHovering ? 0.85 : 1)) : AnyShapeStyle(.primary.opacity(isHovering ? 0.12 : 0.06))))
-            .contentShape(RoundedRectangle(cornerRadius: 8))
+            if isRound { round(isOn: isOn, tint: tint) } else { wide(isOn: isOn, tint: tint) }
         }
         .buttonStyle(.plain)
         .fixedSize()
@@ -210,5 +202,33 @@ private struct AutoButton: View {
         .accessibilityLabel("Automatic brightness")
         .accessibilityValue(isOn ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
+    }
+
+    private func round(isOn: Bool, tint: Color) -> some View {
+        Text("A").font(.system(size: 11, weight: .bold, design: .rounded))
+            .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+            .frame(width: height, height: height)
+            .background {
+                if isOn {
+                    Circle().fill(tint.opacity(isHovering ? 0.85 : 1))
+                } else {
+                    Circle().strokeBorder(.secondary.opacity(isHovering ? 0.9 : 0.6), lineWidth: 1.2)
+                        .background(Circle().fill(.primary.opacity(isHovering ? 0.08 : 0)))
+                }
+            }
+            .contentShape(Circle())
+    }
+
+    private func wide(isOn: Bool, tint: Color) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: "a.circle\(isOn ? ".fill" : "")").font(.system(size: 11, weight: .semibold))
+            Text("Auto").font(.system(size: 11, weight: .semibold))
+        }
+        .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+        .padding(.horizontal, 9)
+        .frame(height: height)
+        .background(RoundedRectangle(cornerRadius: height > 30 ? 10 : 8)
+            .fill(isOn ? AnyShapeStyle(tint.opacity(isHovering ? 0.85 : 1)) : AnyShapeStyle(.primary.opacity(isHovering ? 0.12 : 0.06))))
+        .contentShape(RoundedRectangle(cornerRadius: 8))
     }
 }
