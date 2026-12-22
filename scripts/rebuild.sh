@@ -36,9 +36,15 @@ export TEAM_ID BUNDLE_PREFIX
 echo "Building with team $TEAM_ID, bundle prefix $BUNDLE_PREFIX"
 mkdir -p build
 xcodegen generate --quiet
+# Put together anew each time: Xcode sometimes keeps an old copy of the helper inside.
+rm -rf build/Build/Products/Release/MacExtras.app
 xcodebuild -project DeviceBatteries.xcodeproj -scheme MacExtras -configuration Release \
   -destination 'platform=macOS' -derivedDataPath build -allowProvisioningUpdates build \
   > build/last-build.log 2>&1 || { tail -20 build/last-build.log; exit 1; }
+if ! cmp -s build/Build/Products/Release/DeviceReader build/Build/Products/Release/MacExtras.app/Contents/MacOS/DeviceReader; then
+  echo "The helper inside the app isn't the one just built. Delete the build folder and run this script again."
+  exit 1
+fi
 pkill -x MacExtras 2>/dev/null || true
 pkill -x BatteriesHub 2>/dev/null || true   # the app's name before it got sound and shortcuts
 mkdir -p ~/Applications

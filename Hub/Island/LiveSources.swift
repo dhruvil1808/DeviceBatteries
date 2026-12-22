@@ -237,13 +237,21 @@ final class ScreenshotWatch {
 
     init() {
         query.predicate = NSPredicate(format: "kMDItemIsScreenCapture == 1 AND kMDItemContentCreationDate >= %@", start as NSDate)
-        query.searchScopes = [NSMetadataQueryLocalComputerScope]
+        query.searchScopes = Self.folders   // not the whole Mac: Spotlight would check contacts and calendars too
         observer = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidUpdate, object: query, queue: .main) { [weak self] note in
             let added = note.userInfo?[NSMetadataQueryUpdateAddedItemsKey] as? [NSMetadataItem] ?? []
             let paths = added.compactMap { $0.value(forAttribute: NSMetadataItemPathKey) as? String }
             MainActor.assumeIsolated { self?.found(paths) }
         }
         query.start()
+    }
+
+    /// Where screenshots are saved: the Desktop unless changed in the Screenshot app's options.
+    private static var folders: [URL] {
+        let desktop = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
+        guard let location = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location") else { return [desktop] }
+        let chosen = URL(fileURLWithPath: (location as NSString).expandingTildeInPath, isDirectory: true)
+        return chosen.standardizedFileURL == desktop.standardizedFileURL ? [desktop] : [chosen, desktop]
     }
 
     func stop() {

@@ -20,7 +20,7 @@ wait for the person to confirm. Never ask for their Apple ID password.
 6. **Build and install:** `scripts/rebuild.sh`. It takes a few minutes, replaces `~/Applications/MacExtras.app`, and
    restarts the app. Problems are explained in its output; the full build log is `build/last-build.log`.
    **Person:** if macOS asks to use a signing key, enter the Mac password and choose **Always Allow**.
-7. **Check it runs:** `pgrep -x MacExtras` prints a process id, and this lists the batteries found:
+7. **Check it runs:** `pgrep -x MacExtras` prints a process id, and this lists the kinds of batteries found:
    `/usr/bin/log show --last 5m --info --predicate 'category == "hub"' --style compact | tail -1`
 8. **Person:** right-click the desktop → **Edit Widgets…** → search **Device Batteries** → pick a size. Then click
    the notch (without one: the battery icon in the menu bar) → gear → **Open at Login**.
@@ -31,7 +31,8 @@ wait for the person to confirm. Never ask for their Apple ID password.
     MacExtras. For sound, macOS asks the first time an app's volume or speakers are changed. **Displays** (brightness of
     screens, monitors and the keyboard) needs no permission, except for the brightness keys, which use the same one as shortcuts.
     **Shelf** (files dragged onto the notch) needs none. Pictures in the window switcher (gear → **Shortcuts** → **Show
-    Previews**) need Screen Recording, and macOS asks before the song's buttons can control Spotify or Music.
+    Previews**) need Screen Recording, and macOS asks before the song's buttons can control Spotify or Music. All permissions are
+    in [docs/permissions.md](docs/permissions.md).
 11. **Person, optional:** the sliders button on Home chooses what's on the app's first page.
 
 ### iPhone, iPad and Watch

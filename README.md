@@ -241,7 +241,10 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 - `SharedUI/` — the ring and row views used by both.
 
 ## Privacy & security
-- Everything stays on your Mac. The app opens no network ports and sends nothing anywhere.
+[docs/permissions.md](docs/permissions.md) lists each permission, what needs it, and what happens without it.
+
+- Everything stays on your Mac. The app opens no network ports and sends nothing about you anywhere. The only download is
+  a song's album art from Spotify, at the secure address Spotify gives.
 - The app runs outside the app sandbox (needed to read Bluetooth info, run its helper and handle shortcuts), with the hardened runtime enabled.
   The widget is sandboxed.
 - Only iPhones and iPads that already trust this Mac are contacted, and they're only asked for name, model and battery.
@@ -249,18 +252,18 @@ The Mac app is signed with your Apple Development certificate and has no provisi
   home screen process for up to 45 seconds. It keeps only device names, on/off and an Apple Pencil's
   battery, and discards everything else.
   You can change how often, or turn it off, under gear → **Batteries**.
-- The `DeviceReader` helper may load Homebrew's libimobiledevice, so library validation is off for that helper only.
+- The `DeviceReader` helper may load Homebrew's libimobiledevice, so library validation is off for that helper only. Any app can
+  change Homebrew's files, so the helper runs as a program of its own and can't use MacExtras's permissions.
 - **Shortcuts** and **Brightness Keys** only compare keys with the ones listed above; nothing you type is saved or logged.
 - **Sound** from an app whose volume or speakers you changed passes through this app on its way out, and is never recorded.
   Other apps' sound isn't touched.
-- **Now playing** only listens to Spotify and Music on this Mac. Album covers aren't shown, since Spotify's would have to come
-  from the internet.
+- **Now playing** only listens to Spotify and Music on this Mac.
 - **Window previews** are off until you turn them on. The pictures are only made while the switcher is open, stay in memory, and
   are never saved.
 - A few things use undocumented parts of macOS, so an update could break them: checking the sound permission, finding which app
   a helper process belongs to, locking the screen, opening the clipboard history, telling windows apart, and changing
   the brightness of screens and the keyboard, and their automatic brightness.
-- Device names and levels appear in the Mac's own system log, for troubleshooting.
+- The kinds of devices and their levels appear in the Mac's own system log, for troubleshooting; their names don't.
 
 ## Troubleshooting
 - **Widget says batteries are turned off:** turn on gear → **General** → **Batteries**.

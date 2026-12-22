@@ -108,20 +108,38 @@ final class WiFiDevicePoller {
         }
     }
 
+    /// Runs the helper as a program of its own, not on MacExtras's behalf: it loads Homebrew's library, which any app can
+    /// replace, so it mustn't inherit the permissions given to MacExtras (keyboard, screen recording, sound).
     private static func runHelper(_ arguments: [String], timeout: TimeInterval) -> (Data, Int32) {
-        let p = Process()
-        guard let url = Bundle.main.url(forAuxiliaryExecutable: "DeviceReader") else { return (Data(), 2) }
-        p.executableURL = url
-        p.arguments = arguments
+        guard let url = Bundle.main.url(forAuxiliaryExecutable: "DeviceReader"), let disclaim = disclaimResponsibility else { return (Data(), 2) }
         let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return (Data(), 2) }
-        let killer = DispatchWorkItem { if p.isRunning { p.terminate() } }
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
+        posix_spawn_file_actions_adddup2(&actions, pipe.fileHandleForWriting.fileDescriptor, 1)
+        posix_spawn_file_actions_addopen(&actions, 2, "/dev/null", O_WRONLY, 0)
+        var attributes: posix_spawnattr_t?
+        posix_spawnattr_init(&attributes)
+        defer { posix_spawnattr_destroy(&attributes) }
+        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT))   // no other open files
+        guard disclaim(&attributes, 1) == 0 else { return (Data(), 2) }
+        let argv = ([url.path] + arguments).map { strdup($0) } + [nil]
+        defer { argv.forEach { free($0) } }
+        var pid: pid_t = 0
+        let spawned = posix_spawn(&pid, url.path, &actions, &attributes, argv, environ)
+        try? pipe.fileHandleForWriting.close()
+        guard spawned == 0 else { return (Data(), 2) }
+        let killer = DispatchWorkItem { kill(pid, SIGTERM) }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        killer.cancel()
-        return (data, p.terminationReason == .exit ? p.terminationStatus : -1)
+        killer.cancel()   // before waiting: afterwards the id could belong to another program
+        var status: Int32 = 0
+        while waitpid(pid, &status, 0) == -1, errno == EINTR {}
+        return (data, status & 0x7f == 0 ? (status >> 8) & 0xff : -1)
     }
+
+    private static let disclaimResponsibility: (@convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32)? =
+        dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim")
+            .map { unsafeBitCast($0, to: (@convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32).self) }
 }

@@ -19,6 +19,10 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "2.3"
     CURRENT_PROJECT_VERSION: "5"
+  configs:
+    # Development signing would let debuggers attach to the installed app, and so use its permissions.
+    Release:
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
 targets:
   MacExtras:
     type: application

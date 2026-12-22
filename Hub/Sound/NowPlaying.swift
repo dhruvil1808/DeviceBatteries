@@ -109,7 +109,7 @@ final class NowPlaying: ObservableObject {
             guard PlayerEvents.permission(for: track.player, ask: false) == noErr else { return }
             let details = PlayerEvents.details(of: track.player, artwork: needsArtwork)
             var image = details.artwork.flatMap(NSImage.init(data:))
-            if image == nil, let url = details.artworkURL, let data = try? Data(contentsOf: url) { image = NSImage(data: data) }
+            if image == nil, let url = details.artworkURL, let data = Self.download(url) { image = NSImage(data: data) }
             DispatchQueue.main.async {
                 guard let self, self.track?.title == track.title else { return }
                 if let position = details.position, let duration = details.duration, duration > 0 {
@@ -119,6 +119,20 @@ final class NowPlaying: ObservableObject {
                 if needsArtwork { self.artwork = image; self.artworkFor = key }
             }
         }
+    }
+
+    /// Only from the web, with a time limit: the address comes from another app.
+    nonisolated private static func download(_ url: URL) -> Data? {
+        guard url.scheme == "https" else { return nil }
+        let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 5)
+        let done = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var result: Data?
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            if let data, data.count < 5_000_000, (response as? HTTPURLResponse)?.statusCode == 200 { result = data }
+            done.signal()
+        }.resume()
+        done.wait()
+        return result
     }
 
     func seek(to position: Double) {
