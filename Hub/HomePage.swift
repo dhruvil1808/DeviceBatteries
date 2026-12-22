@@ -89,18 +89,15 @@ private struct HomeBatteries: View {
         return ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             let isAlert = needsCharging(item, now: state.now)
             Button(action: onOpen) {
-                VStack(spacing: 4) {
-                    // The drawing with its level beside it, as on the Batteries page.
-                    HStack(spacing: isWide ? 6 : 4) {
-                        DeviceDrawing(item: item).scaleEffect(isWide ? 0.9 : 0.5)
-                            .frame(width: isWide ? 60 : 30, height: isWide ? 50 : 30)
-                        VStack(spacing: 0) {
-                            if item.isCharging == true { Image(systemName: "bolt.fill").font(.system(size: 10)).foregroundStyle(LevelBand.good.color) }
-                            Text("\(item.level)%").font(.system(size: isWide ? 13 : 11.5, weight: .semibold)).monospacedDigit().fixedSize()
-                                .foregroundStyle(isAlert ? AnyShapeStyle(LevelBand.low.color) : AnyShapeStyle(.primary))
-                        }
+                VStack(spacing: 2) {
+                    // The level on top, as on the Batteries page; side by side there's no room in a narrow tile.
+                    HStack(spacing: 2) {
+                        if item.isCharging == true { Image(systemName: "bolt.fill").font(.system(size: 10)).foregroundStyle(LevelBand.good.color) }
+                        Text("\(item.level)%").font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                            .foregroundStyle(isAlert ? AnyShapeStyle(LevelBand.low.color) : AnyShapeStyle(.primary))
                     }
                     .padding(.top, 6)
+                    DeviceDrawing(item: item).scaleEffect(isWide ? 0.9 : 0.8).frame(width: 60, height: isWide ? 50 : 44).padding(.vertical, 2)
                     Text(names[index]).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .padding(.horizontal, 3).padding(.bottom, 4)
