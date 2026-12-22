@@ -210,9 +210,8 @@ struct AppVolumeRow: View {
 
     /// The title stays empty until the player has said what it plays.
     private var shownSong: NowPlaying.Track? { song?.player.rawValue == app.id ? song : nil }
-    /// The song's buttons take the percent's place on hover; play stays while the song is paused.
-    private var showsAllButtons: Bool { shownSong != nil && isHovering }
-    private var showsPlay: Bool { shownSong.map { !$0.isPlaying } ?? false }
+    /// The song's buttons take the percent's place on hover.
+    private var showsSongButtons: Bool { shownSong != nil && isHovering }
 
     private var slider: some View {
         GeometryReader { geometry in
@@ -231,8 +230,8 @@ struct AppVolumeRow: View {
                     .lineLimit(1)
                     Spacer(minLength: 6)
                     Text(status).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary)
-                        .opacity(showsAllButtons ? 0 : 1)
-                        .padding(.trailing, showsPlay && !showsAllButtons ? 36 : 12)
+                        .opacity(showsSongButtons ? 0 : 1)
+                        .padding(.trailing, 12)
                 }
             }
             .clipShape(shape)
@@ -258,11 +257,11 @@ struct AppVolumeRow: View {
     }
 
     @ViewBuilder private var songButtons: some View {
-        if let song = shownSong, showsAllButtons || showsPlay {
+        if let song = shownSong, showsSongButtons {
             HStack(spacing: 2) {
-                if showsAllButtons { songButton("backward.fill", "Previous", .previous) }
+                songButton("backward.fill", "Previous", .previous)
                 songButton(song.isPlaying ? "pause.fill" : "play.fill", song.isPlaying ? "Pause" : "Play", .playOrPause)
-                if showsAllButtons { songButton("forward.fill", "Next", .next) }
+                songButton("forward.fill", "Next", .next)
             }
             .padding(.trailing, 6)
         }

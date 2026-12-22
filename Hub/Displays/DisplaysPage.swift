@@ -156,7 +156,7 @@ private struct BrightnessRow: View {
     var body: some View {
         slider.opacity(unavailable == nil ? 1 : 0.6)
             // Above the slider, so a click doesn't change the level.
-            .overlay(alignment: .trailing) { automatic.map { AutoButton(automatic: $0, height: 22, isRound: true).padding(.trailing, 9) } }
+            .overlay(alignment: .trailing) { automatic.map { AutoButton(automatic: $0, height: 22, isSmall: true).padding(.trailing, 9) } }
     }
 
     private var slider: some View {
@@ -183,15 +183,15 @@ struct AutoBrightness {
 private struct AutoButton: View {
     let automatic: AutoBrightness
     let height: CGFloat
-    /// Just an "A" in a circle, to sit inside a row.
-    var isRound = false
+    /// Just an "A" in a rounded square, to sit inside a row.
+    var isSmall = false
     @State private var isHovering = false
 
     var body: some View {
         let isOn = automatic.isOn
         let tint: Color = automatic.isBlocking ? .orange : .accentColor
         Button { automatic.set(!isOn) } label: {
-            if isRound { round(isOn: isOn, tint: tint) } else { wide(isOn: isOn, tint: tint) }
+            if isSmall { small(isOn: isOn, tint: tint) } else { wide(isOn: isOn, tint: tint) }
         }
         .buttonStyle(.plain)
         .fixedSize()
@@ -204,19 +204,20 @@ private struct AutoButton: View {
         .accessibilityAddTraits(.isToggle)
     }
 
-    private func round(isOn: Bool, tint: Color) -> some View {
+    private func small(isOn: Bool, tint: Color) -> some View {
         Text("A").font(.system(size: 11, weight: .bold, design: .rounded))
             .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
             .frame(width: height, height: height)
             .background {
+                let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
                 if isOn {
-                    Circle().fill(tint.opacity(isHovering ? 0.85 : 1))
+                    shape.fill(tint.opacity(isHovering ? 0.85 : 1))
                 } else {
-                    Circle().strokeBorder(.secondary.opacity(isHovering ? 0.9 : 0.6), lineWidth: 1.2)
-                        .background(Circle().fill(.primary.opacity(isHovering ? 0.08 : 0)))
+                    shape.strokeBorder(.secondary.opacity(isHovering ? 0.9 : 0.6), lineWidth: 1.2)
+                        .background(shape.fill(.primary.opacity(isHovering ? 0.08 : 0)))
                 }
             }
-            .contentShape(Circle())
+            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
     private func wide(isOn: Bool, tint: Color) -> some View {
