@@ -16,6 +16,10 @@ struct NotchPanel: View {
     @State private var isEditing = false
     @AppStorage("homeLayout") private var homeLayout = HomeLayout()
     @AppStorage("welcomed") private var welcomed = false
+    /// The page shown before, to slide the next one in from its side.
+    @State private var lastNumber = 0
+    @Namespace private var tabs
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(extras: Extras, state: PanelState, notch: CGSize, page: PanelPage = .home) {
         self.extras = extras
@@ -34,6 +38,7 @@ struct NotchPanel: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 HStack(spacing: 2) { if welcomed { leading } }.frame(maxWidth: .infinity, alignment: .leading)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: shownSettings)
                 Color.clear.frame(width: notch.width + 8)
                 HStack(spacing: 2) { if welcomed { trailing } }.frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -77,6 +82,7 @@ struct NotchPanel: View {
         .frame(width: Self.width)
         .environment(\.isWide, true)
         .background { Button("Quit", action: state.onQuit).keyboardShortcut("q").opacity(0).accessibilityHidden(true) }
+        .onChange(of: number) { _, new in lastNumber = new }
         .onDisappear {
             settingsPage = nil
             isEditing = false
@@ -91,13 +97,19 @@ struct NotchPanel: View {
     }
 
     private var number: Int { !welcomed ? 20 : shownSettings != nil ? 10 : isEditing && shownPage == .home ? HomeEditor.pageNumber : shownPage?.rawValue ?? 9 }
-    private var fade: AnyTransition { .opacity.animation(.panelPage) }
+    /// The new page slides in from the side of its tab while the old one fades. The old one can't slide: a page that's
+    /// leaving keeps the transition it had before, which doesn't know where the next one is.
+    private var fade: AnyTransition {
+        guard !reduceMotion else { return .opacity.animation(.panelPage) }
+        return AnyTransition.asymmetric(insertion: .slide(x: number >= lastNumber ? 28 : -28).combined(with: .opacity), removal: .opacity)
+            .animation(.panelPage)
+    }
 
     @ViewBuilder private var leading: some View {
         if let shownSettings {
             NotchButton(symbol: "chevron.left", label: "Back") { settingsPage = nil }.keyboardShortcut(.cancelAction)
             ForEach(state.settingsPages(extras), id: \.self) { choice in
-                NotchButton(symbol: choice.symbol, label: choice.title, isOn: choice == shownSettings) { settingsPage = choice }
+                NotchButton(symbol: choice.symbol, label: choice.title, isOn: choice == shownSettings, pill: tabs) { settingsPage = choice }
             }
         } else if isEditing {
             Text(shownPage == .home ? "Customize Home" : "Drag to change the order").font(.system(size: 12, weight: .medium)).padding(.leading, 6)
@@ -112,9 +124,11 @@ struct NotchPanel: View {
     private func tabs(showName: Bool) -> some View {
         HStack(spacing: 2) {
             ForEach(pages, id: \.self) { choice in
-                NotchButton(symbol: choice.symbol, label: choice.title, isOn: choice == shownPage, showsName: showName) { page = choice }
+                NotchButton(symbol: choice.symbol, label: choice.title, isOn: choice == shownPage, showsName: showName, pill: tabs) { page = choice }
             }
         }
+        // Only the tabs: the pill glides to the new one. The pages have their own transitions.
+        .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: shownPage)
     }
 
     @ViewBuilder private var trailing: some View {
@@ -152,6 +166,8 @@ private struct NotchButton: View {
     var isOn = false
     /// The name of the page being shown, beside its icon.
     var showsName = false
+    /// Where the highlight of the page being shown moves between tabs.
+    var pill: Namespace.ID?
     let action: () -> Void
     @State private var isHovering = false
 
@@ -164,7 +180,13 @@ private struct NotchButton: View {
             .foregroundStyle(.white.opacity(isOn ? 1 : 0.6))
             .padding(.horizontal, showsName && isOn ? 8 : 0)
             .frame(minWidth: 28, minHeight: 22)   // all of them fit beside a wide notch
-            .background(Capsule().fill(.primary.opacity(isOn ? 0.18 : isHovering ? 0.1 : 0)))
+            .background {
+                if isOn, let pill {
+                    Capsule().fill(.primary.opacity(0.18)).matchedGeometryEffect(id: "pill", in: pill)
+                } else {
+                    Capsule().fill(.primary.opacity(isOn ? 0.18 : isHovering ? 0.1 : 0))
+                }
+            }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

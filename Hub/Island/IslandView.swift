@@ -55,7 +55,7 @@ struct IslandView: View {
                                 model.panelHeight = height
                                 withAnimation(reduceMotion ? nil : .panelPage) { panelHeight = height }
                             }
-                            .transition(.opacity)
+                            .transition(reduceMotion ? .opacity : .fromNotch)
                     }
                 }
                 .frame(width: Self.openWidth)
@@ -104,7 +104,7 @@ struct IslandView: View {
                 .frame(width: Self.earWidth)
             }
             .frame(width: model.closedSize.width + 2 * Self.earWidth, height: model.closedSize.height)
-            .transition(.opacity)
+            .transition(reduceMotion ? .opacity : .blurred)
             .accessibilityHidden(true)   // the notifications say the same
         }
     }

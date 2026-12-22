@@ -13,6 +13,21 @@ extension AnyTransition {
     }
 }
 
+extension AnyTransition {
+    /// The panel's content coming out of the notch: from slightly smaller and blurred.
+    static var fromNotch: AnyTransition {
+        .opacity.combined(with: .scale(scale: 0.94, anchor: .top)).combined(with: .modifier(active: Blur(radius: 8), identity: Blur(radius: 0)))
+    }
+
+    /// Small things appearing beside the notch.
+    static var blurred: AnyTransition { .opacity.combined(with: .modifier(active: Blur(radius: 6), identity: Blur(radius: 0))) }
+}
+
+private struct Blur: ViewModifier {
+    let radius: CGFloat
+    func body(content: Content) -> some View { content.blur(radius: radius) }
+}
+
 private struct Slide: GeometryEffect {
     var x: CGFloat
     var animatableData: CGFloat {
