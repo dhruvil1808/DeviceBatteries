@@ -27,6 +27,18 @@ final class NowPlaying: ObservableObject {
         var title = ""
         var artist = ""
         var isPlaying = false
+        var album = ""
+    }
+
+    /// Where the song is, as of a moment; it moves on from there while playing.
+    struct Progress: Equatable {
+        var position: Double
+        var duration: Double
+        var at = Date.now
+
+        func position(at now: Date, isPlaying: Bool) -> Double {
+            min(max(position + (isPlaying ? now.timeIntervalSince(at) : 0), 0), duration)
+        }
     }
 
     enum Command { case playOrPause, next, previous }
@@ -34,18 +46,38 @@ final class NowPlaying: ObservableObject {
     @Published private(set) var track: Track?
     /// The person didn't allow this app to control the player.
     @Published private(set) var isBlocked = false
+    /// Read only while the player is shown, since it means asking the player.
+    @Published private(set) var progress: Progress?
+    @Published private(set) var artwork: NSImage?
+    private var artworkFor: String?
+    /// The player is on screen, so the details are kept up to date.
+    var showsDetails = false {
+        didSet { if showsDetails, !oldValue { loadDetails() } }
+    }
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private nonisolated static let queue = DispatchQueue(label: "players", qos: .userInitiated)
 
     init() {
-        if Demo.isOn { track = Demo.track; return }
+        if Demo.isOn {
+            track = Demo.track
+            progress = Progress(position: 74, duration: 215)
+            artwork = Demo.artwork()
+            return
+        }
         for player in MusicPlayer.allCases {
             let center = DistributedNotificationCenter.default()
             observers.append((center, center.addObserver(forName: player.announcement, object: nil, queue: .main) { [weak self] note in
                 let info = note.userInfo ?? [:]
                 let track = Track(player: player, title: info["Name"] as? String ?? "", artist: info["Artist"] as? String ?? "",
-                                  isPlaying: info["Player State"] as? String == "Playing")
-                MainActor.assumeIsolated { self?.changed(track) }
+                                  isPlaying: info["Player State"] as? String == "Playing", album: info["Album"] as? String ?? "")
+                // Spotify says where it is; Music only how long the song is.
+                let duration = ((info["Duration"] ?? info["Total Time"]) as? Double).map { $0 / 1000 }
+                let position = info["Playback Position"] as? Double
+                MainActor.assumeIsolated {
+                    self?.changed(track)
+                    if let duration, let position, self?.track == track { self?.progress = Progress(position: position, duration: duration) }
+                    if self?.showsDetails == true { self?.loadDetails() }
+                }
             }))
         }
         let workspace = NSWorkspace.shared.notificationCenter
@@ -63,6 +95,39 @@ final class NowPlaying: ObservableObject {
         for (center, observer) in observers { center.removeObserver(observer) }
         observers = []
         track = nil
+        progress = nil
+        artwork = nil
+    }
+
+    /// Where the song is, its length, album and art.
+    func loadDetails() {
+        guard !Demo.isOn, let track, !track.title.isEmpty, track.player.isRunning else { return }
+        let key = "\(track.player.rawValue)\n\(track.title)\n\(track.artist)"
+        if artworkFor != key { artwork = nil }
+        let needsArtwork = artworkFor != key
+        Self.queue.async { [weak self] in
+            guard PlayerEvents.permission(for: track.player, ask: false) == noErr else { return }
+            let details = PlayerEvents.details(of: track.player, artwork: needsArtwork)
+            var image = details.artwork.flatMap(NSImage.init(data:))
+            if image == nil, let url = details.artworkURL, let data = try? Data(contentsOf: url) { image = NSImage(data: data) }
+            DispatchQueue.main.async {
+                guard let self, self.track?.title == track.title else { return }
+                if let position = details.position, let duration = details.duration, duration > 0 {
+                    self.progress = Progress(position: position, duration: duration)
+                }
+                if let album = details.album, self.track?.album != album { self.track?.album = album }
+                if needsArtwork { self.artwork = image; self.artworkFor = key }
+            }
+        }
+    }
+
+    func seek(to position: Double) {
+        guard var progress else { return }
+        progress.position = position
+        progress.at = .now
+        self.progress = progress
+        guard !Demo.isOn, let player = track?.player, player.isRunning else { return }
+        Self.queue.async { PlayerEvents.seek(player, to: position) }
     }
 
     private func changed(_ new: Track) {
@@ -99,7 +164,10 @@ final class NowPlaying: ObservableObject {
 
     func send(_ command: Command) {
         if Demo.isOn {
-            if command == .playOrPause { track?.isPlaying.toggle() }
+            if command == .playOrPause {
+                if let progress, let track { self.progress = Progress(position: progress.position(at: .now, isPlaying: track.isPlaying), duration: progress.duration) }
+                track?.isPlaying.toggle()
+            }
             return
         }
         guard let player = track?.player, player.isRunning else { return }
@@ -110,6 +178,7 @@ final class NowPlaying: ObservableObject {
                 guard let self else { return }
                 self.isBlocked = answer == OSStatus(errAEEventNotPermitted)
                 if self.track?.title.isEmpty == true { self.read(player) }
+                if self.showsDetails { self.loadDetails() }
             }
         }
     }
@@ -148,6 +217,47 @@ private enum PlayerEvents {
         }
         return NowPlaying.Track(player: player, title: title, artist: get(property("pArt", of: current), from: player)?.stringValue ?? "",
                                 isPlaying: state == code("kPSP"))
+    }
+
+    struct Details {
+        var position: Double?
+        var duration: Double?
+        var album: String?
+        var artwork: Data?
+        var artworkURL: URL?
+    }
+
+    static func details(of player: MusicPlayer, artwork: Bool) -> Details {
+        let current = property("pTrk")
+        var details = Details(position: get(property("pPos"), from: player)?.doubleValue,
+                              duration: get(property("pDur", of: current), from: player)?.doubleValue,
+                              album: get(property("pAlb", of: current), from: player)?.stringValue)
+        // Spotify says seconds, but gives milliseconds.
+        if player == .spotify { details.duration = details.duration.map { $0 / 1000 } }
+        if artwork {
+            if player == .spotify {
+                details.artworkURL = get(property("aUrl", of: current), from: player)?.stringValue.flatMap(URL.init(string:))
+            } else {
+                details.artwork = get(property("pRaw", of: element("cArt", 1, of: current)), from: player)?.data
+            }
+        }
+        return details
+    }
+
+    static func seek(_ player: MusicPlayer, to position: Double) {
+        let event = event("core", "setd", player)
+        event.setParam(property("pPos"), forKeyword: keyDirectObject)
+        event.setParam(NSAppleEventDescriptor(double: position), forKeyword: code("data"))
+        _ = try? event.sendEvent(options: .waitForReply, timeout: 3)
+    }
+
+    private static func element(_ kind: String, _ index: Int32, of owner: NSAppleEventDescriptor) -> NSAppleEventDescriptor {
+        let object = NSAppleEventDescriptor.record()
+        object.setDescriptor(NSAppleEventDescriptor(typeCode: code(kind)), forKeyword: code("want"))
+        object.setDescriptor(NSAppleEventDescriptor(enumCode: code("indx")), forKeyword: code("form"))
+        object.setDescriptor(NSAppleEventDescriptor(int32: index), forKeyword: code("seld"))
+        object.setDescriptor(owner, forKeyword: code("from"))
+        return object.coerce(toDescriptorType: typeObjectSpecifier) ?? object
     }
 
     private static func get(_ object: NSAppleEventDescriptor, from player: MusicPlayer) -> NSAppleEventDescriptor? {

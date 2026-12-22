@@ -18,14 +18,17 @@ struct NotchPanel: View {
     @AppStorage("welcomed") private var welcomed = false
     /// The page shown before, to slide the next one in from its side.
     @State private var lastNumber = 0
+    /// The song, big, instead of the pages: opened by clicking the song beside the closed notch.
+    @State private var isPlayer: Bool
     @Namespace private var tabs
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(extras: Extras, state: PanelState, notch: CGSize, page: PanelPage = .home) {
+    init(extras: Extras, state: PanelState, notch: CGSize, page: PanelPage = .home, showsPlayer: Bool = false) {
         self.extras = extras
         self.state = state
         self.notch = notch
         _page = State(initialValue: extras.shelf?.isTargeted == true ? .shelf : page)
+        _isPlayer = State(initialValue: showsPlayer && extras.sound != nil && extras.shelf?.isTargeted != true)
     }
 
     private var pages: [PanelPage] { state.pages(extras) }
@@ -46,7 +49,10 @@ struct NotchPanel: View {
             .padding(.horizontal, 12)
 
             PageStack(current: number) {
-                if !welcomed {
+                if isPlayer, welcomed, let sound = extras.sound {
+                    PlayerView(playing: sound.nowPlaying, volumes: sound.volumes) { isPlayer = false }
+                        .padding(.top, 14).padding(.bottom, 22).page(Self.playerNumber).transition(fade)
+                } else if !welcomed {
                     WelcomePage(extras: extras, batteriesOn: state.$batteriesOn, openAtLogin: state.$openAtLogin) {
                         welcomed = true
                         if extras.keys?.isAllowed == false { settingsPage = .shortcuts }
@@ -84,19 +90,22 @@ struct NotchPanel: View {
         .background { Button("Quit", action: state.onQuit).keyboardShortcut("q").opacity(0).accessibilityHidden(true) }
         .onChange(of: number) { _, new in lastNumber = new }
         .onDisappear {
+            isPlayer = false
             settingsPage = nil
             isEditing = false
             page = .home
         }
         .onReceive(extras.shelf?.$isTargeted.eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { isTargeted in
             guard isTargeted else { return }
+            isPlayer = false
             settingsPage = nil
             isEditing = false
             page = .shelf
         }
     }
 
-    private var number: Int { !welcomed ? 20 : shownSettings != nil ? 10 : isEditing && shownPage == .home ? HomeEditor.pageNumber : shownPage?.rawValue ?? 9 }
+    private static let playerNumber = 30
+    private var number: Int { isPlayer && welcomed ? Self.playerNumber : !welcomed ? 20 : shownSettings != nil ? 10 : isEditing && shownPage == .home ? HomeEditor.pageNumber : shownPage?.rawValue ?? 9 }
     /// The new page slides in from the side of its tab while the old one fades. The old one can't slide: a page that's
     /// leaving keeps the transition it had before, which doesn't know where the next one is.
     private var fade: AnyTransition {
@@ -106,7 +115,9 @@ struct NotchPanel: View {
     }
 
     @ViewBuilder private var leading: some View {
-        if let shownSettings {
+        if isPlayer, let track = extras.sound?.nowPlaying.track {
+            OpenPlayerButton(player: track.player)
+        } else if let shownSettings {
             NotchButton(symbol: "chevron.left", label: "Back") { settingsPage = nil }.keyboardShortcut(.cancelAction)
             ForEach(state.settingsPages(extras), id: \.self) { choice in
                 NotchButton(symbol: choice.symbol, label: choice.title, isOn: choice == shownSettings, pill: tabs) { settingsPage = choice }
@@ -132,7 +143,9 @@ struct NotchPanel: View {
     }
 
     @ViewBuilder private var trailing: some View {
-        if let shownSettings {
+        if isPlayer, extras.sound != nil {
+            NotchButton(symbol: "square.grid.2x2", label: "Show everything") { isPlayer = false }
+        } else if let shownSettings {
             Text(shownSettings.title).font(.system(size: 13, weight: .semibold)).padding(.trailing, 6)
         } else if isEditing {
             Button("Done") { isEditing = false }
@@ -156,6 +169,32 @@ struct NotchPanel: View {
                 .onAppear { sound.volumes.refresh() }
                 .padding(.horizontal, 4).padding(.top, 10).padding(.bottom, 16)
         }
+    }
+}
+
+/// The player's icon and name: brings the player to the front.
+private struct OpenPlayerButton: View {
+    let player: MusicPlayer
+    @State private var isHovering = false
+
+    var body: some View {
+        Button {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: player.rawValue) {
+                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(nsImage: player.icon).resizable().frame(width: 18, height: 18)
+                Text(player.name).font(.system(size: 11.5, weight: .semibold))
+            }
+            .padding(.leading, 4).padding(.trailing, 8)
+            .frame(minHeight: 22)
+            .background(Capsule().fill(.primary.opacity(isHovering ? 0.1 : 0)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help("Open \(player.name)")
     }
 }
 

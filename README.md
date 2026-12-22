@@ -86,6 +86,11 @@ Off until you turn it on, in the welcome page or under gear → **General**.
 - **Now playing:** the song in Spotify or Apple Music shows in its player's card; point at the card for play and skip buttons.
   macOS asks once for each player before they work. It doesn't tell apps like this one what's playing elsewhere, such as in a
   browser.
+- **Player:** click the song beside the closed notch for the album cover, a bar to jump through the song, the buttons and the
+  player's volume. The grid button beside the notch shows the rest of the app.
+
+<p align="center"><img src="docs/images/notch-player.png" width="700" alt="The player: album cover, song, a bar showing how far it is, buttons and volume"></p>
+
 - **Speakers for each app,** when more than one is connected: music on one, everything else on another.
 - **Choose the Mac's speakers and microphone** from two dropdowns.
 - **Mute** every microphone at once, whichever one an app uses. An iPhone used as a microphone can't be muted; the app says so.

@@ -113,6 +113,7 @@ struct PanelHost: View {
     /// For pictures: the page to show, and the notch's size to draw the notch's design without one.
     var page = PanelPage.home
     var notch: CGSize?
+    var showsPlayer = false
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -120,7 +121,7 @@ struct PanelHost: View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let state = state(now: context.date)
             if let notch = island?.closedSize ?? notch {
-                NotchPanel(extras: extras, state: state, notch: notch, page: page)
+                NotchPanel(extras: extras, state: state, notch: notch, page: page, showsPlayer: island?.opensPlayer ?? showsPlayer)
             } else {
                 HubPanel(extras: extras, state: state, page: page)
             }

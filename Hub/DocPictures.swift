@@ -12,8 +12,10 @@ enum DocPictures {
 
     static func render(hub: HubController, extras: Extras, to folder: URL) async {
         let notch = CGSize(width: 185, height: 32)
-        for (name, page) in [("notch-home", PanelPage.home), ("notch-batteries", .batteries), ("notch-sound", .sound), ("notch-displays", .displays), ("notch-shelf", .shelf)] {
-            let panel = PanelHost(hub: hub, reminders: hub.reminders, extras: extras, page: page, notch: notch)
+        let pictures = [("notch-home", PanelPage.home), ("notch-batteries", .batteries), ("notch-sound", .sound), ("notch-displays", .displays),
+                        ("notch-shelf", .shelf), ("notch-player", .home)]
+        for (name, page) in pictures {
+            let panel = PanelHost(hub: hub, reminders: hub.reminders, extras: extras, page: page, notch: notch, showsPlayer: name == "notch-player")
                 .fixedSize()
                 .background(IslandShape(flare: 10, radius: 24).fill(.black))
                 .padding(.horizontal, 30).padding(.bottom, 20)

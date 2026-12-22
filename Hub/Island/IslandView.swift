@@ -17,6 +17,8 @@ final class IslandModel: ObservableObject {
     @Published var song: MusicPlayer?
     /// Of the open panel.
     var panelHeight: CGFloat = 0
+    /// The notch was clicked while it showed the song, so the panel opens on the player.
+    var opensPlayer = false
     var toggle: () -> Void = {}
 }
 
@@ -126,11 +128,20 @@ struct IslandView: View {
             .frame(width: model.isOpen ? model.closedSize.width : size.width, height: model.isOpen ? model.closedSize.height : max(size.height, model.clickHeight))
             .contentShape(Rectangle())
             .onHover { isHovering = $0 && !model.isOpen }
-            .onTapGesture { model.toggle() }
+            .onTapGesture { open() }
             .accessibilityElement()
             .accessibilityLabel("MacExtras")
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { model.toggle() }
+            .accessibilityAction { open() }
+    }
+
+    private var showsSong: Bool {
+        hasEars && model.notice == nil && !model.isMicrophoneMuted && model.cutFileCount == 0 && model.song != nil
+    }
+
+    private func open() {
+        if !model.isOpen { model.opensPlayer = showsSong }
+        model.toggle()
     }
 }
 

@@ -87,7 +87,22 @@ enum Demo {
             : [KnownDevice(id: "demo.microphone", name: "MacBook Air Microphone"), KnownDevice(id: "demo.airpods.mic", name: "AirPods Pro")]
     }
 
-    static let track = NowPlaying.Track(player: .music, title: "Winter Lights", artist: "The Paper Boats", isPlaying: true)
+    static let track = NowPlaying.Track(player: .music, title: "Winter Lights", artist: "The Paper Boats", isPlaying: true, album: "Harbour Songs")
+
+    /// A made-up album cover: a dusk sky over the sea.
+    static func artwork() -> NSImage {
+        NSImage(size: CGSize(width: 300, height: 300), flipped: false) { rect in
+            NSGradient(colors: [NSColor(red: 0.16, green: 0.18, blue: 0.45, alpha: 1), NSColor(red: 0.85, green: 0.42, blue: 0.47, alpha: 1),
+                                NSColor(red: 0.98, green: 0.75, blue: 0.45, alpha: 1)])?.draw(in: rect, angle: -90)
+            NSColor(white: 1, alpha: 0.9).setFill()
+            NSBezierPath(ovalIn: CGRect(x: 110, y: 120, width: 80, height: 80)).fill()
+            NSColor(red: 0.1, green: 0.14, blue: 0.32, alpha: 1).setFill()
+            NSBezierPath(rect: CGRect(x: 0, y: 0, width: 300, height: 130)).fill()
+            NSColor(white: 1, alpha: 0.25).setFill()
+            for row in 0..<5 { NSBezierPath(rect: CGRect(x: 100 - row * 10, y: 110 - row * 18, width: 100 + row * 20, height: 3)).fill() }
+            return true
+        }
+    }
 
     static func monitors() -> [Displays.Monitor] {
         var ids = [CGDirectDisplayID](repeating: 0, count: 8)
