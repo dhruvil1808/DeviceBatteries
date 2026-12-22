@@ -229,9 +229,12 @@ struct AppVolumeRow: View {
                     }
                     .lineLimit(1)
                     Spacer(minLength: 6)
-                    Text(status).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary)
-                        .opacity(showsSongButtons ? 0 : 1)
-                        .padding(.trailing, 12)
+                    if showsSongButtons {
+                        // Room for the song's buttons, so they don't cover the title.
+                        Color.clear.frame(width: 3 * 26 + 2 * 2 + 6)
+                    } else {
+                        Text(status).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary).padding(.trailing, 12)
+                    }
                 }
             }
             .clipShape(shape)
@@ -251,9 +254,13 @@ struct AppVolumeRow: View {
             volume = min(max(volume + (direction == .increment ? 0.1 : -0.1), 0), 1)
         }
         .accessibilityAction(named: volume > 0 ? "Mute" : "Unmute") { if !app.usesMicrophone { toggleMute() } }
-        .accessibilityAction(named: "Previous") { if shownSong != nil { onSong(.previous) } }
-        .accessibilityAction(named: shownSong?.isPlaying == true ? "Pause" : "Play") { if shownSong != nil { onSong(.playOrPause) } }
-        .accessibilityAction(named: "Next") { if shownSong != nil { onSong(.next) } }
+        .accessibilityActions {
+            if let song = shownSong {
+                Button("Previous") { onSong(.previous) }
+                Button(song.isPlaying ? "Pause" : "Play") { onSong(.playOrPause) }
+                Button("Next") { onSong(.next) }
+            }
+        }
     }
 
     @ViewBuilder private var songButtons: some View {
@@ -264,6 +271,9 @@ struct AppVolumeRow: View {
                 songButton("forward.fill", "Next", .next)
             }
             .padding(.trailing, 6)
+            .frame(height: Self.height)
+            // A click between the buttons mustn't reach the slider and change the volume.
+            .contentShape(Rectangle())
         }
     }
 

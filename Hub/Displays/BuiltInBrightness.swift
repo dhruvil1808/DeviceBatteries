@@ -1,4 +1,5 @@
 import CoreGraphics
+import ExtrasCore
 import Foundation
 
 /// Brightness that macOS controls itself: the Mac's own screen and Apple's monitors. There's no public way to change it.
@@ -53,6 +54,7 @@ final class KeyboardLight {
 
     private let client: NSObject
     private let id: UInt64
+    private let hasAutomatic: Bool
 
     /// nil on Macs without one.
     init?() {
@@ -60,12 +62,14 @@ final class KeyboardLight {
         guard dlopen("/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness", RTLD_NOW) != nil,
               let type = NSClassFromString("KeyboardBrightnessClient") as? NSObject.Type else { return nil }
         let client = type.init()
-        guard [list, Self.getter, Self.setter, Self.suppressed, Self.saturated, Self.builtIn, Self.automatic, Self.enableAutomatic].allSatisfy(client.responds(to:)),
+        guard [list, Self.getter, Self.setter, Self.suppressed, Self.builtIn].allSatisfy(client.responds(to:)),
               let ids = client.perform(list)?.takeRetainedValue() as? [NSNumber] else { return nil }
         let isBuiltIn = unsafeBitCast(client.method(for: Self.builtIn), to: Ask.self)
         guard let id = ids.map(\.uint64Value).first(where: { isBuiltIn(client, Self.builtIn, $0) }) else { return nil }
         self.client = client
         self.id = id
+        // Without these, the light can still be set; only Auto is missing.
+        hasAutomatic = [Self.saturated, Self.automatic, Self.enableAutomatic].allSatisfy(client.responds(to:))
     }
 
     /// From 0 to 1.
@@ -77,17 +81,22 @@ final class KeyboardLight {
     var isSuppressed: Bool { unsafeBitCast(client.method(for: Self.suppressed), to: Ask.self)(client, Self.suppressed, id) }
 
     /// The light sensor sees a bright room.
-    var isBrightRoom: Bool { unsafeBitCast(client.method(for: Self.saturated), to: Ask.self)(client, Self.saturated, id) }
+    var isBrightRoom: Bool { hasAutomatic && unsafeBitCast(client.method(for: Self.saturated), to: Ask.self)(client, Self.saturated, id) }
 
     /// True while macOS keeps the light off and ignores the levels set here.
-    var isOffInBrightRoom: Bool { isAutomatic && (isSuppressed || isBrightRoom) }
+    var isOffInBrightRoom: Bool {
+        keyboardIsKeptOff(isAutomatic: isAutomatic == true, isSuppressed: isSuppressed, isBrightRoom: isBrightRoom, level: level)
+    }
 
     /// "Adjust keyboard brightness in low light": while it's on, macOS ignores levels set in a bright room.
-    var isAutomatic: Bool { unsafeBitCast(client.method(for: Self.automatic), to: Ask.self)(client, Self.automatic, id) }
+    /// nil when this Mac can't say.
+    var isAutomatic: Bool? {
+        hasAutomatic ? unsafeBitCast(client.method(for: Self.automatic), to: Ask.self)(client, Self.automatic, id) : nil
+    }
 
     @discardableResult
     func setAutomatic(_ isOn: Bool) -> Bool {
-        unsafeBitCast(client.method(for: Self.enableAutomatic), to: Enable.self)(client, Self.enableAutomatic, isOn, id)
+        hasAutomatic && unsafeBitCast(client.method(for: Self.enableAutomatic), to: Enable.self)(client, Self.enableAutomatic, isOn, id)
     }
 
     @discardableResult

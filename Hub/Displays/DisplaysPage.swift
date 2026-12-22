@@ -115,8 +115,8 @@ private extension Displays.Monitor {
 private extension Displays.Keyboard {
     var unavailable: String? { isOffInBrightRoom ? "Off in a bright room" : nil }
 
-    func automatic(_ displays: Displays) -> AutoBrightness {
-        AutoBrightness(isOn: isAutomatic, isBlocking: isOffInBrightRoom, set: displays.setKeyboardAutomatic)
+    func automatic(_ displays: Displays) -> AutoBrightness? {
+        isAutomatic.map { AutoBrightness(isOn: $0, isBlocking: isOffInBrightRoom, set: displays.setKeyboardAutomatic) }
     }
 }
 

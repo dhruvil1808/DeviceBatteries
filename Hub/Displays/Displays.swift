@@ -20,8 +20,8 @@ final class Displays: ObservableObject {
 
     struct Keyboard: Equatable {
         var brightness: Double
-        /// Follows the light sensor ("Adjust keyboard brightness in low light").
-        var isAutomatic: Bool
+        /// Follows the light sensor ("Adjust keyboard brightness in low light"); nil when this Mac can't say.
+        var isAutomatic: Bool?
         /// macOS keeps the light off and ignores levels set here, until isAutomatic is turned off.
         var isOffInBrightRoom: Bool
     }
