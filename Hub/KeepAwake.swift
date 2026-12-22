@@ -37,6 +37,16 @@ final class KeepAwake: ObservableObject {
         }
     }
 
+    /// Longer, from when it would have ended. Off, it starts.
+    func add(_ duration: TimeInterval) {
+        guard case .until(let end) = state else {
+            if state == .off { start(for: duration) }
+            return
+        }
+        state = .until(end + duration)
+        timer?.fireDate = end + duration
+    }
+
     func stop() {
         timer?.invalidate()
         timer = nil
@@ -51,6 +61,8 @@ final class KeepAwake: ObservableObject {
         timer?.fireDate = end
     }
 }
+
+private let keepAwakeChoices = [15, 30, 60, 120, 240, 480]
 
 /// The menu for `KeepAwake`, on any button.
 struct KeepAwakeChoices<Label: View>: View {
@@ -69,7 +81,17 @@ struct KeepAwakeChoices<Label: View>: View {
         Menu {
             Section(status) {
                 if awake.state != .off { Button("Turn Off") { awake.stop() } }
-                Button("For 1 Hour") { awake.start(for: 3600) }
+                if case .until = awake.state {
+                    Button("Add 15 Minutes") { awake.add(15 * 60) }
+                    Button("Add 1 Hour") { awake.add(3600) }
+                }
+            }
+            Section(awake.state == .off ? "Keep Awake" : "Start Again") {
+                ForEach(keepAwakeChoices, id: \.self) { minutes in
+                    Button(minutes < 60 ? "For \(minutes) Minutes" : minutes == 60 ? "For 1 Hour" : "For \(minutes / 60) Hours") {
+                        awake.start(for: Double(minutes) * 60)
+                    }
+                }
                 Button("Until Turned Off") { awake.start(for: nil) }
             }
         } label: { label }

@@ -42,7 +42,7 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
 - **Menu bar:** a battery icon and a taller panel instead. Choose with gear → **General** → **Show In**. Macs without a notch
   start with this; if you pick the notch there, it's a small black tab at the top of the screen.
 - **Keep Awake:** on Home, or the cup on the other pages. It stops your Mac and its screen from going to sleep by themselves, for
-  an hour or until you turn it off. Closing the lid still puts a MacBook to sleep.
+  15 minutes to 8 hours or until you turn it off, and you can add time while it's on. Closing the lid still puts a MacBook to sleep.
 
 <p align="center"><img src="docs/images/notch-settings.png" width="560" alt="Settings in the notch"></p>
 <p align="center">
