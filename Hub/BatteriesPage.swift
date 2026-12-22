@@ -11,7 +11,7 @@ struct BatteriesPage: View {
     @State private var draggedID: String?
     @State private var distance = CGSize.zero
 
-    private var height: CGFloat { isWide ? 136 : 98 }
+    private var height: CGFloat { isWide ? 128 : 98 }
     private static let spacing: CGFloat = 6
 
     private var items: [DisplayItem] { state.items }
@@ -123,12 +123,15 @@ private struct BatteryCard: View {
         Group {
             if isWide {
                 VStack(alignment: .leading, spacing: 0) {
-                    DeviceDrawing(item: item).frame(maxWidth: .infinity)
-                        .overlay(alignment: .topTrailing) { bolt }   // beside the level it would cut off the name
+                    // The level beside the drawing, so the name below has the whole width.
+                    HStack(alignment: .top, spacing: 4) {
+                        // A little smaller, so a laptop and its level fit; it never widens the card.
+                        DeviceDrawing(item: item).scaleEffect(0.85).frame(minWidth: 0, maxWidth: .infinity)
+                        HStack(spacing: 2) { bolt; level.fixedSize() }
+                    }
                     Spacer(minLength: 0)
-                    // The level sits with the status, so the name has the whole width.
                     name
-                    HStack(alignment: .firstTextBaseline, spacing: 4) { status; Spacer(minLength: 0); level.fixedSize() }
+                    status
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
