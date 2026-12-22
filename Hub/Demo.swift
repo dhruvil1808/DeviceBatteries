@@ -8,6 +8,44 @@ import ExtrasCore
 enum Demo {
     static let isOn = UserDefaults.standard.bool(forKey: "demo")
 
+    /// Made-up files for the Shelf, written to a temporary folder. `-demoShelfCount` picks how many (4 by default).
+    static func shelfFiles() -> [URL] {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MacExtras demo", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let text = Data("Passport\nCharger\nSunglasses\nBooks\n".utf8)
+        let files: [(String, Data)] = [("Packing list.txt", text), ("Trip plan.pdf", pdf()), ("Holiday photo.png", photo()),
+                                       ("Budget.csv", Data("Item,Cost\nTrain,40\nHotel,320\n".utf8))]
+        let count = UserDefaults.standard.object(forKey: "demoShelfCount") == nil ? 4 : UserDefaults.standard.integer(forKey: "demoShelfCount")
+        return files.prefix(count).map { name, data in
+            let url = folder.appendingPathComponent(name)
+            try? data.write(to: url)
+            return url
+        }
+    }
+
+    private static func photo() -> Data {
+        let image = NSImage(size: CGSize(width: 320, height: 200), flipped: false) { rect in
+            NSGradient(colors: [.systemOrange, .systemPink, .systemPurple])?.draw(in: rect, angle: -90)
+            return true
+        }
+        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return Data() }
+        return rep.representation(using: .png, properties: [:]) ?? Data()
+    }
+
+    private static func pdf() -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 300, height: 400)
+        guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: &box, nil) else { return Data() }
+        context.beginPDFPage(nil)
+        context.setFillColor(NSColor.systemBlue.cgColor)
+        context.fill(CGRect(x: 40, y: 300, width: 220, height: 24))
+        context.setFillColor(NSColor.systemGray.cgColor)
+        for row in 0..<8 { context.fill(CGRect(x: 40, y: 260 - row * 24, width: 220 - (row % 3) * 40, height: 10)) }
+        context.endPDFPage()
+        context.closePDF()
+        return data as Data
+    }
+
     static func batteries(now: Date = .now) -> [DeviceReading] {
         func reading(_ id: String, _ name: String, _ kind: DeviceKind, _ level: Int, charging: Bool = false,
                      subLevels: [SubLevel] = []) -> DeviceReading {

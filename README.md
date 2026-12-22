@@ -140,9 +140,9 @@ Only in the notch, and off until you turn it on, in the welcome page or under ge
 Drag files or folders onto the notch to keep them at hand, then drag them out again somewhere else, one by one or all together.
 They stay where they are on your Mac: the shelf only points to them, and finds them again when they're moved or renamed. Files
 leave the shelf once they're dropped somewhere. Double-click one to open it. Point at one for an AirDrop button, or send them
-all with the AirDrop button under **Drag All**.
+all with **AirDrop All**.
 
-<p align="center"><img src="docs/images/notch-shelf.png" width="560" alt="Shelf page with four files"></p>
+<p align="center"><img src="docs/images/notch-shelf.png" width="700" alt="Shelf page: four files as cards, a card to drop more, and buttons to drag all, AirDrop all and clear"></p>
 
 ### Light on resources
 About 1 % of one CPU core in the background, helpers included, and 40 MB of memory, measured with everything turned on and
