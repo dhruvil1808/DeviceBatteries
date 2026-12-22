@@ -1,3 +1,4 @@
+import ExtrasCore
 import SwiftUI
 
 @MainActor
@@ -15,6 +16,26 @@ final class IslandModel: ObservableObject {
     @Published var isMicrophoneMuted = false
     /// Shown while a song plays, when there's nothing else to show.
     @Published var song: MusicPlayer?
+    /// Shown while any app uses a camera.
+    @Published var isCameraOn = false
+    /// A countdown, and when it's over, until it's stopped.
+    @Published var timerEnd: Date?
+    @Published var isTimerDone = false
+    @Published var awake = KeepAwake.State.off
+    /// A new screenshot, for a few seconds.
+    @Published var screenshot: Screenshot?
+    /// The page the panel opens on, when the notch was clicked for something.
+    var opensPage: PanelPage?
+    /// Returns whether to open the panel.
+    var onScreenshot: (Screenshot) -> Bool = { _ in false }
+    var onStopTimer: () -> Void = {}
+
+    struct Screenshot: Equatable {
+        let url: URL
+        let picture: NSImage
+        /// Clicking puts it on the Shelf; without the Shelf, it opens.
+        let goesToShelf: Bool
+    }
     /// Of the open panel.
     var panelHeight: CGFloat = 0
     /// The notch was clicked while it showed the song, so the panel opens on the player.
@@ -35,9 +56,29 @@ struct IslandView: View {
     @AppStorage("liveInfo") private var showsLiveInfo = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var hasEars: Bool {
-        showsLiveInfo && !model.isOpen && (model.notice != nil || model.isMicrophoneMuted || model.cutFileCount > 0 || model.song != nil)
+    /// What's beside the closed notch: the most pressing first.
+    private enum Ear: Equatable {
+        case notice(Notice), screenshot(IslandModel.Screenshot), timerDone, muted, camera, timer(Date), cut(Int), song(MusicPlayer), awake(Date?)
     }
+
+    private var ear: Ear? {
+        guard showsLiveInfo, !model.isOpen else { return nil }
+        if let notice = model.notice { return .notice(notice) }
+        if let screenshot = model.screenshot { return .screenshot(screenshot) }
+        if model.isTimerDone { return .timerDone }
+        if model.isMicrophoneMuted { return .muted }
+        if model.isCameraOn { return .camera }
+        if let end = model.timerEnd { return .timer(end) }
+        if model.cutFileCount > 0 { return .cut(model.cutFileCount) }
+        if let player = model.song { return .song(player) }
+        switch model.awake {
+        case .off: return nil
+        case .on: return .awake(nil)
+        case .until(let end): return .awake(end)
+        }
+    }
+
+    private var hasEars: Bool { ear != nil }
 
     private var size: CGSize {
         if model.isOpen { return CGSize(width: Self.openWidth, height: max(panelHeight, model.clickHeight)) }
@@ -82,42 +123,69 @@ struct IslandView: View {
 
     /// Live info: a symbol to the left of the notch and a level to the right.
     @ViewBuilder private var ears: some View {
-        if hasEars {
+        if let ear {
             HStack(spacing: 0) {
-                Group {
-                    if let notice = model.notice {
-                        Image(systemName: notice.symbol).foregroundStyle(notice.symbol.hasSuffix(".bolt") ? notice.color : .white)
-                    } else if model.isMicrophoneMuted {
-                        Image(systemName: "mic.slash.fill").foregroundStyle(.red)
-                    } else if model.cutFileCount > 0 {
-                        Image(systemName: "scissors").foregroundStyle(.white)
-                    } else if let player = model.song {
-                        Image(nsImage: player.icon).resizable().frame(width: 18, height: 18)
-                    }
-                }
-                .font(.system(size: 14, weight: .medium))
-                .frame(width: Self.earWidth)
+                left(ear)
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(width: Self.earWidth)
                 Spacer(minLength: 0)
-                Group {
-                    if let notice = model.notice {
-                        if let level = notice.level { Text("\(level)%").foregroundStyle(notice.color) }
-                        else { Image(systemName: notice.mark).foregroundStyle(notice.color) }
-                    } else if model.isMicrophoneMuted {
-                        Text("Muted").font(.system(size: 11, weight: .semibold)).foregroundStyle(.red)
-                    } else if model.cutFileCount > 0 {
-                        Text("\(model.cutFileCount)").foregroundStyle(.white)
-                    } else if let player = model.song {
-                        // Moves while the song plays; the ears go away when it stops.
-                        Image(systemName: "waveform").foregroundStyle(player.color)
-                            .symbolEffect(.variableColor.iterative.dimInactiveLayers, options: .repeating, isActive: !reduceMotion)
-                    }
-                }
-                .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                .frame(width: Self.earWidth)
+                right(ear)
+                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                    .frame(width: Self.earWidth)
             }
             .frame(width: model.closedSize.width + 2 * Self.earWidth, height: model.closedSize.height)
             .transition(reduceMotion ? .opacity : .blurred)
             .accessibilityHidden(true)   // the notifications say the same
+        }
+    }
+
+    @ViewBuilder private func left(_ ear: Ear) -> some View {
+        switch ear {
+        case .notice(let notice):
+            Image(systemName: notice.symbol).foregroundStyle(notice.symbol.hasSuffix(".bolt") ? notice.color : .white)
+        case .screenshot(let screenshot):
+            Image(nsImage: screenshot.picture).resizable().scaledToFill().frame(width: 38, height: 22)
+                .clipShape(RoundedRectangle(cornerRadius: 4)).overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.3)))
+        case .timerDone:
+            Image(systemName: "bell.fill").foregroundStyle(.orange)
+                .symbolEffect(.wiggle, options: .repeating, isActive: !reduceMotion)
+        case .muted: Image(systemName: "mic.slash.fill").foregroundStyle(.red)
+        case .camera: Image(systemName: "video.fill").foregroundStyle(.green)
+        case .timer: Image(systemName: "timer").symbolRenderingMode(.palette).foregroundStyle(Color.orange, Color.orange)
+        case .cut: Image(systemName: "scissors").foregroundStyle(.white)
+        case .song(let player): Image(nsImage: player.icon).resizable().frame(width: 18, height: 18)
+        case .awake: Image(systemName: "cup.and.saucer.fill").foregroundStyle(.orange)
+        }
+    }
+
+    @ViewBuilder private func right(_ ear: Ear) -> some View {
+        switch ear {
+        case .notice(let notice):
+            if let text = notice.text { Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(notice.color) }
+            else if let level = notice.level { Text("\(level)%").foregroundStyle(notice.color) }
+            else { Image(systemName: notice.mark).foregroundStyle(notice.color) }
+        case .screenshot(let screenshot):
+            Image(systemName: screenshot.goesToShelf ? "tray.and.arrow.down.fill" : "arrow.up.forward.square").foregroundStyle(.white)
+        case .timerDone:
+            Text("0:00").foregroundStyle(.orange)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+        case .muted: Text("Muted").font(.system(size: 11, weight: .semibold)).foregroundStyle(.red)
+        case .camera: Text("On").font(.system(size: 11, weight: .semibold)).foregroundStyle(.green)
+        case .timer(let end):
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let left = end.timeIntervalSince(context.date)
+                Text(timerText(left)).font(.system(size: left >= 3600 ? 10.5 : 13, weight: .semibold).monospacedDigit()).foregroundStyle(.orange)
+            }
+        case .cut(let count): Text("\(count)").foregroundStyle(.white)
+        case .song(let player):
+            // Moves while the song plays; the ears go away when it stops.
+            Image(systemName: "waveform").foregroundStyle(player.color)
+                .symbolEffect(.variableColor.iterative.dimInactiveLayers, options: .repeating, isActive: !reduceMotion)
+        case .awake(let end):
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                Text(awakeText(remaining: end.map { $0.timeIntervalSince(context.date) })).font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.orange)
+            }
         }
     }
 
@@ -135,12 +203,20 @@ struct IslandView: View {
             .accessibilityAction { open() }
     }
 
-    private var showsSong: Bool {
-        hasEars && model.notice == nil && !model.isMicrophoneMuted && model.cutFileCount == 0 && model.song != nil
-    }
-
+    /// Some things beside the notch do something of their own when clicked.
     private func open() {
-        if !model.isOpen { model.opensPlayer = showsSong }
+        if !model.isOpen {
+            model.opensPage = nil
+            model.opensPlayer = false
+            switch ear {
+            case .screenshot(let screenshot):
+                guard model.onScreenshot(screenshot) else { return }
+                model.opensPage = .shelf
+            case .timerDone: return model.onStopTimer()
+            case .song: model.opensPlayer = true
+            default: break
+            }
+        }
         model.toggle()
     }
 }

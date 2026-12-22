@@ -57,12 +57,13 @@ These tools print device ids; don't post them publicly.
   `notch-home`, `notch-batteries`, `notch-sound`, `notch-displays`, `notch-shelf`, `notch-player`, `panel-home`, `panel-batteries` and `panel-sound`
   (`Hub/DocPictures.swift`); it quits when done.
   They follow this Mac's Home layout and which parts are on, so check them before committing.
+  Add `-renderEars YES` to also draw what shows beside the closed notch (`ears-*.png`), to check it; those aren't in the docs.
 - `Hub/Switcher` is the ⌥Tab window switcher, run by `Hub/Shortcuts/KeyListener.swift`.
 - `Hub/Sound`, `Hub/Shortcuts`, `Hub/Displays` and `Hub/Shelf` (notch only) are the other parts, turned on and off by
   `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
 - Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.
   Battery parsing, merging and ordering rules live in the first; shortcut, snapping, device order, monitor
-  message, shelf, window switcher, keyboard light, Home layout and app volume (slider, limiter) rules in the second. Add tests with changes.
+  message, shelf, window switcher, keyboard light, Home layout, app volume (slider, limiter), volume key and timer text rules in the second. Add tests with changes.
 - `DeviceBatteries.xcodeproj` is generated from `project.yml` by `scripts/rebuild.sh`; edit `project.yml`, never the project.
 - `config.env` and `build/` are local and git-ignored. Keep team ids, serial numbers, and real device names out of commits.
 - `scripts/rebuild.sh` replaces the installed app, so ask before running it when you only need to check that the code builds.

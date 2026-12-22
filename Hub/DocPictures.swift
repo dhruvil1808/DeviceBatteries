@@ -33,6 +33,28 @@ enum DocPictures {
         }
     }
 
+    /// With `-renderEars YES`: what shows beside the closed notch, one picture each, to check how they look.
+    static func renderEars(to folder: URL) async {
+        guard UserDefaults.standard.bool(forKey: "renderEars") else { return }
+        let states: [(String, (IslandModel) -> Void)] = [
+            ("ears-volume", { $0.notice = Notice(symbol: "speaker.wave.2.fill", level: 45, color: .white) }),
+            ("ears-volume-muted", { $0.notice = Notice(symbol: "speaker.slash.fill", color: .white, text: "Muted") }),
+            ("ears-camera", { $0.isCameraOn = true }),
+            ("ears-timer", { $0.timerEnd = .now + 299.5 }),
+            ("ears-timer-done", { $0.isTimerDone = true }),
+            ("ears-awake", { $0.awake = .until(.now + 42 * 60) }),
+            ("ears-screenshot", { $0.screenshot = IslandModel.Screenshot(url: URL(fileURLWithPath: "/"), picture: Demo.artwork(), goesToShelf: true) }),
+        ]
+        for (name, apply) in states {
+            let model = IslandModel()
+            model.closedSize = CGSize(width: 185, height: 32)
+            apply(model)
+            let view = IslandView(model: model, panel: AnyView(EmptyView())).frame(width: 340, height: 40)
+                .background(Color(white: 0.85))
+            await save(view, as: name, in: folder)
+        }
+    }
+
     /// At twice the size, as on a Retina screen, in the dark appearance.
     private static func save(_ view: some View, as name: String, in folder: URL) async {
         let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark))

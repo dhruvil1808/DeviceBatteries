@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let folder = DocPictures.folder {
             Task {
                 await DocPictures.render(hub: hub, extras: extras, to: folder)
+                await DocPictures.renderEars(to: folder)
                 NSApp.terminate(nil)
             }
             return
@@ -121,7 +122,7 @@ struct PanelHost: View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let state = state(now: context.date)
             if let notch = island?.closedSize ?? notch {
-                NotchPanel(extras: extras, state: state, notch: notch, page: page, showsPlayer: island?.opensPlayer ?? showsPlayer)
+                NotchPanel(extras: extras, state: state, notch: notch, page: island?.opensPage ?? page, showsPlayer: island?.opensPlayer ?? showsPlayer)
             } else {
                 HubPanel(extras: extras, state: state, page: page)
             }

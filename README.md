@@ -28,9 +28,17 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
   the left of the notch, settings and the page's own buttons to the right. The panel grows out of the notch, and pages slide
   in from the side of their tab; with **Reduce motion** on in macOS's Accessibility settings, they fade instead.
 - **Live info:** the closed notch widens for a few seconds when the charger is plugged in, Bluetooth headphones connect, or a
-  battery is low or full, and when you use the brightness keys on a monitor. Scissors stay there while cut files wait to be
-  pasted, a red microphone while you're muted, and the player's icon with a moving waveform while a song plays in Spotify or
-  Music. Gear → **General** → **Live Info** turns it off.
+  battery is low or full, and when you use the brightness keys on a monitor. It also shows:
+  - **Volume:** the level when it changes, instead of macOS's own picture. The volume keys need the same permission as the
+    shortcuts; without it, or for speakers whose volume only they can change, macOS shows it as usual.
+  - **Camera:** a green camera while any app uses one.
+  - **Timer:** the time left, from the timer button beside the notch. When it's over it rings; click the notch to stop it.
+  - **Screenshots:** a small picture of a new one for a few seconds; click it to put it on the Shelf (or open it without one).
+  - **Keep Awake:** a cup, and how long it's still on.
+  - Scissors while cut files wait to be pasted, a red microphone while you're muted, and the player's icon with a moving
+    waveform while a song plays in Spotify or Music.
+
+  Gear → **General** → **Live Info** turns it off.
 - **Menu bar:** a battery icon and a taller panel instead. Choose with gear → **General** → **Show In**. Macs without a notch
   start with this; if you pick the notch there, it's a small black tab at the top of the screen.
 - **Keep Awake:** on Home, or the cup on the other pages. It stops your Mac and its screen from going to sleep by themselves, for

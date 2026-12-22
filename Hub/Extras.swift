@@ -10,6 +10,7 @@ let extrasLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "MacExtras", c
 @MainActor
 final class Extras: ObservableObject {
     let awake = KeepAwake()
+    let timer = CountdownTimer()
     let microphone = MicrophoneMute()
     @Published private(set) var sound: Sound?
     @Published private(set) var keys: KeyListener?
