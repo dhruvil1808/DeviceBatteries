@@ -6,6 +6,9 @@
 the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts,<br>
 a window switcher, brightness of your monitors, and a shelf for files.</p>
 
+<p align="center"><a href="https://github.com/dhruvil1808/MacExtras/releases/latest/download/MacExtras.dmg"><b>Download</b></a> ·
+<a href="#install">Build it yourself</a></p>
+
 <p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: drawings of four devices filled up to their battery level, the song, brightness, and buttons for the microphone, Keep Awake, the timer and cleaning"></p>
 <p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, the song, volume, timer, brightness, a screenshot, camera, muted microphone, low keyboard battery, Keep Awake, cut files"></p>
 <p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: a card for each app's volume, the song in Music's card, and dropdowns for speakers and microphone"></p>
@@ -169,14 +172,23 @@ all with **AirDrop All**.
 About 1 % of one CPU core in the background, helpers included, and 40 MB of memory, measured with everything turned on and
 default settings. It uses more while it's open or changing an app's sound.
 
+## Download
+[**Download MacExtras.dmg**](https://github.com/dhruvil1808/MacExtras/releases/latest/download/MacExtras.dmg), the latest
+release, for macOS 15 or later.
+
+1. Open the DMG and drag MacExtras onto Applications.
+2. Open it. macOS can't check the app, since it isn't notarized: click **Done**, then go to System Settings →
+   **Privacy & Security**, click **Open Anyway** and enter your password. This happens once.
+3. Then continue from step 3 of [Install](#install): the widget, Open at Login and the parts you want.
+
+For iPhone, iPad and Watch batteries also install [Homebrew](https://brew.sh) and run `brew install libimobiledevice`. To
+update, download it again and replace the app; its permissions stay. Building it yourself, below, avoids the warning.
+
 ## Requirements
 - macOS 15 or later (built and tested on macOS 27)
 - Xcode 16 or later, signed in with any Apple ID — a **free** account works
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
 - For iPhone/iPad/Watch: `brew install libimobiledevice`, and a cable for the first connection
-
-> Why no download? Distributing a ready-made Mac app needs a paid Apple Developer ID and notarization.
-> Building it yourself takes a couple of minutes and only needs a free Apple ID.
 
 ## Install
 Using an AI coding assistant? Ask it to follow [AGENTS.md](AGENTS.md).
@@ -228,7 +240,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 ### On your other Macs
 `scripts/make-dmg.sh` packs the app you built into `build/MacExtras-<version>.dmg`, with a read-me. It isn't notarized, so on
 another Mac it opens only after System Settings → **Privacy & Security** → **Open Anyway**. Its signature shows your
-Apple ID's email and team id, so share it only with people you'd give those to.
+Apple ID's email and team id. `scripts/make-dmg.sh --upload` also adds it to the GitHub release for that version.
 
 ## How it works
 | Source | How | Freshness |

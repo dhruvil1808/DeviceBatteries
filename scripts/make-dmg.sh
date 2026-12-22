@@ -1,5 +1,6 @@
 #!/bin/zsh
 # Packs the app that scripts/rebuild.sh built into build/MacExtras-<version>.dmg, to copy to your other Macs or a friend's.
+# With --upload it's also added to the GitHub release v<version> as MacExtras.dmg, the name the README links to.
 # It's signed with your Apple Development certificate, not a Developer ID, so on another Mac it opens only after
 # System Settings → Privacy & Security → Open Anyway. The app inside carries your team id and app id.
 set -euo pipefail
@@ -39,3 +40,9 @@ rm -f "$DMG"
 hdiutil create -quiet -volname "MacExtras $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO "$DMG"
 hdiutil verify -quiet "$DMG"
 echo "Made $DMG ($(du -h "$DMG" | cut -f1 | xargs))"
+
+if [[ ${1:-} == --upload ]]; then
+  cp "$DMG" "$STAGE/MacExtras.dmg"
+  gh release upload "v$VERSION" "$STAGE/MacExtras.dmg" --clobber
+  echo "Uploaded to the release v$VERSION"
+fi

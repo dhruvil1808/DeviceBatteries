@@ -1,7 +1,7 @@
 # Guide for AI coding assistants
 
 MacExtras is a macOS app in the notch or menu bar (batteries, sound, shortcuts, brightness and a shelf for files) plus a
-desktop widget called Device Batteries, which is also the name of the Xcode project. There is no download; it is built from source.
+desktop widget called Device Batteries, which is also the name of the Xcode project. Each GitHub release has a DMG that isn't notarized; installing it for someone here means building from source.
 Background is in [README.md](README.md); iPhone, iPad and Watch setup is in [docs/device-setup.md](docs/device-setup.md).
 
 ## Installing it for someone
