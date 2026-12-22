@@ -12,7 +12,7 @@ enum DocPictures {
 
     static func render(hub: HubController, extras: Extras, to folder: URL) async {
         let notch = CGSize(width: 185, height: 32)
-        for (name, page) in [("notch-home", PanelPage.home), ("notch-sound", .sound), ("notch-displays", .displays)] {
+        for (name, page) in [("notch-home", PanelPage.home), ("notch-batteries", .batteries), ("notch-sound", .sound), ("notch-displays", .displays)] {
             let panel = PanelHost(hub: hub, reminders: hub.reminders, extras: extras, page: page, notch: notch)
                 .fixedSize()
                 .background(IslandShape(flare: 10, radius: 24).fill(.black))
@@ -22,7 +22,7 @@ enum DocPictures {
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             await save(panel, as: name, in: folder)
         }
-        for (name, page) in [("panel-home", PanelPage.home), ("panel-sound", .sound)] {
+        for (name, page) in [("panel-home", PanelPage.home), ("panel-batteries", .batteries), ("panel-sound", .sound)] {
             let panel = PanelHost(hub: hub, reminders: hub.reminders, extras: extras, page: page)
                 .fixedSize()
                 .background(Color(white: 0.17))

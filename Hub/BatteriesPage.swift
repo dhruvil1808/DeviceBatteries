@@ -2,6 +2,7 @@ import SwiftUI
 import BatteryCore
 
 /// The Batteries page: a card for every device in the user's order, with a drawing that's filled up to its level.
+/// Names are shown whole, on up to two lines; Home shortens them.
 struct BatteriesPage: View {
     let state: PanelState
     /// The cards can be dragged; the others make room.
@@ -10,7 +11,7 @@ struct BatteriesPage: View {
     @State private var draggedID: String?
     @State private var distance = CGSize.zero
 
-    private var height: CGFloat { isWide ? 122 : 84 }
+    private var height: CGFloat { isWide ? 136 : 98 }
     private static let spacing: CGFloat = 6
 
     private var items: [DisplayItem] { state.items }
@@ -47,13 +48,12 @@ struct BatteriesPage: View {
     }
 
     private var cards: some View {
-        let names = shortNames(items.map(\.title))
         let rows = (items.count + columns - 1) / columns
         return ZStack(alignment: .topLeading) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 let isDragged = item.id == draggedID
                 let place = position(isDragged ? index : slot(index))
-                BatteryCard(item: item, name: names[index], now: state.now, timeLeft: item.reading.kind == .mac ? state.timeLeft : nil,
+                BatteryCard(item: item, name: item.title, now: state.now, timeLeft: item.reading.kind == .mac ? state.timeLeft : nil,
                             isMovable: isReordering, isDragged: isDragged)
                     .frame(width: width, height: height)
                     .contentShape(Rectangle())
@@ -119,15 +119,16 @@ private struct BatteryCard: View {
             .foregroundStyle(isAlert ? AnyShapeStyle(color) : AnyShapeStyle(.primary))
         let bolt = Image(systemName: "bolt.fill").font(.system(size: 12)).foregroundStyle(color).opacity(item.isCharging == true ? 1 : 0)
         let status = Text(status ?? " ").font(.system(size: 10)).foregroundStyle(.secondary).minimumScaleFactor(0.85)
-        let name = Text(name).font(.system(size: 12, weight: .medium))
+        let name = Text(name).font(.system(size: 12, weight: .medium)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
         Group {
             if isWide {
                 VStack(alignment: .leading, spacing: 0) {
                     DeviceDrawing(item: item).frame(maxWidth: .infinity)
                         .overlay(alignment: .topTrailing) { bolt }   // beside the level it would cut off the name
                     Spacer(minLength: 0)
-                    HStack(spacing: 4) { name; Spacer(minLength: 0); level.fixedSize() }
-                    status
+                    // The level sits with the status, so the name has the whole width.
+                    name
+                    HStack(alignment: .firstTextBaseline, spacing: 4) { status; Spacer(minLength: 0); level.fixedSize() }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -143,7 +144,7 @@ private struct BatteryCard: View {
                 }
             }
         }
-        .lineLimit(1)
+        .lineLimit(1)   // the name allows two
         .padding(.horizontal, 10).padding(.top, 9).padding(.bottom, 8)
         .background(isAlert ? AnyShapeStyle(color.opacity(0.14)) : AnyShapeStyle(.clear))
         .background(isDragged ? AnyShapeStyle(.background) : AnyShapeStyle(.clear))   // so the others don't show through

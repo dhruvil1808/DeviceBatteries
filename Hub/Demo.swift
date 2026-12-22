@@ -15,14 +15,15 @@ enum Demo {
                           isConnected: true, updatedAt: now, source: "demo")
         }
         return [
-            reading("mac", "MacBook Air", .mac, 82, charging: true),
-            reading("iphone", "iPhone", .iphone, 64),
-            reading("airpods", "AirPods Pro", .airpods, 71, subLevels: [
+            // Owners' names as macOS gives them; Home shortens them, the Batteries page shows them whole.
+            reading("mac", "Alex’s MacBook Air", .mac, 82, charging: true),
+            reading("iphone", "Alex’s iPhone", .iphone, 64),
+            reading("airpods", "Alex’s AirPods Pro", .airpods, 71, subLevels: [
                 SubLevel(label: "L", level: 74), SubLevel(label: "R", level: 71), SubLevel(label: "Case", level: 45, isCharging: false),
             ]),
-            reading("watch", "Apple Watch", .watch, 47),
-            reading("ipad", "iPad", .ipad, 93, charging: true),
-            reading("mouse", "Magic Mouse", .mouse, 15),
+            reading("watch", "Alex’s Apple Watch", .watch, 47),
+            reading("ipad", "Alex’s iPad Pro 11-inch", .ipad, 93, charging: true),
+            reading("mouse", "Alex’s Magic Mouse", .mouse, 15),
         ]
     }
 
