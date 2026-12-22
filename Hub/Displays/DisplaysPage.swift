@@ -14,10 +14,12 @@ struct DisplaysPage: View {
             LazyVGrid(columns: Array(repeating: width.map { GridItem(.fixed($0), spacing: 8) } ?? GridItem(.flexible()), count: columns), spacing: 8) {
                 ForEach(displays.monitors) { monitor in
                     BrightnessCard(name: monitor.name, kind: CGDisplayIsBuiltin(monitor.id) != 0 ? .laptop : .monitor,
-                                   level: monitor.brightness, unavailable: monitor.unavailable) { displays.set($0, for: monitor.id) }
+                                   level: monitor.brightness, unavailable: monitor.unavailable,
+                                   automatic: monitor.automatic(displays)) { displays.set($0, for: monitor.id) }
                 }
                 if let keyboard = displays.keyboard {
-                    BrightnessCard(name: "Keyboard", kind: .keyboard, level: keyboard.brightness, unavailable: keyboard.unavailable) { displays.setKeyboard($0) }
+                    BrightnessCard(name: "Keyboard", kind: .keyboard, level: keyboard.brightness, unavailable: keyboard.unavailable,
+                                   automatic: keyboard.automatic(displays)) { displays.setKeyboard($0) }
                 }
             }
             if displays.monitors.contains(where: { $0.state == .unsupported }) {
@@ -38,6 +40,7 @@ private struct BrightnessCard: View {
     let level: Double
     /// Why it can't be changed right now.
     let unavailable: String?
+    var automatic: AutoBrightness?
     let onChange: (Double) -> Void
     @Environment(\.isWide) private var isWide
 
@@ -45,14 +48,20 @@ private struct BrightnessCard: View {
         let drawing = ScreenDrawing(kind: kind, level: unavailable == nil ? level : 0)
         Group {
             if isWide {
-                VStack(spacing: 9) { drawing.frame(height: 62).padding(.top, 4); title; slider }
+                VStack(spacing: 9) { drawing.frame(height: 62).padding(.top, 4); title; control }
             } else {
-                HStack(spacing: 12) { drawing.frame(height: 62).scaleEffect(0.78).frame(width: 78, height: 50); VStack(spacing: 7) { title; slider } }
+                HStack(spacing: 12) { drawing.frame(height: 62).scaleEffect(0.78).frame(width: 78, height: 50); VStack(spacing: 7) { title; control } }
             }
         }
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.06)))
-        .opacity(unavailable == nil ? 1 : 0.6)
+    }
+
+    private var control: some View {
+        HStack(spacing: 6) {
+            slider.opacity(unavailable == nil ? 1 : 0.6)
+            if let automatic { AutoButton(automatic: automatic, height: 28) }
+        }
     }
 
     private var title: some View {
@@ -85,7 +94,7 @@ struct MonitorRow: View {
 
     var body: some View {
         BrightnessRow(name: monitor.name, kind: CGDisplayIsBuiltin(monitor.id) != 0 ? .laptop : .monitor,
-                      level: monitor.brightness, unavailable: monitor.unavailable) { displays.set($0, for: monitor.id) }
+                      level: monitor.brightness, unavailable: monitor.unavailable, automatic: monitor.automatic(displays)) { displays.set($0, for: monitor.id) }
     }
 }
 
@@ -97,10 +106,18 @@ private extension Displays.Monitor {
         case .unsupported: "Not available"
         }
     }
+
+    func automatic(_ displays: Displays) -> AutoBrightness? {
+        isAutomatic.map { isOn in AutoBrightness(isOn: isOn, isBlocking: false) { displays.setAutomatic($0, for: id) } }
+    }
 }
 
 private extension Displays.Keyboard {
     var unavailable: String? { isOffInBrightRoom ? "Off in a bright room" : nil }
+
+    func automatic(_ displays: Displays) -> AutoBrightness {
+        AutoBrightness(isOn: isAutomatic, isBlocking: isOffInBrightRoom, set: displays.setKeyboardAutomatic)
+    }
 }
 
 /// On Home.
@@ -110,7 +127,7 @@ struct KeyboardRow: View {
 
     var body: some View {
         BrightnessRow(name: "Keyboard", kind: .keyboard, level: keyboard.brightness,
-                      unavailable: keyboard.unavailable) { displays.setKeyboard($0) }
+                      unavailable: keyboard.unavailable, automatic: keyboard.automatic(displays)) { displays.setKeyboard($0) }
     }
 }
 
@@ -133,9 +150,17 @@ private struct BrightnessRow: View {
     let kind: ScreenDrawing.Kind
     let level: Double
     let unavailable: String?
+    var automatic: AutoBrightness?
     let onChange: (Double) -> Void
 
     var body: some View {
+        HStack(spacing: 6) {
+            slider.opacity(unavailable == nil ? 1 : 0.6)
+            if let automatic { AutoButton(automatic: automatic, height: 38) }
+        }
+    }
+
+    private var slider: some View {
         LevelSlider(label: "\(name) brightness", level: level, unavailable: unavailable, iconWidth: 40, height: 38, fill: 0.16, onChange: onChange) {
             HStack(spacing: 0) {
                 ScreenDrawing(kind: kind, level: unavailable == nil ? level : 0).frame(height: 62).scaleEffect(0.29).frame(width: 40, height: 20)
@@ -144,6 +169,46 @@ private struct BrightnessRow: View {
                 Text(unavailable ?? "\(Int((level * 100).rounded()))%").font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary).padding(.trailing, 12)
             }
         }
-        .opacity(unavailable == nil ? 1 : 0.6)
+    }
+}
+
+/// Whether brightness follows the light sensor, and how to change it.
+struct AutoBrightness {
+    let isOn: Bool
+    /// It's what keeps the light off right now.
+    let isBlocking: Bool
+    let set: @MainActor (Bool) -> Void
+}
+
+/// A small "Auto" button at the end of a slider: filled while brightness follows the light sensor.
+private struct AutoButton: View {
+    let automatic: AutoBrightness
+    let height: CGFloat
+    @State private var isHovering = false
+
+    var body: some View {
+        let isOn = automatic.isOn
+        let tint: Color = automatic.isBlocking ? .orange : .accentColor
+        Button { automatic.set(!isOn) } label: {
+            HStack(spacing: 3) {
+                Image(systemName: "a.circle\(isOn ? ".fill" : "")").font(.system(size: 11, weight: .semibold))
+                Text("Auto").font(.system(size: 11, weight: .semibold))
+            }
+            .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+            .padding(.horizontal, 9)
+            .frame(height: height)
+            .background(RoundedRectangle(cornerRadius: height > 30 ? 10 : 8)
+                .fill(isOn ? AnyShapeStyle(tint.opacity(isHovering ? 0.85 : 1)) : AnyShapeStyle(.primary.opacity(isHovering ? 0.12 : 0.06))))
+            .contentShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: isOn)
+        .help(automatic.isBlocking ? "macOS keeps the light off in a bright room while this is on. Click to turn it off and choose a level."
+              : isOn ? "Brightness follows the light in the room. Click to set it yourself." : "Click to let brightness follow the light in the room.")
+        .accessibilityLabel("Automatic brightness")
+        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityAddTraits(.isToggle)
     }
 }

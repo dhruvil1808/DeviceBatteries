@@ -14,10 +14,15 @@ final class Displays: ObservableObject {
         var brightness = 1.0
         /// Controlled by macOS, not over the cable.
         var isApple = false
+        /// Brightness follows the light sensor; nil without one.
+        var isAutomatic: Bool?
     }
 
     struct Keyboard: Equatable {
         var brightness: Double
+        /// Follows the light sensor ("Adjust keyboard brightness in low light").
+        var isAutomatic: Bool
+        /// macOS keeps the light off and ignores levels set here, until isAutomatic is turned off.
         var isOffInBrightRoom: Bool
     }
 
@@ -69,7 +74,8 @@ final class Displays: ObservableObject {
         let connected = NSScreen.screens.compactMap { screen -> Monitor? in
             guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { return nil }
             if let level = AppleScreen.brightness(of: id) {
-                return Monitor(id: id, name: screen.localizedName, state: .ready, brightness: level, isApple: true)
+                return Monitor(id: id, name: screen.localizedName, state: .ready, brightness: level, isApple: true,
+                               isAutomatic: AppleScreen.isAutomatic(id))
             }
             // Sidecar and AirPlay screens ("aapl") have no cable; real monitors have a much smaller number.
             guard CGDisplayIsBuiltin(id) == 0, CGDisplayVendorNumber(id) != 0x6161_706C else { return nil }
@@ -86,10 +92,12 @@ final class Displays: ObservableObject {
         if lastChange < .now - 1 {
             for index in monitors.indices where monitors[index].isApple {
                 if let level = AppleScreen.brightness(of: monitors[index].id), level != monitors[index].brightness { monitors[index].brightness = level }
+                let isAutomatic = AppleScreen.isAutomatic(monitors[index].id)
+                if isAutomatic != monitors[index].isAutomatic { monitors[index].isAutomatic = isAutomatic }
             }
         }
         if let light, lastKeyboardChange < .now - 1 {
-            let new = Keyboard(brightness: light.level, isOffInBrightRoom: light.isOffInBrightRoom)
+            let new = Keyboard(brightness: light.level, isAutomatic: light.isAutomatic, isOffInBrightRoom: light.isOffInBrightRoom)
             if new != keyboard { keyboard = new }
         }
     }
@@ -99,6 +107,27 @@ final class Displays: ObservableObject {
         keyboard?.brightness = brightness
         lastKeyboardChange = .now
         if !light.set(brightness) { extrasLog.error("keyboard didn't take the brightness") }
+    }
+
+    func setKeyboardAutomatic(_ isOn: Bool) {
+        guard let light else { return }
+        if !light.setAutomatic(isOn) { extrasLog.error("keyboard didn't take automatic brightness") }
+        keyboard?.isAutomatic = isOn
+        if isOn {
+            // Let the next look at the light show what macOS does with it.
+            lastKeyboardChange = .distantPast
+        } else {
+            // A light macOS kept off stays off until a level is set.
+            if keyboard?.isOffInBrightRoom == true { setKeyboard(max(keyboard?.brightness ?? 0, 0.5)) }
+            keyboard?.isOffInBrightRoom = false
+        }
+    }
+
+    /// For the Mac's own screen and Apple's monitors.
+    func setAutomatic(_ isOn: Bool, for id: CGDirectDisplayID) {
+        guard let index = monitors.firstIndex(where: { $0.id == id }), monitors[index].isAutomatic != nil else { return }
+        if !AppleScreen.setAutomatic(isOn, of: id) { extrasLog.error("screen didn't take automatic brightness") }
+        monitors[index].isAutomatic = isOn
     }
 
     /// Reads the levels again, since the monitor's own buttons change them too.
