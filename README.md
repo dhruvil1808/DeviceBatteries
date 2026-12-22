@@ -17,7 +17,8 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
 
 ### In the notch or the menu bar
 - **Home:** the app always opens here, with the first four batteries in your order (besides the Mac's), the song or the apps
-  that play sound, brightness of up to two screens, the microphone and Keep Awake. The other pages have the details. What you
+  that play sound (the song in its player's volume row, with its buttons when you point at it), brightness of up to two
+  screens with their **Auto** button, the microphone and Keep Awake. The other pages have the details. What you
   turn off in the settings also disappears from Home. With only one page left, the app opens on that instead.
 - **Customize Home:** the sliders button beside the gear. Drag the parts into your order, turn each on or off, and choose which
   batteries, which screens and how many apps to show. You can also add buttons to choose speakers and a microphone, and the
@@ -76,11 +77,12 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
 ### Sound
 Off until you turn it on, in the welcome page or under gear → **General**.
 
-- **Now playing:** the song in Spotify or Apple Music, with play and skip buttons. macOS asks once for each player before
-  they work. It doesn't tell apps like this one what's playing elsewhere, such as in a browser.
-- **Volume for each app** that plays sound: drag its slider, or click its icon to mute it. Volumes are remembered.
+- **Volume for each app** that plays sound, a card each: drag its slider, or click its icon to mute it. Volumes are remembered.
+- **Now playing:** the song in Spotify or Apple Music shows in its player's card; point at the card for play and skip buttons.
+  macOS asks once for each player before they work. It doesn't tell apps like this one what's playing elsewhere, such as in a
+  browser.
 - **Speakers for each app,** when more than one is connected: music on one, everything else on another.
-- **Choose the Mac's speakers and microphone** in one click.
+- **Choose the Mac's speakers and microphone** from two dropdowns.
 - **Mute** every microphone at once, whichever one an app uses. An iPhone used as a microphone can't be muted; the app says so.
 - **Your order of devices:** sort them under gear → **Sound**. With **Switch Automatically** on, the top connected one is used
   when something is connected or disconnected. It's on for microphones, so AirPods don't take over the Mac's microphone, which
@@ -118,6 +120,8 @@ Off until you turn it on, in the welcome page or under gear → **General**.
 - **Brightness of every screen in one place:** a card for the Mac's own screen and each external monitor, with a drawing that
   brightens and dims with it. It changes the monitor's real backlight, like its own buttons do.
 - **Keyboard light** of a MacBook.
+- **Auto** on the Mac's own screen and the keyboard follows the light in the room, as in System Settings. It turns orange when
+  macOS keeps the keyboard light off in a bright room; click it to choose a level yourself.
 - **Brightness keys** change the monitor your mouse is on; hold ⌥⇧ for smaller steps. They need the same permission as shortcuts.
   Turn them off under gear → **Displays**.
 
@@ -230,7 +234,7 @@ The Mac app is signed with your Apple Development certificate and has no provisi
   are never saved.
 - A few things use undocumented parts of macOS, so an update could break them: checking the sound permission, finding which app
   a helper process belongs to, locking the screen, opening the clipboard history, telling windows apart, and changing
-  the brightness of screens and the keyboard.
+  the brightness of screens and the keyboard, and their automatic brightness.
 - Device names and levels appear in the Mac's own system log, for troubleshooting.
 
 ## Troubleshooting
