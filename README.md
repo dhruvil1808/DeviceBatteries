@@ -225,6 +225,11 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 **doesn't expire after 7 days** — it stays valid as long as that certificate (usually one year). Run
 `scripts/rebuild.sh` after pulling changes or when the certificate is renewed; it prints the expiry date.
 
+### On your other Macs
+`scripts/make-dmg.sh` packs the app you built into `build/MacExtras-<version>.dmg`, with a read-me. It isn't notarized, so on
+another Mac it opens only after System Settings → **Privacy & Security** → **Open Anyway**. Its signature shows your
+Apple ID's email and team id, so share it only with people you'd give those to.
+
 ## How it works
 | Source | How | Freshness |
 |---|---|---|
