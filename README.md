@@ -35,6 +35,7 @@ Turn Batteries, Sound, Shortcuts, Displays, the Shelf, Keep Awake, the timer and
   - **Camera:** a green camera while any app uses one.
   - **Timer:** the time left, from the timer button beside the notch. When it's over it rings; click the notch to stop it.
   - **Screenshots:** a small picture of a new one for a few seconds; click it to put it on the Shelf (or open it without one).
+    Gear → **General** → **Screenshots** chooses where the Mac saves them; it's macOS's own setting, so every screenshot goes there.
   - **Keep Awake:** a cup, and how long it's still on.
   - Scissors while cut files wait to be pasted, a red microphone while you're muted, and the player's icon with a moving
     waveform while a song plays in Spotify or Music.

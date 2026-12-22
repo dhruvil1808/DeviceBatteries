@@ -103,6 +103,9 @@ struct SettingsContent: View {
                             .help("Shows the volume, the song, the timer and more beside the notch. Its own page has a switch for each.")
                     }
                 }
+                PanelCard(heading: "Screenshots", note: "Where ⌘⇧3, ⌘⇧4 and ⌘⇧5 save them.") {
+                    ScreenshotFolderRow()
+                }
                 // The menu bar's design has it on the main page.
                 if isWide { Button("Quit MacExtras", action: state.onQuit).controlSize(.small).padding(.horizontal, 10) }
             }

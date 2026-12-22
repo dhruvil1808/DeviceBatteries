@@ -55,6 +55,8 @@ Nothing asks for the camera, the microphone, contacts, calendars, location, Blue
 - **Volume:** nothing to show it. Taking the volume keys from macOS needs *Accessibility*.
 - **Screenshots:** nothing to notice them. Showing the picture can make macOS ask for the **Desktop** folder (or wherever
   screenshots are saved).
+- **Where screenshots are saved** (gear → **General** → **Screenshots**): nothing. It's macOS's own setting, the one in the
+  Screenshot app's Options.
 
 Each one has its own switch under gear → **Live Info**.
 
