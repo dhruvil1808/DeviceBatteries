@@ -157,8 +157,9 @@ struct NotchPanel: View {
                 NotchButton(symbol: "arrow.clockwise", label: "Refresh now", action: state.onRefresh)
             }
             if shownPage == .home { NotchButton(symbol: "slider.horizontal.3", label: "Customize Home") { isEditing = true } }
-            CleaningMenu(cleaning: extras.cleaning)
-            TimerMenu(timer: extras.timer)
+            // Home has its own buttons for these.
+            if shownPage != .home || homeLayout.hidden.contains(.cleaning) { CleaningMenu(cleaning: extras.cleaning) }
+            if shownPage != .home || homeLayout.hidden.contains(.timer) { TimerMenu(timer: extras.timer) }
             if shownPage != .home || homeLayout.hidden.contains(.awake) { KeepAwakeMenu(awake: extras.awake) }   // Home has a bigger one
             NotchButton(symbol: "gearshape", label: "Settings") { isEditing = false; settingsPage = .general }
                 .keyboardShortcut(",")

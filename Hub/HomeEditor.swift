@@ -223,6 +223,8 @@ private extension HomePart {
         case .displays: "Brightness"
         case .microphone: "Mute Microphone"
         case .awake: "Keep Awake"
+        case .timer: "Timer"
+        case .cleaning: "Cleaning"
         case .speakers: "Choose Speakers"
         case .input: "Choose Microphone"
         case .shelf: "Shelf"
@@ -236,6 +238,8 @@ private extension HomePart {
         case .displays: "sun.max.fill"
         case .microphone: "mic.slash.fill"
         case .awake: "cup.and.saucer.fill"
+        case .timer: "timer"
+        case .cleaning: "bubbles.and.sparkles.fill"
         case .speakers: "hifispeaker.fill"
         case .input: "mic.fill"
         case .shelf: "tray.fill"
@@ -249,6 +253,8 @@ private extension HomePart {
         case .displays: .orange
         case .microphone: .red
         case .awake: .brown
+        case .timer: .orange
+        case .cleaning: .cyan
         case .speakers: .blue
         case .input: .indigo
         case .shelf: .teal

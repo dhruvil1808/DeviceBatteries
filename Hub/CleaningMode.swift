@@ -152,11 +152,10 @@ private struct CleaningScreen: View {
     }
 }
 
-/// The button beside the others that starts cleaning.
-struct CleaningMenu: View {
-    @ObservedObject var cleaning: CleaningMode
-    @State private var isHovering = false
-    @Environment(\.isWide) private var isWide
+/// The menu that starts cleaning, on any button.
+struct CleaningChoices<Label: View>: View {
+    let cleaning: CleaningMode
+    @ViewBuilder let label: Label
 
     var body: some View {
         Menu {
@@ -174,17 +173,28 @@ struct CleaningMenu: View {
                     }
                 }
             }
-        } label: {
+        } label: { label }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        .help("Clean the keyboard and screen")
+        .accessibilityLabel("Cleaning mode")
+    }
+}
+
+/// The button beside the others that starts cleaning.
+struct CleaningMenu: View {
+    let cleaning: CleaningMode
+    @State private var isHovering = false
+    @Environment(\.isWide) private var isWide
+
+    var body: some View {
+        CleaningChoices(cleaning: cleaning) {
             Image(systemName: "bubbles.and.sparkles").font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.primary.opacity(isWide ? 0.6 : 1))
                 .frame(width: isWide ? 32 : 24, height: 22)
                 .background(Capsule().fill(.primary.opacity(isHovering ? 0.1 : 0)))
                 .contentShape(Capsule())
         }
-        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
         .fixedSize()
         .onHover { isHovering = $0 }
-        .help("Clean the keyboard and screen")
-        .accessibilityLabel("Cleaning mode")
     }
 }

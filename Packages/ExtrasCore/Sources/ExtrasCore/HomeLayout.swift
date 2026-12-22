@@ -1,15 +1,19 @@
 /// Something Home can show, in the standard order.
 public enum HomePart: String, CaseIterable, Sendable {
-    case batteries, sound, displays, microphone, awake, speakers, input, shelf
+    case batteries, sound, displays, microphone, awake, timer, cleaning, speakers, input, shelf
 
-    /// One of the small buttons, which go two to a column.
-    public var isSmall: Bool { [.microphone, .awake, .speakers, .input].contains(self) }
+    /// One of the small parts, which go two to a column.
+    public var isSmall: Bool { isButton || [.speakers, .input].contains(self) }
+    /// A square button with only a symbol; two of them share a column, and a row of columns makes a block.
+    public var isButton: Bool { [.microphone, .awake, .timer, .cleaning].contains(self) }
+    /// Added after other parts existed: in layouts saved before, it goes after this one instead of at the end.
+    var comesAfter: HomePart? { self == .timer ? .awake : self == .cleaning ? .timer : nil }
     /// Takes a whole row.
     public var isFullWidth: Bool { self == .batteries || self == .shelf }
     /// Not on Home until the user adds it.
     var isExtra: Bool { [.speakers, .input, .shelf].contains(self) }
     /// How much of a row it needs, in percent.
-    public var share: Double { isFullWidth ? 100 : isSmall ? 23 : self == .sound ? 42 : 35 }
+    public var share: Double { isFullWidth ? 100 : isButton ? 10 : isSmall ? 23 : self == .sound ? 42 : 35 }
 }
 
 /// The user's order of Home's parts, and those turned off. Saved as text: "sound,-displays,…", where "-" means off.
@@ -29,7 +33,8 @@ public struct HomeLayout: RawRepresentable, Equatable, Sendable {
             if word.hasPrefix("-") { hidden.insert(part) }
         }
         for part in HomePart.allCases where !order.contains(part) {
-            order.append(part)
+            if let before = part.comesAfter, let index = order.firstIndex(of: before) { order.insert(part, at: index + 1) }
+            else { order.append(part) }
             if part.isExtra { hidden.insert(part) }
         }
     }
@@ -48,7 +53,9 @@ public struct HomeLayout: RawRepresentable, Equatable, Sendable {
     /// What to show, in columns: two small parts next to each other share one.
     public func columns(of available: [HomePart]) -> [[HomePart]] {
         order.filter { available.contains($0) && !hidden.contains($0) }.reduce(into: []) { columns, part in
-            if part.isSmall, let last = columns.last, last.count == 1, last[0].isSmall { columns[columns.count - 1].append(part) }
+            if part.isSmall, let last = columns.last, last.count == 1, last[0].isSmall, last[0].isButton == part.isButton {
+                columns[columns.count - 1].append(part)
+            }
             else { columns.append([part]) }
         }
     }

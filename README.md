@@ -6,7 +6,7 @@
 the battery of <b>every</b> device you own, volume and speakers for each app, Windows-style shortcuts,<br>
 a window switcher, brightness of your monitors, and a shelf for files.</p>
 
-<p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: drawings of four devices filled up to their battery level, the song, brightness, microphone and Keep Awake"></p>
+<p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: drawings of four devices filled up to their battery level, the song, brightness, and buttons for the microphone, Keep Awake, the timer and cleaning"></p>
 <p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, brightness, muted microphone, cut files"></p>
 <p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: a card for each app's volume, the song in Music's card, and dropdowns for speakers and microphone"></p>
 
@@ -18,7 +18,8 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
 ### In the notch or the menu bar
 - **Home:** the app always opens here, with the first four batteries in your order (besides the Mac's), the song or the apps
   that play sound (the song in its player's volume row, with its buttons when you point at it), brightness of up to two
-  screens with their **Auto** button, the microphone and Keep Awake. The other pages have the details. What you
+  screens with their **Auto** button, and four square buttons: mute the microphone, Keep Awake, the timer and cleaning. On
+  the other pages, or when they're off Home, the timer, cleaning and Keep Awake are small buttons beside the gear. The other pages have the details. What you
   turn off in the settings also disappears from Home. With only one page left, the app opens on that instead.
 - **Customize Home:** the sliders button beside the gear. Drag the parts into your order, turn each on or off, and choose which
   batteries, which screens and how many apps to show. You can also add buttons to choose speakers and a microphone, and the
@@ -41,9 +42,9 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
   Gear → **General** → **Live Info** turns it off.
 - **Menu bar:** a battery icon and a taller panel instead. Choose with gear → **General** → **Show In**. Macs without a notch
   start with this; if you pick the notch there, it's a small black tab at the top of the screen.
-- **Keep Awake:** on Home, or the cup on the other pages. It stops your Mac and its screen from going to sleep by themselves, for
+- **Keep Awake:** the cup on Home or beside the gear. It stops your Mac and its screen from going to sleep by themselves, for
   15 minutes to 8 hours or until you turn it off, and you can add time while it's on. Closing the lid still puts a MacBook to sleep.
-- **Cleaning:** the sparkles button blocks the keyboard, trackpad and mouse and blacks out every screen for 1, 2 or 5 minutes,
+- **Cleaning:** the sparkles button (on Home or beside the gear) blocks the keyboard, trackpad and mouse and blacks out every screen for 1, 2 or 5 minutes,
   so you can wipe them. Hold both ⌘ keys for 3 seconds to stop early. It needs the same permission as the shortcuts; the power
   button and Touch ID still work, since macOS keeps those.
 

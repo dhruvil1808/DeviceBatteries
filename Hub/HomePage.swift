@@ -28,7 +28,14 @@ struct HomePage: View {
                     }
                 }
             } else {
-                ForEach(columns, id: \.self) { stack($0, isVertical: false) }
+                ForEach(narrowRows(columns), id: \.self) { row in
+                    if row[0][0].isButton {
+                        // The buttons side by side, all in one row.
+                        HStack(spacing: 6) { ForEach(row.flatMap { $0 }, id: \.self) { part($0) } }
+                    } else {
+                        stack(row[0], isVertical: false)
+                    }
+                }
             }
         }
         .padding(.horizontal, isWide ? 14 : 10)
@@ -36,10 +43,20 @@ struct HomePage: View {
 
     private static let gap: CGFloat = 8
 
-    /// Shares the row, with more room for what needs it.
+    /// Buttons are square; the others share the rest of the row, with more room for what needs it.
     private func width(of column: [HomePart], in row: [[HomePart]]) -> CGFloat {
-        let room = NotchPanel.width - 28 - Self.gap * CGFloat(row.count - 1)
-        return room * column[0].share / row.map { $0[0].share }.reduce(0, +)
+        if column[0].isButton { return Self.rowHeight }
+        let others = row.filter { !$0[0].isButton }
+        let room = NotchPanel.width - 28 - Self.gap * CGFloat(row.count - 1) - CGFloat(row.count - others.count) * Self.rowHeight
+        return room * column[0].share / others.map { $0[0].share }.reduce(0, +)
+    }
+
+    /// In the menu bar each column is a row, except the buttons, which share one.
+    private func narrowRows(_ columns: [[HomePart]]) -> [[[HomePart]]] {
+        columns.reduce(into: []) { rows, column in
+            if column[0].isButton, let last = rows.last, last[0][0].isButton { rows[rows.count - 1].append(column) }
+            else { rows.append([column]) }
+        }
     }
 
     private func stack(_ parts: [HomePart], isVertical: Bool) -> some View {
@@ -58,8 +75,10 @@ struct HomePage: View {
         case .sound:
             withSound { HomeSound(playing: $0.nowPlaying, volumes: $0.volumes, speakers: $0.speakers) { onOpen(.sound) } }
         case .displays: if let displays = extras.displays { HomeDisplays(displays: displays) }
-        case .microphone: MicrophoneTile(mute: extras.microphone)
-        case .awake: KeepAwakeTile(awake: extras.awake)
+        case .microphone: MicrophoneButton(mute: extras.microphone)
+        case .awake: KeepAwakeChoices(awake: extras.awake) { KeepAwakeFace(awake: extras.awake) }
+        case .timer: TimerChoices(timer: extras.timer) { TimerFace(timer: extras.timer) }
+        case .cleaning: CleaningChoices(cleaning: extras.cleaning) { HomeButtonFace(symbol: "bubbles.and.sparkles.fill", color: nil) }
         case .speakers: withSound { DeviceTile(title: "Speakers", devices: $0.speakers) }
         case .input: withSound { DeviceTile(title: "Input", devices: $0.microphones) }
         case .shelf: if let shelf = extras.shelf { ShelfPage(store: shelf) }
@@ -205,33 +224,66 @@ private struct HomeTile: View {
     }
 }
 
-private struct MicrophoneTile: View {
+/// A square button on Home with only a symbol, or a short text such as the time left. Filled in its colour while on.
+private struct HomeButtonFace: View {
+    let symbol: String
+    var text: String?
+    /// nil while it's off.
+    let color: Color?
+    @State private var isHovering = false
+    @Environment(\.isWide) private var isWide
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10)
+                .fill(color.map { AnyShapeStyle($0.opacity(isHovering ? 0.8 : 0.95)) } ?? AnyShapeStyle(.primary.opacity(isHovering ? 0.1 : 0.06)))
+            if let text {
+                Text(text).font(.system(size: 11, weight: .semibold).monospacedDigit()).minimumScaleFactor(0.7).lineLimit(1).padding(.horizontal, 2)
+            } else {
+                Image(systemName: symbol).font(.system(size: 14, weight: .medium))
+            }
+        }
+        .foregroundStyle(color == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+        // Square beside the notch; in the menu bar the buttons share a row.
+        .frame(width: isWide ? HomePage.rowHeight : nil, height: HomePage.rowHeight)
+        .frame(maxWidth: isWide ? nil : .infinity)
+        .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
+    }
+}
+
+private struct MicrophoneButton: View {
     @ObservedObject var mute: MicrophoneMute
 
     var body: some View {
         let isPartly = mute.isMuted && !mute.stillOn.isEmpty
         Button { mute.toggle() } label: {
-            HomeTile(title: "Microphone", status: isPartly ? "Partly muted" : mute.isMuted ? "Muted" : "On",
-                     symbol: mute.isMuted ? "mic.slash.fill" : "mic.fill", color: mute.isMuted ? .red : nil)
+            HomeButtonFace(symbol: mute.isMuted ? "mic.slash.fill" : "mic.fill", color: isPartly ? .orange : mute.isMuted ? .red : nil)
         }
         .buttonStyle(.plain)
-        .help(isPartly ? "Except \(mute.stillOn.formatted())" : mute.isMuted ? "Turn the microphones on again" : "Mute all microphones")
+        .help(isPartly ? "Partly muted, except \(mute.stillOn.formatted())" : mute.isMuted ? "Muted. Click to turn the microphones on again" : "Mute all microphones")
         .accessibilityLabel("Mute microphones")
         .accessibilityAddTraits(mute.isMuted ? .isSelected : [])
     }
 }
 
-private struct KeepAwakeTile: View {
+private struct KeepAwakeFace: View {
     @ObservedObject var awake: KeepAwake
+    var body: some View { HomeButtonFace(symbol: "cup.and.saucer.fill", color: awake.state == .off ? nil : .orange) }
+}
+
+/// The time left while it runs.
+private struct TimerFace: View {
+    @ObservedObject var timer: CountdownTimer
 
     var body: some View {
-        let status = switch awake.state {
-        case .off: "Off"
-        case .on: "On"
-        case .until(let end): "Until \(end.formatted(date: .omitted, time: .shortened))"
-        }
-        KeepAwakeChoices(awake: awake) {
-            HomeTile(title: "Keep Awake", status: status, symbol: "cup.and.saucer.fill", color: awake.state == .off ? nil : .orange)
+        switch timer.state {
+        case .off: HomeButtonFace(symbol: "timer", color: nil)
+        case .done: HomeButtonFace(symbol: "bell.fill", color: .orange)
+        case .running(let end):
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                HomeButtonFace(symbol: "timer", text: timerText(end.timeIntervalSince(context.date)), color: .orange)
+            }
         }
     }
 }
