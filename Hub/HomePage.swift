@@ -118,19 +118,25 @@ private struct HomeSound: View {
     @AppStorage("homeSong") private var showsSong = true
     @AppStorage("homeApps") private var count = HomeAppCount.automatic
 
-    private var hasSong: Bool { showsSong && playing.track != nil }
-    /// The player's own volume comes right below its song.
-    private var apps: [SoundApp] {
-        let player = hasSong ? playing.track?.player.rawValue : nil
-        let sorted = volumes.apps.filter { $0.id == player } + volumes.apps.filter { $0.id != player }
-        return Array(sorted.prefix(count == .automatic ? (hasSong ? 1 : 2) : count.rawValue))
+    private var rows: (song: HomeSong, apps: [String]) {
+        homeSoundRows(apps: volumes.apps.map(\.id), player: showsSong ? playing.track?.player.rawValue : nil,
+                      count: count == .automatic ? nil : count.rawValue)
     }
 
     var body: some View {
+        let rows = rows
+        let apps = rows.apps.compactMap { id in volumes.apps.first { $0.id == id } }
         VStack(spacing: 6) {
-            if hasSong { SongRow(playing: playing) }
+            switch rows.song {
+            case .none: EmptyView()
+            case .alone: SongRow(playing: playing)
+            case .withVolume:
+                if let track = playing.track, let app = volumes.apps.first(where: { $0.id == track.player.rawValue }) {
+                    AppVolumeRow(app: app, volumes: volumes, speakers: speakers, song: track) { playing.send($0) }
+                }
+            }
             ForEach(apps) { AppVolumeRow(app: $0, volumes: volumes, speakers: speakers) }
-            if apps.isEmpty, !hasSong {
+            if apps.isEmpty, rows.song == .none {
                 Button(action: onOpen) {
                     Label("Nothing is playing", systemImage: "music.note").font(.system(size: 12)).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity).frame(height: HomePage.rowHeight)

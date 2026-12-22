@@ -181,6 +181,9 @@ struct AppVolumeRow: View {
     let app: SoundApp
     @ObservedObject var volumes: AppVolumes
     @ObservedObject var speakers: SoundDevices
+    /// The song, shown in place of the app's name when this app plays it.
+    var song: NowPlaying.Track?
+    var onSong: (NowPlaying.Command) -> Void = { _ in }
     @State private var beforeMute = 1.0
     @State private var isHovering = false
     static let height: CGFloat = 38
@@ -201,8 +204,15 @@ struct AppVolumeRow: View {
         }
         .frame(height: Self.height)
         .opacity(app.isPlaying ? 1 : 0.6)
-        .help(app.usesMicrophone ? "\(app.name) is using the microphone, so its sound can't be changed now" : "")
+        .help(app.usesMicrophone ? "\(app.name) is using the microphone, so its sound can't be changed now"
+              : shownSong.map { [$0.title, $0.artist].filter { !$0.isEmpty }.joined(separator: "\n") } ?? "")
     }
+
+    /// The title stays empty until the player has said what it plays.
+    private var shownSong: NowPlaying.Track? { song?.player.rawValue == app.id ? song : nil }
+    /// The song's buttons take the percent's place on hover; play stays while the song is paused.
+    private var showsAllButtons: Bool { shownSong != nil && isHovering }
+    private var showsPlay: Bool { shownSong.map { !$0.isPlaying } ?? false }
 
     private var slider: some View {
         GeometryReader { geometry in
@@ -215,12 +225,14 @@ struct AppVolumeRow: View {
                 HStack(spacing: 0) {
                     Color.clear.frame(width: Self.iconWidth)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(app.name).font(.system(size: 12.5, weight: .medium))
-                        if let caption { Text(caption).font(.system(size: 10)).foregroundStyle(.secondary) }
+                        Text(shownSong.map { $0.title.isEmpty ? app.name : $0.title } ?? app.name).font(.system(size: 12.5, weight: .medium))
+                        if let subtitle { Text(subtitle).font(.system(size: 10)).foregroundStyle(.secondary) }
                     }
                     .lineLimit(1)
                     Spacer(minLength: 6)
-                    Text(status).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary).padding(.trailing, 12)
+                    Text(status).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary)
+                        .opacity(showsAllButtons ? 0 : 1)
+                        .padding(.trailing, showsPlay && !showsAllButtons ? 36 : 12)
                 }
             }
             .clipShape(shape)
@@ -228,8 +240,9 @@ struct AppVolumeRow: View {
             .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
                 volume = min(max((drag.location.x - Self.iconWidth) / (geometry.size.width - Self.iconWidth), 0), 1)
             }, isEnabled: !app.usesMicrophone)
-            .onHover { isHovering = $0 }
             .overlay(alignment: .leading) { muteButton }
+            .overlay(alignment: .trailing) { songButtons }
+            .onHover { isHovering = $0 }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(app.name) volume")
@@ -239,6 +252,27 @@ struct AppVolumeRow: View {
             volume = min(max(volume + (direction == .increment ? 0.1 : -0.1), 0), 1)
         }
         .accessibilityAction(named: volume > 0 ? "Mute" : "Unmute") { if !app.usesMicrophone { toggleMute() } }
+        .accessibilityAction(named: "Previous") { if shownSong != nil { onSong(.previous) } }
+        .accessibilityAction(named: shownSong?.isPlaying == true ? "Pause" : "Play") { if shownSong != nil { onSong(.playOrPause) } }
+        .accessibilityAction(named: "Next") { if shownSong != nil { onSong(.next) } }
+    }
+
+    @ViewBuilder private var songButtons: some View {
+        if let song = shownSong, showsAllButtons || showsPlay {
+            HStack(spacing: 2) {
+                if showsAllButtons { songButton("backward.fill", "Previous", .previous) }
+                songButton(song.isPlaying ? "pause.fill" : "play.fill", song.isPlaying ? "Pause" : "Play", .playOrPause)
+                if showsAllButtons { songButton("forward.fill", "Next", .next) }
+            }
+            .padding(.trailing, 6)
+        }
+    }
+
+    private func songButton(_ symbol: String, _ name: String, _ command: NowPlaying.Command) -> some View {
+        Button { onSong(command) } label: {
+            Image(systemName: symbol).font(.system(size: 12)).frame(width: 26, height: 26).contentShape(Rectangle())
+        }
+        .buttonStyle(PanelButtonStyle(shape: .icon)).help(name).accessibilityLabel(name)
     }
 
     private var muteButton: some View {
@@ -260,6 +294,13 @@ struct AppVolumeRow: View {
 
     private var status: String {
         app.usesMicrophone ? "In call" : volume > 0 ? "\(Int((volume * 100).rounded()))%" : "Muted"
+    }
+
+    /// With a song: its artist, then the speakers when they're not the Mac's.
+    private var subtitle: String? {
+        guard let song = shownSong else { return caption }
+        let parts = [song.artist, caption ?? ""].filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var caption: String? {
