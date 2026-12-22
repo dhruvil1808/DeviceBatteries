@@ -11,6 +11,11 @@ enum MusicPlayer: String, CaseIterable, Sendable {
         .init(self == .spotify ? "com.spotify.client.PlaybackStateChanged" : "com.apple.Music.playerInfo")
     }
     var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: rawValue).isEmpty }
+    /// Spotify's green and Music's red.
+    var color: Color { self == .spotify ? Color(red: 0.12, green: 0.84, blue: 0.38) : Color(red: 0.98, green: 0.24, blue: 0.35) }
+    var icon: NSImage {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: rawValue).map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage()
+    }
 }
 
 /// The song in Spotify or Apple Music, and buttons for it.

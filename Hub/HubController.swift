@@ -26,6 +26,9 @@ final class HubController: ObservableObject {
         }
     }
     @Published private(set) var isPluggedIn = false
+    /// The Mac battery's health, as System Settings shows it; nil without a battery, or until it's read.
+    @Published private(set) var macHealth: BatteryHealth?
+    private var healthTimer: Timer?
     @Published private(set) var timeLeft: TimeLeft?
     @Published var iconShowsPercentage = UserDefaults.standard.bool(forKey: "iconShowsPercentage") {
         didSet { UserDefaults.standard.set(iconShowsPercentage, forKey: "iconShowsPercentage") }
@@ -75,7 +78,7 @@ final class HubController: ObservableObject {
     private var lowPowerObserver: NSObjectProtocol?
 
     init() {
-        if Demo.isOn { readings = Demo.batteries(); return }
+        if Demo.isOn { readings = Demo.batteries(); macHealth = Demo.health; return }
         readings = store?.load() ?? []
         order = orderStore?.load() ?? []
         try? batterySwitch?.set(isOn)
@@ -93,6 +96,28 @@ final class HubController: ObservableObject {
                 }
             }
         if isOn { start() }
+        readHealth()
+        // It changes over weeks; a few times a day is plenty.
+        healthTimer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.readHealth() }
+        }
+    }
+
+    /// system_profiler takes a moment, so it runs in the background.
+    private func readHealth() {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
+            p.arguments = ["SPPowerDataType", "-json"]
+            let pipe = Pipe()
+            p.standardOutput = pipe
+            p.standardError = FileHandle.nullDevice
+            guard (try? p.run()) != nil else { return }
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            p.waitUntilExit()
+            let health = BatteryHealth.parse(data)
+            DispatchQueue.main.async { if self?.macHealth != health { self?.macHealth = health } }
+        }
     }
 
     private func start() {

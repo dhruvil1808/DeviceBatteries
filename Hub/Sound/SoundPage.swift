@@ -90,8 +90,9 @@ private struct AppVolumeCard: View {
         VStack(spacing: 10) {
             header
             HStack(spacing: 6) {
-                LevelSlider(label: "\(app.name) volume", level: volume, unavailable: app.usesMicrophone ? "In call" : nil,
-                            iconWidth: 30, height: 28, fill: 0.3, emptiesAtZero: true, onChange: { volumes.set($0, for: app.id) }) {
+                LevelSlider(label: "\(app.name) volume", level: sliderPosition(forVolume: volume), unavailable: app.usesMicrophone ? "In call" : nil,
+                            iconWidth: 30, height: 28, fill: 0.3, emptiesAtZero: true, boostFrom: sliderPosition(forVolume: 1),
+                            onChange: { volumes.set(appVolume(forSliderPosition: $0), for: app.id) }) {
                     HStack {
                         Image(systemName: "speaker.fill").font(.system(size: 11)).frame(width: 30)
                         Spacer()
@@ -132,7 +133,7 @@ private struct AppVolumeCard: View {
             } else {
                 Text(status)
                     .font(.system(size: app.usesMicrophone || volume == 0 ? 11 : 14, weight: .semibold)).monospacedDigit().fixedSize()
-                    .foregroundStyle(app.usesMicrophone || volume == 0 ? .secondary : .primary)
+                    .foregroundStyle(app.usesMicrophone || volume == 0 ? AnyShapeStyle(.secondary) : volume > 1 ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary))
                     .accessibilityHidden(true)   // the slider says the same
             }
         }
@@ -246,8 +247,9 @@ struct AppVolumeRow: View {
             ZStack(alignment: .leading) {
                 shape.fill(.primary.opacity(isHovering && !app.usesMicrophone ? 0.09 : 0.06))
                 // The icon stays outside the range, so the lowest volumes can be seen and reached.
-                Rectangle().fill(.primary.opacity(app.usesMicrophone ? 0.05 : 0.16))
-                    .frame(width: volume > 0 ? Self.iconWidth + (geometry.size.width - Self.iconWidth) * volume : 0)
+                Rectangle().fill(app.usesMicrophone ? AnyShapeStyle(.primary.opacity(0.05))
+                                 : volume > 1 ? AnyShapeStyle(Color.orange.opacity(0.45)) : AnyShapeStyle(.primary.opacity(0.16)))
+                    .frame(width: volume > 0 ? Self.iconWidth + (geometry.size.width - Self.iconWidth) * sliderPosition(forVolume: volume) : 0)
                 HStack(spacing: 0) {
                     Color.clear.frame(width: Self.iconWidth)
                     VStack(alignment: .leading, spacing: 0) {
@@ -267,7 +269,7 @@ struct AppVolumeRow: View {
             .clipShape(shape)
             .contentShape(shape)
             .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                volume = min(max((drag.location.x - Self.iconWidth) / (geometry.size.width - Self.iconWidth), 0), 1)
+                volume = appVolume(forSliderPosition: (drag.location.x - Self.iconWidth) / (geometry.size.width - Self.iconWidth))
             }, isEnabled: !app.usesMicrophone)
             .overlay(alignment: .leading) { muteButton }
             .overlay(alignment: .trailing) { songButtons }
@@ -278,7 +280,7 @@ struct AppVolumeRow: View {
         .accessibilityValue(status)
         .accessibilityAdjustableAction { direction in
             guard !app.usesMicrophone else { return }
-            volume = min(max(volume + (direction == .increment ? 0.1 : -0.1), 0), 1)
+            volume = min(max(volume + (direction == .increment ? 0.1 : -0.1), 0), maxAppVolume)
         }
         .accessibilityAction(named: volume > 0 ? "Mute" : "Unmute") { if !app.usesMicrophone { toggleMute() } }
         .accessibilityActions {

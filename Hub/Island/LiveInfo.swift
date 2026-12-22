@@ -50,6 +50,10 @@ final class LiveInfo {
             }
             .store(in: &subscriptions)
         microphone.$isMuted.sink { [weak model] in model?.isMicrophoneMuted = $0 }.store(in: &subscriptions)
+        // The player while a song plays; with Sound off there's none.
+        extras.$sound.map { $0?.nowPlaying.$track.eraseToAnyPublisher() ?? Just(nil).eraseToAnyPublisher() }.switchToLatest()
+            .map { $0?.isPlaying == true ? $0?.player : nil }.removeDuplicates()
+            .sink { [weak model] in model?.song = $0 }.store(in: &subscriptions)
         microphone.onToggle = { [weak self] worked in
             guard let self else { return }
             if !worked {
@@ -73,6 +77,7 @@ final class LiveInfo {
         waiting = []
         model.notice = nil
         model.cutFileCount = 0
+        model.song = nil
     }
 
     /// One after another. Nothing is shown while the panel is open, since it's all in there.

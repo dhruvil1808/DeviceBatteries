@@ -133,7 +133,7 @@ struct PanelHost: View {
     }
 
     private func state(now: Date) -> PanelState {
-        PanelState(batteriesOn: $hub.isOn, items: hub.items, now: now, timeLeft: hub.timeLeft?.text, openAtLogin: $openAtLogin,
+        PanelState(batteriesOn: $hub.isOn, items: hub.items, now: now, timeLeft: hub.timeLeft?.text, macHealth: hub.macHealth, openAtLogin: $openAtLogin,
                    iconShowsPercentage: $hub.iconShowsPercentage,
                    lowBatteryLimit: $hub.lowBatteryLimit, remindsWhenFull: $hub.remindsWhenFull,
                    remindersBlocked: reminders.isBlocked,

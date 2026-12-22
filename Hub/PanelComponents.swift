@@ -179,6 +179,8 @@ struct LevelSlider<Content: View>: View {
     let fill: Double
     /// Shows nothing at all at the lowest level, for muted apps.
     var emptiesAtZero = false
+    /// A tick at this level; above it the fill is orange, for a boosted app's volume.
+    var boostFrom: Double?
     let onChange: (Double) -> Void
     @ViewBuilder let content: Content
     @State private var isHovering = false
@@ -191,7 +193,13 @@ struct LevelSlider<Content: View>: View {
             ZStack(alignment: .leading) {
                 shape.fill(.primary.opacity(isHovering && isReady ? 0.09 : 0.06))
                 if isReady, level > 0 || !emptiesAtZero {
-                    Rectangle().fill(.primary.opacity(fill)).frame(width: iconWidth + (geometry.size.width - iconWidth) * level)
+                    let isBoosted = boostFrom.map { level > $0 + 0.001 } ?? false
+                    Rectangle().fill(isBoosted ? AnyShapeStyle(Color.orange.opacity(0.6)) : AnyShapeStyle(.primary.opacity(fill)))
+                        .frame(width: iconWidth + (geometry.size.width - iconWidth) * level)
+                }
+                if let boostFrom {
+                    Capsule().fill(.primary.opacity(0.3)).frame(width: 1.5, height: height * 0.4)
+                        .offset(x: iconWidth + (geometry.size.width - iconWidth) * boostFrom)
                 }
                 content
             }

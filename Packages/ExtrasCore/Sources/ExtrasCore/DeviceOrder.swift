@@ -46,7 +46,7 @@ public func deviceToUse(order: DeviceOrder, connected: Set<String>, added: Set<S
 /// - chosen: the user's pick for this app, used while it's connected. current: what the Mac uses.
 public func speakersForApp(volume: Double, chosen: String?, connected: Set<String>, current: String?) -> String? {
     let wanted = chosen.flatMap { connected.contains($0) ? $0 : nil } ?? current
-    return volume < 1 || wanted != current ? wanted : nil
+    return volume != 1 || wanted != current ? wanted : nil   // quieter or boosted
 }
 
 /// Where a row lands when dragged.

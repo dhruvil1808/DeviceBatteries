@@ -10,6 +10,8 @@ struct PanelState {
     let now: Date
     /// "5h left", for the Mac's own battery.
     let timeLeft: String?
+    /// The Mac battery's health.
+    var macHealth: BatteryHealth? = nil
     @Binding var openAtLogin: Bool
     @Binding var iconShowsPercentage: Bool
     @Binding var lowBatteryLimit: LowBatteryLimit

@@ -59,7 +59,7 @@ final class AppVolumes: ObservableObject {
     func volume(_ id: String) -> Double { volumes[id] ?? 1 }
 
     func set(_ volume: Double, for id: String) {
-        volumes[id] = volume >= 0.995 ? nil : max(volume, 0)
+        volumes[id] = abs(volume - 1) < 0.005 ? nil : min(max(volume, 0), maxAppVolume)
         if Demo.isOn { return }
         UserDefaults.standard.set(volumes, forKey: "appVolumes")
         updateTaps()

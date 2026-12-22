@@ -13,6 +13,8 @@ final class IslandModel: ObservableObject {
     @Published var cutFileCount = 0
     /// Shown for as long as the microphones are muted.
     @Published var isMicrophoneMuted = false
+    /// Shown while a song plays, when there's nothing else to show.
+    @Published var song: MusicPlayer?
     /// Of the open panel.
     var panelHeight: CGFloat = 0
     var toggle: () -> Void = {}
@@ -31,7 +33,9 @@ struct IslandView: View {
     @AppStorage("liveInfo") private var showsLiveInfo = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var hasEars: Bool { showsLiveInfo && !model.isOpen && (model.notice != nil || model.isMicrophoneMuted || model.cutFileCount > 0) }
+    private var hasEars: Bool {
+        showsLiveInfo && !model.isOpen && (model.notice != nil || model.isMicrophoneMuted || model.cutFileCount > 0 || model.song != nil)
+    }
 
     private var size: CGSize {
         if model.isOpen { return CGSize(width: Self.openWidth, height: max(panelHeight, model.clickHeight)) }
@@ -83,8 +87,10 @@ struct IslandView: View {
                         Image(systemName: notice.symbol).foregroundStyle(notice.symbol.hasSuffix(".bolt") ? notice.color : .white)
                     } else if model.isMicrophoneMuted {
                         Image(systemName: "mic.slash.fill").foregroundStyle(.red)
-                    } else {
+                    } else if model.cutFileCount > 0 {
                         Image(systemName: "scissors").foregroundStyle(.white)
+                    } else if let player = model.song {
+                        Image(nsImage: player.icon).resizable().frame(width: 18, height: 18)
                     }
                 }
                 .font(.system(size: 14, weight: .medium))
@@ -96,8 +102,12 @@ struct IslandView: View {
                         else { Image(systemName: notice.mark).foregroundStyle(notice.color) }
                     } else if model.isMicrophoneMuted {
                         Text("Muted").font(.system(size: 11, weight: .semibold)).foregroundStyle(.red)
-                    } else {
+                    } else if model.cutFileCount > 0 {
                         Text("\(model.cutFileCount)").foregroundStyle(.white)
+                    } else if let player = model.song {
+                        // Moves while the song plays; the ears go away when it stops.
+                        Image(systemName: "waveform").foregroundStyle(player.color)
+                            .symbolEffect(.variableColor.iterative.dimInactiveLayers, options: .repeating, isActive: !reduceMotion)
                     }
                 }
                 .font(.system(size: 13, weight: .semibold).monospacedDigit())

@@ -27,6 +27,8 @@ enum Demo {
         ]
     }
 
+    static let health = BatteryHealth(maximumCapacity: 92, cycleCount: 214, needsService: false)
+
     static let music = "com.apple.Music"
 
     static func apps() -> [SoundApp] {

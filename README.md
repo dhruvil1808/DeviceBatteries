@@ -29,7 +29,8 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
   in from the side of their tab; with **Reduce motion** on in macOS's Accessibility settings, they fade instead.
 - **Live info:** the closed notch widens for a few seconds when the charger is plugged in, Bluetooth headphones connect, or a
   battery is low or full, and when you use the brightness keys on a monitor. Scissors stay there while cut files wait to be
-  pasted, and a red microphone while you're muted. Gear → **General** → **Live Info** turns it off.
+  pasted, a red microphone while you're muted, and the player's icon with a moving waveform while a song plays in Spotify or
+  Music. Gear → **General** → **Live Info** turns it off.
 - **Menu bar:** a battery icon and a taller panel instead. Choose with gear → **General** → **Show In**. Macs without a notch
   start with this; if you pick the notch there, it's a small black tab at the top of the screen.
 - **Keep Awake:** on Home, or the cup on the other pages. It stops your Mac and its screen from going to sleep by themselves, for
@@ -53,6 +54,7 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
 - **Can replace the Mac's own battery icon:** same look, with an optional percentage. See
   [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
 - **Full names** on the Batteries page, as macOS gives them ("Alex’s iPhone"); Home shortens them to fit ("iPhone").
+- **The Mac battery's health** on its card: maximum capacity and cycle count, as in System Settings, or "Service recommended".
 - **Your order:** click the two arrows on the Batteries page and drag the cards. The order counts for Home and
   the widgets too: small and medium ones show the first 4, large the first 6.
 - **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below, and ⚡ while charging. The card of
@@ -80,6 +82,7 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
 Off until you turn it on, in the welcome page or under gear → **General**.
 
 - **Volume for each app** that plays sound, a card each: drag its slider, or click its icon to mute it. Volumes are remembered.
+  Past the tick an app gets louder than it plays by itself, up to 200%, shown in orange; peaks are softened so it doesn't crackle.
 - **Now playing:** the song in Spotify or Apple Music shows in its player's card; point at the card for play and skip buttons.
   macOS asks once for each player before they work. It doesn't tell apps like this one what's playing elsewhere, such as in a
   browser.
@@ -136,7 +139,8 @@ Only in the notch, and off until you turn it on, in the welcome page or under ge
 
 Drag files or folders onto the notch to keep them at hand, then drag them out again somewhere else, one by one or all together.
 They stay where they are on your Mac: the shelf only points to them, and finds them again when they're moved or renamed. Files
-leave the shelf once they're dropped somewhere. Double-click one to open it.
+leave the shelf once they're dropped somewhere. Double-click one to open it. Point at one for an AirDrop button, or send them
+all with the AirDrop button under **Drag All**.
 
 <p align="center"><img src="docs/images/notch-shelf.png" width="560" alt="Shelf page with four files"></p>
 
@@ -207,8 +211,8 @@ The Mac app is signed with your Apple Development certificate and has no provisi
 | AirPods, keyboards, mice | `system_profiler SPBluetoothDataType -json` + IOKit accessory power sources, every minute by default | ~1 min (last known level when disconnected) |
 | iPhone, iPad, Watch | [libimobiledevice](https://libimobiledevice.org) over Wi-Fi or USB; looks for devices every 15 s, reads each once a minute by default; the Watch is read through its iPhone. Low Power Mode and Apple Pencil come from the device's log, every 10 min by default | whenever the device answers (locked phones answer now and then) |
 
-- `Packages/BatteryCore` — data model, parsers, freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
-- `Packages/ExtrasCore` — rules for shortcuts, window snapping and switching, device order, messages to monitors, the shelf and Home's layout (`swift test --package-path Packages/ExtrasCore`).
+- `Packages/BatteryCore` — data model, parsers (including the Mac battery's health), freshness and merge rules (unit-tested: `swift test --package-path Packages/BatteryCore`).
+- `Packages/ExtrasCore` — rules for shortcuts, window snapping and switching, device order, messages to monitors, the shelf, Home's layout and boosted app volume (`swift test --package-path Packages/ExtrasCore`).
 - `Hub/Island/` — the window around the notch, the wide panel that opens out of it, and live info.
 - `Hub/` — the app: menu bar icon, panel and settings; collects readings and writes them to the App Group shared with the widget.
   `Hub/Sound`, `Hub/Shortcuts`, `Hub/Switcher`, `Hub/Displays` and `Hub/Shelf` hold those parts. App volumes use Core Audio

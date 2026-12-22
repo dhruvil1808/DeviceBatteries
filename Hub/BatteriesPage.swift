@@ -53,7 +53,8 @@ struct BatteriesPage: View {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 let isDragged = item.id == draggedID
                 let place = position(isDragged ? index : slot(index))
-                BatteryCard(item: item, name: item.title, now: state.now, timeLeft: item.reading.kind == .mac ? state.timeLeft : nil,
+                let isMac = item.reading.kind == .mac
+                BatteryCard(item: item, name: item.title, now: state.now, timeLeft: isMac ? state.timeLeft : nil, health: isMac ? state.macHealth : nil,
                             isMovable: isReordering, isDragged: isDragged)
                     .frame(width: width, height: height)
                     .contentShape(Rectangle())
@@ -99,6 +100,7 @@ private struct BatteryCard: View {
     let name: String
     let now: Date
     let timeLeft: String?
+    let health: BatteryHealth?
     let isMovable: Bool
     let isDragged: Bool
     @Environment(\.isWide) private var isWide
@@ -120,6 +122,9 @@ private struct BatteryCard: View {
         let bolt = Image(systemName: "bolt.fill").font(.system(size: 12)).foregroundStyle(color).opacity(item.isCharging == true ? 1 : 0)
         let status = Text(status ?? " ").font(.system(size: 10)).foregroundStyle(.secondary).minimumScaleFactor(0.85)
         let name = Text(name).font(.system(size: 12, weight: .medium)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+        let healthLine = health.map {
+            Text($0.text).font(.system(size: 10)).foregroundStyle($0.needsService ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+        }
         Group {
             if isWide {
                 VStack(alignment: .leading, spacing: 0) {
@@ -132,6 +137,7 @@ private struct BatteryCard: View {
                     Spacer(minLength: 0)
                     name
                     status
+                    healthLine
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -144,6 +150,7 @@ private struct BatteryCard: View {
                     Spacer(minLength: 0)
                     name
                     status
+                    healthLine
                 }
             }
         }
@@ -156,6 +163,6 @@ private struct BatteryCard: View {
         .overlay { if isMovable { shape.strokeBorder(.primary.opacity(isDragged ? 0.6 : 0.25)) } }
         .shadow(color: .black.opacity(isDragged ? 0.4 : 0), radius: 5, y: 2)
         .opacity(isStale(item.reading, now: now) ? 0.45 : 1)
-        .help([item.title, statusText(item, now: now, isAlert: isAlert), timeLeft].compactMap { $0 }.joined(separator: "\n"))
+        .help([item.title, statusText(item, now: now, isAlert: isAlert), timeLeft, health?.text].compactMap { $0 }.joined(separator: "\n"))
     }
 }

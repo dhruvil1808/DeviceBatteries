@@ -1,4 +1,5 @@
 import CoreAudio
+import ExtrasCore
 import Foundation
 
 /// Plays one app's sound at a lower volume: takes it before it reaches the speakers and plays it back quieter.
@@ -109,6 +110,8 @@ final class AppTap {
         // Glide to a new volume over one buffer, which avoids clicks.
         let start = applied.pointee, end = target.pointee
         applied.pointee = end
+        // Only boosted sound can go past full scale; the limiter keeps it from crackling.
+        let isBoosted = max(start, end) > 1
 
         var firstChannel = 0
         for buffer in outputs {
@@ -120,10 +123,12 @@ final class AppTap {
             for frame in 0..<frames {
                 let gain = start + (end - start) * Float(frame + 1) / Float(frames)
                 if isMono {
-                    to[frame] = (from[frame * inChannels] + from[frame * inChannels + 1]) / 2 * gain
+                    let sample = (from[frame * inChannels] + from[frame * inChannels + 1]) / 2 * gain
+                    to[frame] = isBoosted ? softLimit(sample) : sample
                 } else {
                     for c in 0..<min(channels, 2 - firstChannel) {
-                        to[frame * channels + c] = from[frame * inChannels + min(firstChannel + c, inChannels - 1)] * gain
+                        let sample = from[frame * inChannels + min(firstChannel + c, inChannels - 1)] * gain
+                        to[frame * channels + c] = isBoosted ? softLimit(sample) : sample
                     }
                 }
             }

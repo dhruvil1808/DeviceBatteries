@@ -46,6 +46,22 @@ struct ShelfPage: View {
     }
 }
 
+/// Sends files with AirDrop: macOS shows its own window to pick a nearby device.
+@MainActor
+enum AirDrop {
+    private static var service: NSSharingService? { NSSharingService(named: .sendViaAirDrop) }
+    static var icon: NSImage { service?.image ?? NSImage(systemSymbolName: "dot.radiowaves.left.and.right", accessibilityDescription: nil) ?? NSImage() }
+
+    static func canSend(_ urls: [URL]) -> Bool { service?.canPerform(withItems: urls) == true }
+
+    static func send(_ urls: [URL]) {
+        guard let service, service.canPerform(withItems: urls) else { return }
+        // In front of the panel, which stays open behind it.
+        NSApp.activate()
+        service.perform(withItems: urls)
+    }
+}
+
 /// What the files stand on.
 private struct Board: View {
     var body: some View {
@@ -74,6 +90,14 @@ private struct ShelfTile: View {
         .padding(.top, Self.top)
         .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(isHovering ? 0.08 : 0)).padding(.vertical, 2))
         .overlay { DragSource(files: [file], store: store) }
+        .overlay(alignment: .topLeading) {
+            if isHovering, AirDrop.canSend([file.url]) {
+                Button { AirDrop.send([file.url]) } label: {
+                    Image(nsImage: AirDrop.icon).resizable().frame(width: 16, height: 16).padding(3).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).help("Send with AirDrop").accessibilityHidden(true)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if isHovering {
                 Button { store.remove([file.id]) } label: {
@@ -89,6 +113,7 @@ private struct ShelfTile: View {
         .accessibilityLabel(file.url.lastPathComponent)
         .accessibilityAction(named: "Open") { NSWorkspace.shared.open(file.url) }
         .accessibilityAction(named: "Take off the shelf") { store.remove([file.id]) }
+        .accessibilityAction(named: "Send with AirDrop") { AirDrop.send([file.url]) }
     }
 }
 
@@ -105,8 +130,15 @@ private struct AllFiles: View {
             .frame(width: 74, height: 54)
             .background(RoundedRectangle(cornerRadius: 10).fill(Color(white: 0.2)))
             .overlay { DragSource(files: store.shelf.files, store: store) }
-            Button("Clear") { store.remove(Set(store.shelf.files.map(\.id))) }
-                .font(.system(size: 11)).buttonStyle(.borderless).help("Take everything off the shelf. The files stay where they are.")
+            HStack(spacing: 8) {
+                let urls = store.shelf.files.map(\.url)
+                if AirDrop.canSend(urls) {
+                    Button { AirDrop.send(urls) } label: { Image(nsImage: AirDrop.icon).resizable().frame(width: 16, height: 16) }
+                        .buttonStyle(.borderless).help("Send all with AirDrop").accessibilityLabel("Send all with AirDrop")
+                }
+                Button("Clear") { store.remove(Set(store.shelf.files.map(\.id))) }
+                    .font(.system(size: 11)).buttonStyle(.borderless).help("Take everything off the shelf. The files stay where they are.")
+            }
         }
     }
 }
