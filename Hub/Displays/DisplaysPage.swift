@@ -13,7 +13,7 @@ struct DisplaysPage: View {
         VStack(alignment: .leading, spacing: 8) {
             LazyVGrid(columns: Array(repeating: width.map { GridItem(.fixed($0), spacing: 8) } ?? GridItem(.flexible()), count: columns), spacing: 8) {
                 ForEach(displays.monitors) { monitor in
-                    BrightnessCard(name: monitor.name, kind: CGDisplayIsBuiltin(monitor.id) != 0 ? .laptop : .monitor,
+                    BrightnessCard(name: monitor.name, kind: monitor.isBuiltIn ? .laptop : .monitor,
                                    level: monitor.brightness, unavailable: monitor.unavailable,
                                    automatic: monitor.automatic(displays)) { displays.set($0, for: monitor.id) }
                 }
@@ -93,7 +93,7 @@ struct MonitorRow: View {
     let displays: Displays
 
     var body: some View {
-        BrightnessRow(name: monitor.name, kind: CGDisplayIsBuiltin(monitor.id) != 0 ? .laptop : .monitor,
+        BrightnessRow(name: monitor.name, kind: monitor.isBuiltIn ? .laptop : .monitor,
                       level: monitor.brightness, unavailable: monitor.unavailable, automatic: monitor.automatic(displays)) { displays.set($0, for: monitor.id) }
     }
 }

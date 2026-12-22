@@ -16,6 +16,9 @@ final class Displays: ObservableObject {
         var isApple = false
         /// Brightness follows the light sensor; nil without one.
         var isAutomatic: Bool?
+
+        /// The Mac's own screen, drawn as a laptop. Only screens macOS controls can be, since it answers yes for unknown ids.
+        var isBuiltIn: Bool { isApple && CGDisplayIsBuiltin(id) != 0 }
     }
 
     struct Keyboard: Equatable {

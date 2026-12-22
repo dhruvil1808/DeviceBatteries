@@ -17,6 +17,12 @@ struct HubPanel: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    init(extras: Extras, state: PanelState, page: PanelPage = .home) {
+        self.extras = extras
+        self.state = state
+        _page = State(initialValue: page)
+    }
+
     var body: some View {
         PageStack(current: !welcomed ? 2 : settingsPage != nil ? 1 : 0) {
             if !welcomed {

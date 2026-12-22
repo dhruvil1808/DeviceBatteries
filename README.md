@@ -8,7 +8,7 @@ a window switcher, brightness of your monitors, and a shelf for files.</p>
 
 <p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: drawings of four devices filled up to their battery level, the song, brightness, microphone and Keep Awake"></p>
 <p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, brightness, muted microphone, cut files"></p>
-<p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: a card with the volume of each app, speakers and microphone"></p>
+<p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: a card for each app's volume, the song in Music's card, and dropdowns for speakers and microphone"></p>
 
 It started as a battery widget, so this project and the widget are still called **Device Batteries**.
 
@@ -127,7 +127,7 @@ Off until you turn it on, in the welcome page or under gear → **General**.
 
 Monitors need to support DDC/CI, which most computer monitors do and most TVs don't.
 
-<p align="center"><img src="docs/images/notch-displays.png" width="560" alt="Displays page: a card for each screen and the keyboard"></p>
+<p align="center"><img src="docs/images/notch-displays.png" width="560" alt="Displays page: a card for each screen and the keyboard, with Auto buttons"></p>
 
 ### Shelf
 Only in the notch, and off until you turn it on, in the welcome page or under gear → **General**.

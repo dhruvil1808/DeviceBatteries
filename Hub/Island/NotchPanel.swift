@@ -17,11 +17,11 @@ struct NotchPanel: View {
     @AppStorage("homeLayout") private var homeLayout = HomeLayout()
     @AppStorage("welcomed") private var welcomed = false
 
-    init(extras: Extras, state: PanelState, notch: CGSize) {
+    init(extras: Extras, state: PanelState, notch: CGSize, page: PanelPage = .home) {
         self.extras = extras
         self.state = state
         self.notch = notch
-        _page = State(initialValue: extras.shelf?.isTargeted == true ? .shelf : .home)
+        _page = State(initialValue: extras.shelf?.isTargeted == true ? .shelf : page)
     }
 
     private var pages: [PanelPage] { state.pages(extras) }

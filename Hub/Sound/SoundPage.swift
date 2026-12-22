@@ -16,10 +16,14 @@ struct SoundPage: View {
             // The song goes in its player's card; on top only while the player has none.
             NowPlayingCard(playing: nowPlaying, showsSong: !volumes.apps.contains { $0.id == nowPlaying.track?.player.rawValue })
             apps
-            HStack(spacing: 8) {
+            // In the menu bar's narrow panel, the names need a line each.
+            let layout = isWide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
+            layout {
                 DeviceMenu(title: "Speakers", devices: speakers)
-                DeviceMenu(title: "Microphone", devices: microphones)
-                MuteButton(mute: mute)
+                HStack(spacing: 8) {
+                    DeviceMenu(title: "Microphone", devices: microphones)
+                    MuteButton(mute: mute)
+                }
             }
             .padding(.horizontal, 10)
         }

@@ -32,6 +32,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let folder = DocPictures.folder {
+            Task {
+                await DocPictures.render(hub: hub, extras: extras, to: folder)
+                NSApp.terminate(nil)
+            }
+            return
+        }
         updatePlace()
         // New users wouldn't know where to click.
         if !UserDefaults.standard.bool(forKey: "welcomed") { island?.open() }
@@ -103,16 +110,19 @@ struct PanelHost: View {
     let extras: Extras
     /// nil in the menu bar.
     var island: IslandModel?
+    /// For pictures: the page to show, and the notch's size to draw the notch's design without one.
+    var page = PanelPage.home
+    var notch: CGSize?
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         // TimelineView keeps the "x min ago" captions current while the panel is open.
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let state = state(now: context.date)
-            if let island {
-                NotchPanel(extras: extras, state: state, notch: island.closedSize)
+            if let notch = island?.closedSize ?? notch {
+                NotchPanel(extras: extras, state: state, notch: notch, page: page)
             } else {
-                HubPanel(extras: extras, state: state)
+                HubPanel(extras: extras, state: state, page: page)
             }
         }
         .task { await reminders.updatePermission() }

@@ -53,7 +53,9 @@ These tools print device ids; don't post them publicly.
 - Panel, icon and settings are in `Hub/`; battery settings are saved in the app's `UserDefaults` by `HubController`.
 - The pictures in `docs/images` show made-up devices; keep it that way. `open ~/Applications/MacExtras.app --args -demo YES`
   starts the app with them (`Hub/Demo.swift`): nothing is read from the Mac's devices or saved. Quit it and open the app
-  normally afterwards. The desktop widget still shows real devices.
+  normally afterwards. The desktop widget still shows real devices. Add `-renderPictures "$PWD/docs/images"` to redraw
+  `notch-home`, `notch-sound`, `notch-displays`, `panel-home` and `panel-sound` (`Hub/DocPictures.swift`); it quits when done.
+  They follow this Mac's Home layout and which parts are on, so check them before committing.
 - `Hub/Switcher` is the ⌥Tab window switcher, run by `Hub/Shortcuts/KeyListener.swift`.
 - `Hub/Sound`, `Hub/Shortcuts`, `Hub/Displays` and `Hub/Shelf` (notch only) are the other parts, turned on and off by
   `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
