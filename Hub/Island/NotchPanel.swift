@@ -33,6 +33,8 @@ struct NotchPanel: View {
     }
 
     private var pages: [PanelPage] { state.pages(extras) }
+    /// Taken off Home, or there's no Home, so its button goes beside the gear.
+    private func isOffHome(_ part: HomePart) -> Bool { homeLayout.hidden.contains(part) || !pages.contains(.home) }
     private var shownPage: PanelPage? { pages.contains(page) ? page : pages.first }
     private var shownSettings: SettingsPage? {
         settingsPage.map { state.settingsPages(extras).contains($0) ? $0 : .general }
@@ -157,10 +159,10 @@ struct NotchPanel: View {
                 NotchButton(symbol: "arrow.clockwise", label: "Refresh now", action: state.onRefresh)
             }
             if shownPage == .home { NotchButton(symbol: "slider.horizontal.3", label: "Customize Home") { isEditing = true } }
-            // Home has its own buttons for these.
-            if shownPage != .home || homeLayout.hidden.contains(.cleaning) { CleaningMenu(cleaning: extras.cleaning) }
-            if shownPage != .home || homeLayout.hidden.contains(.timer) { TimerMenu(timer: extras.timer) }
-            if shownPage != .home || homeLayout.hidden.contains(.awake) { KeepAwakeMenu(awake: extras.awake) }   // Home has a bigger one
+            // Only when Home doesn't have them: it's one click away, and the closed notch shows how they are.
+            if isOffHome(.cleaning) { CleaningMenu(cleaning: extras.cleaning) }
+            if isOffHome(.timer) { TimerMenu(timer: extras.timer) }
+            if isOffHome(.awake) { KeepAwakeMenu(awake: extras.awake) }
             NotchButton(symbol: "gearshape", label: "Settings") { isEditing = false; settingsPage = .general }
                 .keyboardShortcut(",")
                 .overlay(alignment: .topTrailing) { if let keys = extras.keys { PermissionDot(keys: keys).offset(x: -6, y: 3) } }

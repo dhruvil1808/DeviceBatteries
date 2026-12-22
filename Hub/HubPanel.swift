@@ -81,6 +81,8 @@ struct HubPanel: View {
     private var fade: AnyTransition { .opacity.animation(.panelPage) }
 
     private var pages: [PanelPage] { state.pages(extras) }
+    /// Taken off Home, or there's no Home, so its button goes beside the gear.
+    private func isOffHome(_ part: HomePart) -> Bool { homeLayout.hidden.contains(part) || !pages.contains(.home) }
 
     /// Falls back to the first page when the chosen one is turned off; nil when all are.
     private var shownPage: PanelPage? { pages.contains(page) ? page : pages.first }
@@ -107,10 +109,10 @@ struct HubPanel: View {
                 }
                 if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: state.onRefresh) }
                 if shownPage == .home { headerButton("slider.horizontal.3", "Customize Home") { isEditing = true } }
-                // Home has its own buttons for these.
-            if shownPage != .home || homeLayout.hidden.contains(.cleaning) { CleaningMenu(cleaning: extras.cleaning) }
-            if shownPage != .home || homeLayout.hidden.contains(.timer) { TimerMenu(timer: extras.timer) }
-            if shownPage != .home || homeLayout.hidden.contains(.awake) { KeepAwakeMenu(awake: extras.awake) }   // Home has a bigger one
+                // Only when Home doesn't have them: it's one click away, and the closed notch shows how they are.
+            if isOffHome(.cleaning) { CleaningMenu(cleaning: extras.cleaning) }
+            if isOffHome(.timer) { TimerMenu(timer: extras.timer) }
+            if isOffHome(.awake) { KeepAwakeMenu(awake: extras.awake) }
                 headerButton("gearshape", "Settings") { settingsPage = .general }
                     .keyboardShortcut(",")
                     .overlay(alignment: .topTrailing) {
