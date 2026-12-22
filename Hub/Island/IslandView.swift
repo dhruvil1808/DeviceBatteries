@@ -24,6 +24,8 @@ final class IslandModel: ObservableObject {
     @Published var awake = KeepAwake.State.off
     /// A new screenshot, for a few seconds.
     @Published var screenshot: Screenshot?
+    /// For pictures: symbols stand still, so they're caught whole.
+    var isStill = false
     /// The page the panel opens on, when the notch was clicked for something.
     var opensPage: PanelPage?
     /// Returns whether to open the panel.
@@ -148,7 +150,7 @@ struct IslandView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 4)).overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.3)))
         case .timerDone:
             Image(systemName: "bell.fill").foregroundStyle(.orange)
-                .symbolEffect(.wiggle, options: .repeating, isActive: !reduceMotion)
+                .symbolEffect(.wiggle, options: .repeating, isActive: !reduceMotion && !model.isStill)
         case .muted: Image(systemName: "mic.slash.fill").foregroundStyle(.red)
         case .camera: Image(systemName: "video.fill").foregroundStyle(.green)
         case .timer: Image(systemName: "timer").symbolRenderingMode(.palette).foregroundStyle(Color.orange, Color.orange)
@@ -168,7 +170,7 @@ struct IslandView: View {
             Image(systemName: screenshot.goesToShelf ? "tray.and.arrow.down.fill" : "arrow.up.forward.square").foregroundStyle(.white)
         case .timerDone:
             Text("0:00").foregroundStyle(.orange)
-                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion && !model.isStill)
         case .muted: Text("Muted").font(.system(size: 11, weight: .semibold)).foregroundStyle(.red)
         case .camera: Text("On").font(.system(size: 11, weight: .semibold)).foregroundStyle(.green)
         case .timer(let end):
@@ -180,7 +182,7 @@ struct IslandView: View {
         case .song(let player):
             // Moves while the song plays; the ears go away when it stops.
             Image(systemName: "waveform").foregroundStyle(player.color)
-                .symbolEffect(.variableColor.iterative.dimInactiveLayers, options: .repeating, isActive: !reduceMotion)
+                .symbolEffect(.variableColor.iterative.dimInactiveLayers, options: .repeating, isActive: !reduceMotion && !model.isStill)
         case .awake(let end):
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 Text(awakeText(remaining: end.map { $0.timeIntervalSince(context.date) })).font(.system(size: 11, weight: .semibold))

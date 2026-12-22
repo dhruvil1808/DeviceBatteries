@@ -1,4 +1,5 @@
 import AppKit
+import BatteryCore
 import SwiftUI
 
 /// Draws the pictures in docs/images from the demo data, then quits:
@@ -10,18 +11,21 @@ enum DocPictures {
         return URL(fileURLWithPath: path, isDirectory: true)
     }
 
+    private static let gradient = LinearGradient(colors: [Color(red: 0.42, green: 0.55, blue: 0.82), Color(red: 0.64, green: 0.53, blue: 0.77)],
+                                                 startPoint: .leading, endPoint: .trailing)
+
     static func render(hub: HubController, extras: Extras, to folder: URL) async {
         let notch = CGSize(width: 185, height: 32)
-        let pictures = [("notch-home", PanelPage.home), ("notch-batteries", .batteries), ("notch-sound", .sound), ("notch-displays", .displays),
-                        ("notch-shelf", .shelf), ("notch-player", .home), ("notch-shortcuts", .home)]
-        for (name, page) in pictures {
+        let pages = [("notch-home", PanelPage.home), ("notch-batteries", .batteries), ("notch-sound", .sound), ("notch-displays", .displays),
+                     ("notch-shelf", .shelf), ("notch-player", .home), ("notch-shortcuts", .home), ("notch-settings", .home), ("notch-customize", .home)]
+        for (name, page) in pages {
+            let settings: SettingsPage? = name == "notch-shortcuts" ? .shortcuts : name == "notch-settings" ? .general : nil
             let panel = PanelHost(hub: hub, reminders: hub.reminders, extras: extras, page: page, notch: notch, showsPlayer: name == "notch-player",
-                                  settings: name == "notch-shortcuts" ? .shortcuts : nil)
+                                  settings: settings, isEditing: name == "notch-customize")
                 .fixedSize()
                 .background(IslandShape(flare: 10, radius: 24).fill(.black))
                 .padding(.horizontal, 30).padding(.bottom, 20)
-                .background(LinearGradient(colors: [Color(red: 0.42, green: 0.55, blue: 0.82), Color(red: 0.64, green: 0.53, blue: 0.77)],
-                                           startPoint: .leading, endPoint: .trailing))
+                .background(gradient)
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             await save(panel, as: name, in: folder)
         }
@@ -32,28 +36,46 @@ enum DocPictures {
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             await save(panel, as: name, in: folder)
         }
+        await renderLive(to: folder)
     }
 
-    /// With `-renderEars YES`: what shows beside the closed notch, one picture each, to check how they look.
-    static func renderEars(to folder: URL) async {
-        guard UserDefaults.standard.bool(forKey: "renderEars") else { return }
-        let states: [(String, (IslandModel) -> Void)] = [
-            ("ears-volume", { $0.notice = Notice(symbol: "speaker.wave.2.fill", level: 45, color: .white) }),
-            ("ears-volume-muted", { $0.notice = Notice(symbol: "speaker.slash.fill", color: .white, text: "Muted") }),
-            ("ears-camera", { $0.isCameraOn = true }),
-            ("ears-timer", { $0.timerEnd = .now + 299.5 }),
-            ("ears-timer-done", { $0.isTimerDone = true }),
-            ("ears-awake", { $0.awake = .until(.now + 42 * 60) }),
-            ("ears-screenshot", { $0.screenshot = IslandModel.Screenshot(url: URL(fileURLWithPath: "/"), picture: Demo.artwork(), goesToShelf: true) }),
+    /// What shows beside the closed notch, two to a row.
+    private static func renderLive(to folder: URL) async {
+        let good = LevelBand.good.color, low = LevelBand.low.color
+        let states: [(IslandModel) -> Void] = [
+            { $0.notice = Notice(symbol: "battery.100percent.bolt", level: 82, color: good) },
+            { $0.notice = Notice(symbol: "airpodspro", level: 78, color: good) },
+            { $0.song = .music },
+            { $0.notice = Notice(symbol: "speaker.wave.2.fill", level: 45, color: .white) },
+            { $0.timerEnd = .now + 301 },
+            { $0.notice = Notice(symbol: "sun.max.fill", level: 62, color: .white) },
+            { $0.screenshot = IslandModel.Screenshot(url: URL(fileURLWithPath: "/"), picture: Demo.artwork(), goesToShelf: true) },
+            { $0.isCameraOn = true },
+            { $0.isMicrophoneMuted = true },
+            { $0.notice = Notice(symbol: "keyboard", level: 18, color: low) },
+            { $0.awake = .until(.now + 42 * 60) },
+            { $0.cutFileCount = 3 },
         ]
-        for (name, apply) in states {
+        let models = states.map { apply in
             let model = IslandModel()
             model.closedSize = CGSize(width: 185, height: 32)
+            model.isStill = true
             apply(model)
-            let view = IslandView(model: model, panel: AnyView(EmptyView())).frame(width: 340, height: 40)
-                .background(Color(white: 0.85))
-            await save(view, as: name, in: folder)
+            return model
         }
+        let grid = VStack(spacing: 16) {
+            ForEach(0..<models.count / 2, id: \.self) { row in
+                HStack(spacing: 16) {
+                    ForEach(row * 2..<row * 2 + 2, id: \.self) { index in
+                        IslandView(model: models[index], panel: AnyView(EmptyView()))
+                            .frame(width: 340, height: 64)
+                            .background(gradient)
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    }
+                }
+            }
+        }
+        await save(grid, as: "notch-live", in: folder)
     }
 
     /// At twice the size, as on a Retina screen, in the dark appearance.

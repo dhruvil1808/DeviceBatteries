@@ -35,7 +35,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let folder = DocPictures.folder {
             Task {
                 await DocPictures.render(hub: hub, extras: extras, to: folder)
-                await DocPictures.renderEars(to: folder)
                 NSApp.terminate(nil)
             }
             return
@@ -116,6 +115,7 @@ struct PanelHost: View {
     var notch: CGSize?
     var showsPlayer = false
     var settings: SettingsPage?
+    var isEditing = false
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -124,7 +124,7 @@ struct PanelHost: View {
             let state = state(now: context.date)
             if let notch = island?.closedSize ?? notch {
                 NotchPanel(extras: extras, state: state, notch: notch, page: island?.opensPage ?? page, showsPlayer: island?.opensPlayer ?? showsPlayer,
-                           settings: settings)
+                           settings: settings, isEditing: isEditing)
             } else {
                 HubPanel(extras: extras, state: state, page: page)
             }

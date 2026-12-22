@@ -7,7 +7,7 @@ the battery of <b>every</b> device you own, volume and speakers for each app, Wi
 a window switcher, brightness of your monitors, and a shelf for files.</p>
 
 <p align="center"><img src="docs/images/notch-home.png" width="700" alt="Home in the notch: drawings of four devices filled up to their battery level, the song, brightness, and buttons for the microphone, Keep Awake, the timer and cleaning"></p>
-<p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, low keyboard battery, brightness, muted microphone, cut files"></p>
+<p align="center"><img src="docs/images/notch-live.png" width="690" alt="Live info beside the closed notch: charger, AirPods, the song, volume, timer, brightness, a screenshot, camera, muted microphone, low keyboard battery, Keep Awake, cut files"></p>
 <p align="center"><img src="docs/images/notch-sound.png" width="700" alt="Sound page: a card for each app's volume, the song in Music's card, and dropdowns for speakers and microphone"></p>
 
 It started as a battery widget, so this project and the widget are still called **Device Batteries**.
