@@ -55,4 +55,31 @@ final class HomeLayoutTests: XCTestCase {
         XCTAssertEqual(homeChoice(["a", "b", "c"], chosen: ["c", "a", "gone"], standard: ["b"]), ["a", "c"])
         XCTAssertEqual(homeChoice(["a", "b"], chosen: ["gone"], standard: ["a"]), ["a"])   // away from the chosen monitor
     }
+
+    func testSongMergesWithItsPlayer() {
+        let rows = homeSoundRows(apps: ["safari", "spotify"], player: "spotify", count: nil)
+        XCTAssertEqual(rows.song, .withVolume)
+        XCTAssertEqual(rows.apps, [])
+        let three = homeSoundRows(apps: ["safari", "spotify", "zoom"], player: "spotify", count: 3)
+        XCTAssertEqual(three.song, .withVolume)
+        XCTAssertEqual(three.apps, ["safari", "zoom"])
+    }
+
+    func testNoSong() {
+        let rows = homeSoundRows(apps: ["a", "b", "c"], player: nil, count: nil)
+        XCTAssertEqual(rows.song, .none)
+        XCTAssertEqual(rows.apps, ["a", "b"])
+    }
+
+    func testPlayerNotPlayingSound() {
+        let rows = homeSoundRows(apps: ["safari", "zoom"], player: "spotify", count: nil)
+        XCTAssertEqual(rows.song, .alone)
+        XCTAssertEqual(rows.apps, ["safari"])
+    }
+
+    func testNoneKeepsSongAlone() {
+        let rows = homeSoundRows(apps: ["spotify"], player: "spotify", count: 0)
+        XCTAssertEqual(rows.song, .alone)
+        XCTAssertEqual(rows.apps, [])
+    }
 }

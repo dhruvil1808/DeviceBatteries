@@ -69,3 +69,22 @@ public func homeChoice(_ all: [String], chosen: Set<String>, standard: [String])
     let found = all.filter(chosen.contains)
     return found.isEmpty ? standard : found
 }
+
+/// How Home shows the song.
+public enum HomeSong: Equatable, Sendable {
+    case none
+    /// In its own row.
+    case alone
+    /// In its player's volume row.
+    case withVolume
+}
+
+/// The song and the apps for Home's sound part. `apps` are bundle ids in volume order, `player` the song's player when
+/// the song is shown, `count` how many app rows the user wants, nil for Automatic. A song in its player's row counts as
+/// that app's row.
+public func homeSoundRows(apps: [String], player: String?, count: Int?) -> (song: HomeSong, apps: [String]) {
+    guard let player else { return (.none, Array(apps.prefix(count ?? 2))) }
+    if count == 0 { return (.alone, []) }
+    guard apps.contains(player) else { return (.alone, Array(apps.prefix(count ?? 1))) }
+    return (.withVolume, Array(apps.filter { $0 != player }.prefix((count ?? 1) - 1)))
+}
