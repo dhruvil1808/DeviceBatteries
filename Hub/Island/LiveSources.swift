@@ -233,43 +233,24 @@ final class ScreenshotWatch {
     private let query = NSMetadataQuery()
     private var seen: Set<String> = []
     private var observer: NSObjectProtocol?
-    private var folderObserver: NSObjectProtocol?
-    private var timer: Timer?
     private let start = Date.now
 
     init() {
         query.predicate = NSPredicate(format: "kMDItemIsScreenCapture == 1 AND kMDItemContentCreationDate >= %@", start as NSDate)
-        query.searchScopes = [ScreenshotFolder.current]   // not the whole Mac: Spotlight would check contacts and calendars too
+        // The home folder: apps can't read which folder the Screenshot app saves to.
+        query.searchScopes = [NSMetadataQueryUserHomeScope]
         observer = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidUpdate, object: query, queue: .main) { [weak self] note in
             let added = note.userInfo?[NSMetadataQueryUpdateAddedItemsKey] as? [NSMetadataItem] ?? []
             let paths = added.compactMap { $0.value(forAttribute: NSMetadataItemPathKey) as? String }
             MainActor.assumeIsolated { self?.found(paths) }
         }
         query.start()
-        // Changed in the settings, or in the Screenshot app, which doesn't say so.
-        folderObserver = NotificationCenter.default.addObserver(forName: ScreenshotFolder.changed, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.follow() }
-        }
-        timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.follow() } }
-        timer?.tolerance = 10
-    }
-
-    /// Watches the folder screenshots are saved to now.
-    private func follow() {
-        let folder = ScreenshotFolder.current
-        guard (query.searchScopes.first as? URL)?.standardizedFileURL != folder else { return }
-        query.stop()
-        query.searchScopes = [folder]
-        query.start()
     }
 
     func stop() {
         query.stop()
-        timer?.invalidate()
-        timer = nil
-        for observer in [observer, folderObserver].compactMap({ $0 }) { NotificationCenter.default.removeObserver(observer) }
+        if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
-        folderObserver = nil
     }
 
     private func found(_ paths: [String]) {

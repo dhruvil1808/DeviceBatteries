@@ -55,8 +55,8 @@ Nothing asks for the camera, the microphone, contacts, calendars, location, Blue
 - **Volume:** nothing to show it. Taking the volume keys from macOS needs *Accessibility*.
 - **Screenshots:** nothing to notice them. Showing the picture can make macOS ask for the **Desktop** folder (or wherever
   screenshots are saved).
-- **Where screenshots are saved** (gear → **General** → **Screenshots**): nothing. It's macOS's own setting, the one in the
-  Screenshot app's Options.
+- **Where screenshots are saved** (gear → **General** → **Screenshots**): nothing. It opens macOS's Screenshot toolbar, whose
+  Options set the folder; MacExtras can't change or read it.
 
 Each one has its own switch under gear → **Live Info**.
 
@@ -76,8 +76,8 @@ macOS adds MacExtras to System Settings → **General** → **Login Items & Exte
 ## Entries you may see in the Mac's log
 - **Microphone:** CoreAudio, part of macOS, checks whether voice isolation is allowed whenever an app uses sound. It's a check
   without a question, and MacExtras records nothing.
-- **Contacts and Calendars:** Spotlight checks these for every app that searches it. MacExtras searches only the screenshot
-  folder, and macOS refuses quietly because the app has no permission for either.
+- **Contacts and Calendars:** Spotlight checks these for every app that searches it. MacExtras searches only your home folder,
+  for new screenshots, and macOS refuses quietly because the app has no permission for either.
 
 ## What MacExtras can do with these
 - **Network:** the only thing it downloads is a song's album art, from the address Spotify gives (secure web addresses only).

@@ -103,7 +103,7 @@ struct SettingsContent: View {
                             .help("Shows the volume, the song, the timer and more beside the notch. Its own page has a switch for each.")
                     }
                 }
-                PanelCard(heading: "Screenshots", note: "Where ⌘⇧3, ⌘⇧4 and ⌘⇧5 save them.") {
+                PanelCard(heading: "Screenshots", note: "Opens the Screenshot toolbar. Choose Options → Save To.") {
                     ScreenshotFolderRow()
                 }
                 // The menu bar's design has it on the main page.
