@@ -43,6 +43,9 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear â†
   start with this; if you pick the notch there, it's a small black tab at the top of the screen.
 - **Keep Awake:** on Home, or the cup on the other pages. It stops your Mac and its screen from going to sleep by themselves, for
   15 minutes to 8 hours or until you turn it off, and you can add time while it's on. Closing the lid still puts a MacBook to sleep.
+- **Cleaning:** the sparkles button blocks the keyboard, trackpad and mouse and blacks out every screen for 1, 2 or 5 minutes,
+  so you can wipe them. Hold both âŒ˜ keys for 3 seconds to stop early. It needs the same permission as the shortcuts; the power
+  button and Touch ID still work, since macOS keeps those.
 
 <p align="center"><img src="docs/images/notch-settings.png" width="560" alt="Settings in the notch"></p>
 <p align="center">

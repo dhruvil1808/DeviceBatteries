@@ -107,7 +107,8 @@ struct HubPanel: View {
                 }
                 if shownPage == .batteries { headerButton("arrow.clockwise", "Refresh now", action: state.onRefresh) }
                 if shownPage == .home { headerButton("slider.horizontal.3", "Customize Home") { isEditing = true } }
-                TimerMenu(timer: extras.timer)
+                CleaningMenu(cleaning: extras.cleaning)
+            TimerMenu(timer: extras.timer)
             if shownPage != .home || homeLayout.hidden.contains(.awake) { KeepAwakeMenu(awake: extras.awake) }   // Home has a bigger one
                 headerButton("gearshape", "Settings") { settingsPage = .general }
                     .keyboardShortcut(",")
