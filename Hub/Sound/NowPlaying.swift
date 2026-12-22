@@ -159,11 +159,13 @@ private enum PlayerEvents {
 /// On top of the Sound page while a player is open.
 struct NowPlayingCard: View {
     @ObservedObject var playing: NowPlaying
+    /// False while the song is in its player's card; the permission note still shows here.
+    var showsSong = true
 
     var body: some View {
-        if let track = playing.track {
+        if let track = playing.track, showsSong || playing.isBlocked {
             VStack(alignment: .leading, spacing: 5) {
-                SongRow(playing: playing, height: 48)
+                if showsSong { SongRow(playing: playing, height: 48) }
                 if playing.isBlocked {
                     Label("Allow MacExtras to control \(track.player.name) under Automation.", systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 10.5, weight: .medium)).foregroundStyle(.orange).padding(.horizontal, 10)
@@ -216,6 +218,32 @@ struct SongRow: View {
     private func button(_ symbol: String, _ name: String, _ command: NowPlaying.Command) -> some View {
         Button { playing.send(command) } label: {
             Image(systemName: symbol).font(.system(size: height > HomePage.rowHeight ? 14 : 12)).frame(width: 20, height: 20).contentShape(Rectangle())
+        }
+        .buttonStyle(PanelButtonStyle(shape: .icon)).help(name).accessibilityLabel(name)
+    }
+}
+
+/// Previous, play or pause, and next, for the song in an app's own row or card.
+struct SongButtons: View {
+    let track: NowPlaying.Track
+    let onSong: (NowPlaying.Command) -> Void
+    var size: CGFloat = 26
+
+    var body: some View {
+        HStack(spacing: 2) {
+            button("backward.fill", "Previous", .previous)
+            button(track.isPlaying ? "pause.fill" : "play.fill", track.isPlaying ? "Pause" : "Play", .playOrPause)
+            button("forward.fill", "Next", .next)
+        }
+        // A click between the buttons mustn't reach a slider below them.
+        .contentShape(Rectangle())
+    }
+
+    static func width(size: CGFloat = 26) -> CGFloat { 3 * size + 2 * 2 }
+
+    private func button(_ symbol: String, _ name: String, _ command: NowPlaying.Command) -> some View {
+        Button { onSong(command) } label: {
+            Image(systemName: symbol).font(.system(size: size > 24 ? 12 : 11)).frame(width: size, height: size).contentShape(Rectangle())
         }
         .buttonStyle(PanelButtonStyle(shape: .icon)).help(name).accessibilityLabel(name)
     }

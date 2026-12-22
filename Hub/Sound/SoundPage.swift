@@ -7,13 +7,14 @@ struct SoundPage: View {
     @ObservedObject var speakers: SoundDevices
     @ObservedObject var volumes: AppVolumes
     let mute: MicrophoneMute
-    let nowPlaying: NowPlaying
+    @ObservedObject var nowPlaying: NowPlaying
 
     @Environment(\.isWide) private var isWide
 
     var body: some View {
         VStack(alignment: .leading, spacing: isWide ? 8 : 12) {
-            NowPlayingCard(playing: nowPlaying)
+            // The song goes in its player's card; on top only while the player has none.
+            NowPlayingCard(playing: nowPlaying, showsSong: !volumes.apps.contains { $0.id == nowPlaying.track?.player.rawValue })
             columns
         }
     }
@@ -59,7 +60,9 @@ struct SoundPage: View {
         let isFlat = !isWide || count == 1   // a single tall card would be mostly empty
         let columns = !isWide ? 1 : count == 5 || count == 6 ? 3 : min(count, 4)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
-            ForEach(volumes.apps) { AppVolumeCard(app: $0, volumes: volumes, speakers: speakers, isFlat: isFlat) }
+            ForEach(volumes.apps) {
+                AppVolumeCard(app: $0, volumes: volumes, speakers: speakers, isFlat: isFlat, song: nowPlaying.track) { nowPlaying.send($0) }
+            }
         }
     }
 }
@@ -71,7 +74,14 @@ private struct AppVolumeCard: View {
     @ObservedObject var speakers: SoundDevices
     /// The icon beside the slider, not above it.
     let isFlat: Bool
+    /// The song, shown in place of the app's name when this app plays it.
+    var song: NowPlaying.Track?
+    var onSong: (NowPlaying.Command) -> Void = { _ in }
     @State private var beforeMute = 1.0
+    @State private var isHovering = false
+
+    /// The title stays empty until the player has said what it plays.
+    private var shownSong: NowPlaying.Track? { song?.player.rawValue == app.id ? song : nil }
 
     static func height(isFlat: Bool) -> CGFloat { isFlat ? 66 : 124 }
 
@@ -91,6 +101,7 @@ private struct AppVolumeCard: View {
         .background(RoundedRectangle(cornerRadius: 10).fill(.primary.opacity(0.06)))
         .opacity(app.isPlaying ? 1 : 0.6)
         .help(app.usesMicrophone ? "\(app.name) is using the microphone, so its sound can't be changed now" : "")
+        .onHover { isHovering = $0 }
     }
 
     private var picture: some View {
@@ -120,15 +131,43 @@ private struct AppVolumeCard: View {
             .foregroundStyle(volume > 0 ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
     }
 
+    /// The song's buttons take the percent's place on hover.
     private var title: some View {
         HStack(spacing: 4) {
-            Text(app.name).font(.system(size: 12.5, weight: .medium)).help(app.name)
+            name
             Spacer(minLength: 0)
-            Text(app.usesMicrophone ? "In call" : volume > 0 ? "\(Int((volume * 100).rounded()))%" : "Muted")
-                .font(.system(size: app.usesMicrophone || volume == 0 ? 11 : 13, weight: .semibold)).monospacedDigit().fixedSize()
+            if let song = shownSong, isHovering {
+                SongButtons(track: song, onSong: onSong, size: 22)
+            } else {
+                Text(app.usesMicrophone ? "In call" : volume > 0 ? "\(Int((volume * 100).rounded()))%" : "Muted")
+                    .font(.system(size: app.usesMicrophone || volume == 0 ? 11 : 13, weight: .semibold)).monospacedDigit().fixedSize()
+                    .accessibilityHidden(true)   // the slider says the same
+            }
         }
+        // As tall as the text, so the card keeps its height; the buttons reach a little past it.
+        .frame(height: 16)
         .lineLimit(1)
-        .accessibilityHidden(true)   // the slider says the same
+        .accessibilityActions {
+            if let song = shownSong {
+                Button("Previous") { onSong(.previous) }
+                Button(song.isPlaying ? "Pause" : "Play") { onSong(.playOrPause) }
+                Button("Next") { onSong(.next) }
+            }
+        }
+    }
+
+    /// The song and its artist, or the app's name.
+    private var name: some View {
+        let song = shownSong.flatMap { $0.title.isEmpty ? nil : $0 }
+        return Group {
+            if let song {
+                Text(song.title).font(.system(size: 12.5, weight: .medium))
+                    + Text(song.artist.isEmpty ? "" : " · \(song.artist)").font(.system(size: 11)).foregroundStyle(.secondary)
+            } else {
+                Text(app.name).font(.system(size: 12.5, weight: .medium))
+            }
+        }
+        .help(song.map { [$0.title, $0.artist].filter { !$0.isEmpty }.joined(separator: "\n") } ?? app.name)
     }
 
     private var controls: some View {
@@ -231,7 +270,7 @@ struct AppVolumeRow: View {
                     Spacer(minLength: 6)
                     if showsSongButtons {
                         // Room for the song's buttons, so they don't cover the title.
-                        Color.clear.frame(width: 3 * 26 + 2 * 2 + 6)
+                        Color.clear.frame(width: SongButtons.width() + 6)
                     } else {
                         Text(status).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary).padding(.trailing, 12)
                     }
@@ -265,23 +304,11 @@ struct AppVolumeRow: View {
 
     @ViewBuilder private var songButtons: some View {
         if let song = shownSong, showsSongButtons {
-            HStack(spacing: 2) {
-                songButton("backward.fill", "Previous", .previous)
-                songButton(song.isPlaying ? "pause.fill" : "play.fill", song.isPlaying ? "Pause" : "Play", .playOrPause)
-                songButton("forward.fill", "Next", .next)
-            }
-            .padding(.trailing, 6)
-            .frame(height: Self.height)
-            // A click between the buttons mustn't reach the slider and change the volume.
-            .contentShape(Rectangle())
+            SongButtons(track: song, onSong: onSong)
+                .padding(.trailing, 6)
+                .frame(height: Self.height)
+                .contentShape(Rectangle())
         }
-    }
-
-    private func songButton(_ symbol: String, _ name: String, _ command: NowPlaying.Command) -> some View {
-        Button { onSong(command) } label: {
-            Image(systemName: symbol).font(.system(size: 12)).frame(width: 26, height: 26).contentShape(Rectangle())
-        }
-        .buttonStyle(PanelButtonStyle(shape: .icon)).help(name).accessibilityLabel(name)
     }
 
     private var muteButton: some View {
