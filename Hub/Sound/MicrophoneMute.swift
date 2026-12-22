@@ -20,6 +20,7 @@ final class MicrophoneMute: ObservableObject {
     private var muteListeners: [ChangeListener] = []
 
     init() {
+        if Demo.isOn { return }
         apply()
         devicesListener = ChangeListener(.system, kAudioHardwarePropertyDevices) { [weak self] in self?.devicesChanged() }
         currentListener = ChangeListener(.system, kAudioHardwarePropertyDefaultInputDevice) { [weak self] in self?.devicesChanged() }
@@ -34,6 +35,7 @@ final class MicrophoneMute: ObservableObject {
     func set(_ muted: Bool) -> Bool {
         guard muted != isMuted else { return true }
         isMuted = muted
+        if Demo.isOn { return true }
         apply()
         watch()
         guard muted, !isCurrentSilent else { return true }

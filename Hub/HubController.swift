@@ -75,6 +75,7 @@ final class HubController: ObservableObject {
     private var lowPowerObserver: NSObjectProtocol?
 
     init() {
+        if Demo.isOn { readings = Demo.batteries(); return }
         readings = store?.load() ?? []
         order = orderStore?.load() ?? []
         try? batterySwitch?.set(isOn)
@@ -123,7 +124,7 @@ final class HubController: ObservableObject {
 
     /// Asks every source for a new reading (the panel's refresh button).
     func pollNow() {
-        guard isOn else { return }
+        guard isOn, !Demo.isOn else { return }
         bluetooth.pollNow()
         wifi.pollNow()
         refresh()
@@ -135,7 +136,7 @@ final class HubController: ObservableObject {
     }
 
     func refresh() {
-        guard isOn else { return }
+        guard isOn, !Demo.isOn else { return }
         let now = Date()
         let merged = mergeReadings(previous: store?.load() ?? readings, mac: mac.current(now: now),
                                    bluetooth: btReadings, wifi: Array(wifiReadings.values), now: now)
@@ -158,6 +159,7 @@ final class HubController: ObservableObject {
     func move(_ id: String, to index: Int) {
         let new = DisplayOrder.moving(id, to: index, visible: items.map(\.id), saved: order)
         guard new != order else { return }
+        if Demo.isOn { order = new; return }
         do {
             try orderStore?.save(new)
             order = new

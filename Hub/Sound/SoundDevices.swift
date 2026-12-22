@@ -23,6 +23,14 @@ final class SoundDevices: ObservableObject {
     init(_ kind: Kind) {
         self.kind = kind
         let defaults = UserDefaults.standard
+        if Demo.isOn {
+            isAutomatic = false
+            let devices = Demo.devices(kind)
+            order = DeviceOrder(devices)
+            connected = Dictionary(uniqueKeysWithValues: devices.enumerated().map { ($1.id, AudioObjectID(0xDE00 + $0)) })
+            current = devices.first?.id
+            return
+        }
         isAutomatic = defaults.object(forKey: "\(kind.rawValue).automatic") as? Bool ?? (kind == .input)
         order = defaults.data(forKey: "\(kind.rawValue).order").flatMap { try? JSONDecoder().decode(DeviceOrder.self, from: $0) } ?? DeviceOrder()
         connected = find()
@@ -57,6 +65,7 @@ final class SoundDevices: ObservableObject {
 
     func use(_ id: String) {
         recentChange = nil   // picked by hand
+        if Demo.isOn { current = id; return }
         select(id)
     }
 
@@ -116,6 +125,7 @@ final class SoundDevices: ObservableObject {
 
     private func key(_ name: String) -> String { "\(kind.rawValue).\(name)" }
     private func save(_ value: some Encodable, _ name: String) {
+        if Demo.isOn { return }
         UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key(name))
     }
 }

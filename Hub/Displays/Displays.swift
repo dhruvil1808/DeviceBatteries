@@ -43,6 +43,11 @@ final class Displays: ObservableObject {
     private var observer: NSObjectProtocol?
 
     init() {
+        if Demo.isOn {
+            monitors = Demo.monitors()
+            keyboard = Demo.keyboard
+            return
+        }
         observer = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.screensChanged() }
         }
@@ -63,7 +68,7 @@ final class Displays: ObservableObject {
     }
 
     func stop() {
-        keys.stop()
+        if !Demo.isOn { keys.stop() }
         observer.map(NotificationCenter.default.removeObserver)
         checking?.cancel()
         monitors = []
@@ -89,6 +94,7 @@ final class Displays: ObservableObject {
 
     /// Picks up changes made with the keys or by macOS itself. Quick, unlike asking a monitor.
     func follow() {
+        if Demo.isOn { return }
         if lastChange < .now - 1 {
             for index in monitors.indices where monitors[index].isApple {
                 if let level = AppleScreen.brightness(of: monitors[index].id), level != monitors[index].brightness { monitors[index].brightness = level }
@@ -103,6 +109,7 @@ final class Displays: ObservableObject {
     }
 
     func setKeyboard(_ brightness: Double) {
+        if Demo.isOn { keyboard?.brightness = brightness; return }
         guard let light else { return }
         keyboard?.brightness = brightness
         lastKeyboardChange = .now
@@ -110,6 +117,7 @@ final class Displays: ObservableObject {
     }
 
     func setKeyboardAutomatic(_ isOn: Bool) {
+        if Demo.isOn { keyboard?.isAutomatic = isOn; return }
         guard let light else { return }
         if !light.setAutomatic(isOn) { extrasLog.error("keyboard didn't take automatic brightness") }
         keyboard?.isAutomatic = isOn
@@ -126,12 +134,13 @@ final class Displays: ObservableObject {
     /// For the Mac's own screen and Apple's monitors.
     func setAutomatic(_ isOn: Bool, for id: CGDirectDisplayID) {
         guard let index = monitors.firstIndex(where: { $0.id == id }), monitors[index].isAutomatic != nil else { return }
+        if Demo.isOn { monitors[index].isAutomatic = isOn; return }
         if !AppleScreen.setAutomatic(isOn, of: id) { extrasLog.error("screen didn't take automatic brightness") }
         monitors[index].isAutomatic = isOn
     }
 
     /// Reads the levels again, since the monitor's own buttons change them too.
-    func refresh() { check(attempts: 1) }
+    func refresh() { if !Demo.isOn { check(attempts: 1) } }
 
     /// A monitor that was just connected may need a few seconds before it answers.
     private func check(attempts: Int) {
@@ -174,6 +183,7 @@ final class Displays: ObservableObject {
 
     func set(_ brightness: Double, for id: CGDirectDisplayID) {
         guard let index = monitors.firstIndex(where: { $0.id == id }) else { return }
+        if Demo.isOn { monitors[index].brightness = brightness; return }
         if monitors[index].isApple {
             monitors[index].brightness = brightness
             lastChange = .now

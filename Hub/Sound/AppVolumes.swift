@@ -33,6 +33,12 @@ final class AppVolumes: ObservableObject {
 
     init(speakers: SoundDevices) {
         self.speakers = speakers
+        if Demo.isOn {
+            volumes = Demo.volumes
+            outputs = Demo.outputs
+            apps = Demo.apps()
+            return
+        }
         volumes = UserDefaults.standard.dictionary(forKey: "appVolumes") as? [String: Double] ?? [:]
         outputs = UserDefaults.standard.dictionary(forKey: "appOutputs") as? [String: String] ?? [:]
         listListener = ChangeListener(.system, kAudioHardwarePropertyProcessObjectList) { [weak self] in self?.refreshSoon() }
@@ -54,6 +60,7 @@ final class AppVolumes: ObservableObject {
 
     func set(_ volume: Double, for id: String) {
         volumes[id] = volume >= 0.995 ? nil : max(volume, 0)
+        if Demo.isOn { return }
         UserDefaults.standard.set(volumes, forKey: "appVolumes")
         updateTaps()
     }
@@ -61,6 +68,7 @@ final class AppVolumes: ObservableObject {
     /// nil for the ones the Mac uses.
     func setOutput(_ device: String?, for id: String) {
         outputs[id] = device
+        if Demo.isOn { return }
         UserDefaults.standard.set(outputs, forKey: "appOutputs")
         updateTaps()
     }
@@ -75,7 +83,7 @@ final class AppVolumes: ObservableObject {
     }
 
     func refresh() {
-        guard !isStopped else { return }
+        guard !isStopped, !Demo.isOn else { return }
         let processes = AudioObjectID.system.ids(kAudioHardwarePropertyProcessObjectList)
         for gone in Set(watched.keys).subtracting(processes) { watched.removeValue(forKey: gone)?.forEach { $0.stop() } }
         var found: [String: SoundApp] = [:]

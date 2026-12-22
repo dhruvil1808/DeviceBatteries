@@ -33,6 +33,7 @@ final class NowPlaying: ObservableObject {
     private nonisolated static let queue = DispatchQueue(label: "players", qos: .userInitiated)
 
     init() {
+        if Demo.isOn { track = Demo.track; return }
         for player in MusicPlayer.allCases {
             let center = DistributedNotificationCenter.default()
             observers.append((center, center.addObserver(forName: player.announcement, object: nil, queue: .main) { [weak self] note in
@@ -92,6 +93,10 @@ final class NowPlaying: ObservableObject {
     }
 
     func send(_ command: Command) {
+        if Demo.isOn {
+            if command == .playOrPause { track?.isPlaying.toggle() }
+            return
+        }
         guard let player = track?.player, player.isRunning else { return }
         Self.queue.async { [weak self] in
             let answer = PlayerEvents.permission(for: player, ask: true)   // waits for the person, the first time

@@ -1,0 +1,66 @@
+import AppKit
+import BatteryCore
+import CoreGraphics
+import ExtrasCore
+
+/// Made-up devices, apps and a song, for the pictures in docs/images. Start the app with `-demo YES`:
+/// `open ~/Applications/MacExtras.app --args -demo YES`. Nothing is read from the Mac's devices, and nothing is saved.
+enum Demo {
+    static let isOn = UserDefaults.standard.bool(forKey: "demo")
+
+    static func batteries(now: Date = .now) -> [DeviceReading] {
+        func reading(_ id: String, _ name: String, _ kind: DeviceKind, _ level: Int, charging: Bool = false,
+                     subLevels: [SubLevel] = []) -> DeviceReading {
+            DeviceReading(id: "demo.\(id)", name: name, kind: kind, level: level, subLevels: subLevels, isCharging: charging,
+                          isConnected: true, updatedAt: now, source: "demo")
+        }
+        return [
+            reading("mac", "MacBook Air", .mac, 82, charging: true),
+            reading("iphone", "iPhone", .iphone, 64),
+            reading("airpods", "AirPods Pro", .airpods, 71, subLevels: [
+                SubLevel(label: "L", level: 74), SubLevel(label: "R", level: 71), SubLevel(label: "Case", level: 45, isCharging: false),
+            ]),
+            reading("watch", "Apple Watch", .watch, 47),
+            reading("ipad", "iPad", .ipad, 93, charging: true),
+            reading("mouse", "Magic Mouse", .mouse, 15),
+        ]
+    }
+
+    static let music = "com.apple.Music"
+
+    static func apps() -> [SoundApp] {
+        func app(_ id: String, _ name: String, playing: Bool = true, call: Bool = false) -> SoundApp {
+            let icon = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage()
+            return SoundApp(id: id, name: name, icon: icon, processes: [], isPlaying: playing, usesMicrophone: call)
+        }
+        return [app(music, "Music"), app("com.apple.TV", "TV"), app("com.apple.podcasts", "Podcasts", playing: false),
+                app("com.apple.FaceTime", "FaceTime", call: true)]
+    }
+
+    static let volumes: [String: Double] = [music: 0.6, "com.apple.podcasts": 0]
+    static let outputs: [String: String] = ["com.apple.TV": "demo.speakers"]
+
+    static func devices(_ kind: SoundDevices.Kind) -> [KnownDevice] {
+        kind == .output
+            ? [KnownDevice(id: "demo.airpods", name: "AirPods Pro"), KnownDevice(id: "demo.speakers", name: "MacBook Air Speakers")]
+            : [KnownDevice(id: "demo.microphone", name: "MacBook Air Microphone"), KnownDevice(id: "demo.airpods.mic", name: "AirPods Pro")]
+    }
+
+    static let track = NowPlaying.Track(player: .music, title: "Winter Lights", artist: "The Paper Boats", isPlaying: true)
+
+    static func monitors() -> [Displays.Monitor] {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 8)
+        var count: UInt32 = 0
+        CGGetOnlineDisplayList(8, &ids, &count)
+        // The Mac's own screen keeps its real id, so it's drawn as a laptop.
+        let builtIn = ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) != 0 }
+        var monitors = [Displays.Monitor(id: 0x7E57, name: "Studio Monitor", state: .ready, brightness: 0.62)]
+        if let builtIn {
+            monitors.insert(Displays.Monitor(id: builtIn, name: "Built-in Display", state: .ready, brightness: 0.8, isApple: true,
+                                             isAutomatic: true), at: 0)
+        }
+        return monitors
+    }
+
+    static let keyboard = Displays.Keyboard(brightness: 0.35, isAutomatic: false, isOffInBrightRoom: false)
+}
