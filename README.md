@@ -25,7 +25,8 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
   shelf (in the notch).
   **Reset to Standard** brings back the original.
 - **Notch:** click it, or just under it, and the app opens out of it. Click elsewhere or press Esc to close it. The pages are to
-  the left of the notch, settings and the page's own buttons to the right.
+  the left of the notch, settings and the page's own buttons to the right. The panel grows out of the notch, and pages slide
+  in from the side of their tab; with **Reduce motion** on in macOS's Accessibility settings, they fade instead.
 - **Live info:** the closed notch widens for a few seconds when the charger is plugged in, Bluetooth headphones connect, or a
   battery is low or full, and when you use the brightness keys on a monitor. Scissors stay there while cut files wait to be
   pasted, and a red microphone while you're muted. Gear → **General** → **Live Info** turns it off.
@@ -51,6 +52,7 @@ Turn Batteries, Sound, Shortcuts, Displays and the Shelf on or off under gear �
 - **Desktop widget** styled like Apple's own, in small, medium and large sizes, light and dark mode ([pictures](#the-widget)).
 - **Can replace the Mac's own battery icon:** same look, with an optional percentage. See
   [Replacing the Mac's battery icon](#replacing-the-macs-battery-icon).
+- **Full names** on the Batteries page, as macOS gives them ("Alex’s iPhone"); Home shortens them to fit ("iPhone").
 - **Your order:** click the two arrows on the Batteries page and drag the cards. The order counts for Home and
   the widgets too: small and medium ones show the first 4, large the first 6.
 - **Colours like Apple's:** green, yellow in Low Power Mode, red at 20 % and below, and ⚡ while charging. The card of
