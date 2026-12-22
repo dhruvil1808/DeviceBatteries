@@ -89,16 +89,18 @@ private struct HomeBatteries: View {
         return ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             let isAlert = needsCharging(item, now: state.now)
             Button(action: onOpen) {
-                VStack(spacing: 2) {
-                    // The level on top, as on the Batteries page; side by side there's no room in a narrow tile.
-                    HStack(spacing: 2) {
-                        if item.isCharging == true { Image(systemName: "bolt.fill").font(.system(size: 10)).foregroundStyle(LevelBand.good.color) }
-                        Text("\(item.level)%").font(.system(size: 13, weight: .semibold)).monospacedDigit()
-                            .foregroundStyle(isAlert ? AnyShapeStyle(LevelBand.low.color) : AnyShapeStyle(.primary))
+                VStack(spacing: 3) {
+                    DeviceDrawing(item: item).scaleEffect(isWide ? 0.9 : 0.8).frame(width: 60, height: isWide ? 50 : 44).padding(.top, 6)
+                    // Name and level on one line keep the tile short; the level is never cut, the name may be.
+                    HStack(spacing: isWide ? 4 : 2) {
+                        Text(names[index]).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
+                        HStack(spacing: 1) {
+                            if item.isCharging == true { Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundStyle(LevelBand.good.color) }
+                            Text("\(item.level)%").font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
+                                .foregroundStyle(isAlert ? AnyShapeStyle(LevelBand.low.color) : AnyShapeStyle(.primary))
+                        }
+                        .fixedSize()
                     }
-                    .padding(.top, 6)
-                    DeviceDrawing(item: item).scaleEffect(isWide ? 0.9 : 0.8).frame(width: 60, height: isWide ? 50 : 44).padding(.vertical, 2)
-                    Text(names[index]).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .padding(.horizontal, 3).padding(.bottom, 4)
                 .frame(maxWidth: .infinity)
