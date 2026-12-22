@@ -165,7 +165,10 @@ private struct BrightnessRow: View {
                 ScreenDrawing(kind: kind, level: unavailable == nil ? level : 0).frame(height: 62).scaleEffect(0.29).frame(width: 40, height: 20)
                 Text(name).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 6)
-                Text(unavailable ?? "\(Int((level * 100).rounded()))%").font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary).padding(.trailing, automatic == nil ? 12 : 38)
+                // The fill shows the level; words only when it can't be changed.
+                if let unavailable {
+                    Text(unavailable).font(.system(size: 11.5)).foregroundStyle(.secondary).padding(.trailing, automatic == nil ? 12 : 38)
+                }
             }
         }
     }
