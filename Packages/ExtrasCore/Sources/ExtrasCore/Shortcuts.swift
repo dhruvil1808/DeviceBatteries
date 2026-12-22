@@ -16,7 +16,7 @@ public struct Modifiers: OptionSet, Hashable, Sendable {
     public static let option = Modifiers(rawValue: 2)
     public static let control = Modifiers(rawValue: 4)
     public static let shift = Modifiers(rawValue: 8)
-    /// Stands in for the Windows key.
+    /// Stands in for the Windows key where ⌘ can't: ⌘V pastes and ⌘M minimizes.
     public static let windows: Modifiers = [.control, .option]
 }
 
@@ -43,19 +43,20 @@ public func keyAction(_ key: Key, _ modifiers: Modifiers, enabled: Set<Shortcut>
     case (.enter, []): (.open, .openFiles)
     case (.f2, []): (.open, .renameFile)
     case (.delete, []): (.trash, .trashFiles)
-    case (.left, .windows): (.snap, .snap(.left))
-    case (.right, .windows): (.snap, .snap(.right))
-    case (.up, .windows): (.snap, .snap(.up))
-    case (.down, .windows): (.snap, .snap(.down))
-    case (.e, .windows): (.finder, .openFinder)
-    case (.d, .windows): (.desktop, .showDesktop)
-    case (.l, .windows): (.lock, .lockScreen)
+    // ⌘ takes these over from macOS: the start or end of a line, Find, Duplicate, the address bar.
+    case (.left, .command): (.snap, .snap(.left))
+    case (.right, .command): (.snap, .snap(.right))
+    case (.up, .command): (.snap, .snap(.up))
+    case (.down, .command): (.snap, .snap(.down))
+    case (.e, .command): (.finder, .openFinder)
+    case (.d, .command): (.desktop, .showDesktop)
+    case (.l, .command): (.lock, .lockScreen)
     case (.tab, .option): (.windows, .switchWindows(backward: false))
     case (.tab, [.option, .shift]): (.windows, .switchWindows(backward: true))
     case (.v, .windows): (.clipboard, .openClipboard)
     case (.m, .windows): (.microphone, .muteMicrophone)
-    case (.s, [.control, .option, .shift]): (.screenshot, .takeScreenshot)
-    case (.escape, [.control, .shift]): (.activity, .openActivityMonitor)
+    case (.s, [.command, .shift]): (.screenshot, .takeScreenshot)
+    case (.escape, .command): (.activity, .openActivityMonitor)
     default: nil
     }
     guard let (shortcut, action) = match, enabled.contains(shortcut) else { return nil }

@@ -23,11 +23,12 @@ struct NotchPanel: View {
     @Namespace private var tabs
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(extras: Extras, state: PanelState, notch: CGSize, page: PanelPage = .home, showsPlayer: Bool = false) {
+    init(extras: Extras, state: PanelState, notch: CGSize, page: PanelPage = .home, showsPlayer: Bool = false, settings: SettingsPage? = nil) {
         self.extras = extras
         self.state = state
         self.notch = notch
         _page = State(initialValue: extras.shelf?.isTargeted == true ? .shelf : page)
+        _settingsPage = State(initialValue: settings)
         _isPlayer = State(initialValue: showsPlayer && extras.sound != nil && extras.shelf?.isTargeted != true)
     }
 

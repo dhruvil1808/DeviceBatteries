@@ -18,19 +18,33 @@ final class ShortcutTests: XCTestCase {
         XCTAssertNil(act(.x, [.command, .shift]))
     }
 
-    func testWindowsKeys() {
-        XCTAssertEqual(act(.left, .windows), .snap(.left))
-        XCTAssertNil(act(.left, .command))                    // start of line
-        XCTAssertEqual(act(.s, [.control, .option, .shift]), .takeScreenshot)
-        XCTAssertNil(act(.s, .windows))
-        XCTAssertEqual(act(.escape, [.control, .shift]), .openActivityMonitor)
+    func testCommandKeys() {
+        XCTAssertEqual(act(.left, .command), .snap(.left))
+        XCTAssertEqual(act(.down, .command), .snap(.down))
+        XCTAssertNil(act(.left, [.command, .shift]))          // selecting to the start of the line stays
+        XCTAssertNil(act(.left, .windows))
+        XCTAssertEqual(act(.e, .command), .openFinder)
+        XCTAssertEqual(act(.d, .command), .showDesktop)
+        XCTAssertEqual(act(.l, .command), .lockScreen)
+        XCTAssertEqual(act(.s, [.command, .shift]), .takeScreenshot)
+        XCTAssertNil(act(.s, .command))                       // Save stays
+        XCTAssertEqual(act(.escape, .command), .openActivityMonitor)
+        XCTAssertNil(act(.escape, [.command, .option]))       // Force Quit stays
+    }
+
+    func testPasteAndMinimizeStayWithMacOS() {
+        XCTAssertNil(act(.v, .command))
+        XCTAssertEqual(act(.v, .windows), .openClipboard)
+        XCTAssertNil(act(.m, .command))
+        XCTAssertEqual(act(.m, .windows), .muteMicrophone)
     }
 
     func testEachCanBeTurnedOff() {
         XCTAssertNil(act(.x, .command, all.subtracting([.cut])))
         XCTAssertNil(act(.v, .command, all.subtracting([.cut]), cut: true))
-        XCTAssertNil(act(.l, .windows, all.subtracting([.lock])))
-        XCTAssertEqual(act(.e, .windows, [.finder]), .openFinder)
+        XCTAssertNil(act(.l, .command, all.subtracting([.lock])))
+        XCTAssertNil(act(.left, .command, all.subtracting([.snap])))
+        XCTAssertEqual(act(.e, .command, [.finder]), .openFinder)
     }
 
     func testCutLastsUntilSomethingElseIsCopied() {

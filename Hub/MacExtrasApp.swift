@@ -115,6 +115,7 @@ struct PanelHost: View {
     var page = PanelPage.home
     var notch: CGSize?
     var showsPlayer = false
+    var settings: SettingsPage?
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -122,7 +123,8 @@ struct PanelHost: View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let state = state(now: context.date)
             if let notch = island?.closedSize ?? notch {
-                NotchPanel(extras: extras, state: state, notch: notch, page: island?.opensPage ?? page, showsPlayer: island?.opensPlayer ?? showsPlayer)
+                NotchPanel(extras: extras, state: state, notch: notch, page: island?.opensPage ?? page, showsPlayer: island?.opensPlayer ?? showsPlayer,
+                           settings: settings)
             } else {
                 HubPanel(extras: extras, state: state, page: page)
             }

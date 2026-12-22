@@ -108,18 +108,19 @@ Off until you turn it on, in the welcome page or under gear → **General**.
 
 ### Shortcuts
 Off until you turn it on, in the welcome page or under gear → **General**. Each one has its own switch, and
-⌃⌥ (Control + Option) stands in for the Windows key.
+⌘ stands in for the Windows key. These take over what ⌘ does in every app (the start or end of a line, Find, Duplicate,
+the address bar, Save As), so turn off the ones you'd miss. ⌘V and ⌘M stay Paste and Minimize, so those two use ⌃⌥ (Control + Option).
 
 | Keys | What it does |
 |---|---|
 | ⌘X, then ⌘V | Move files in Finder. Nothing moves until you paste |
 | Enter / F2 / Delete | Open / rename / move to the Trash in Finder (F2 is fn+F2 on most Mac keyboards) |
 | ⌥Tab | Switch between all windows, like Alt+Tab |
-| ⌃⌥ ← → ↑ ↓ | Snap a window to a half or quarter, fill the screen, restore, minimize |
-| ⌃⌥E, ⌃⌥D, ⌃⌥L | Open Finder, show the desktop, lock the screen |
+| ⌘ ← → ↑ ↓ | Snap a window to a half or quarter, fill the screen, restore, minimize |
+| ⌘E, ⌘D, ⌘L | Open Finder, show the desktop, lock the screen |
 | ⌃⌥V | Open the Mac's own clipboard history, like Win+V (macOS 26 or later) |
 | ⌃⌥M | Mute or unmute your microphones |
-| ⌃⌥⇧S, ⌃⇧Esc | Copy part of the screen, open Activity Monitor |
+| ⌘⇧S, ⌘Esc | Copy part of the screen, open Activity Monitor |
 
 <p align="center"><img src="docs/images/notch-shortcuts.png" width="560" alt="Shortcuts settings"></p>
 

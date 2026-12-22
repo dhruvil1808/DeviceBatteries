@@ -18,7 +18,7 @@ struct ShortcutsSettings: View {
                     windows
                 }
                 card("Anywhere", [.finder, .desktop, .lock, .screenshot, .activity, .microphone] + (hasClipboard ? [.clipboard] : []),
-                     note: "⌃⌥ (Control + Option) stands in for the Windows key.")
+                     note: "⌘ stands in for the Windows key, and these take its usual jobs in every app. ⌘V and ⌘M stay Paste and Minimize, so those two use ⌃⌥.")
             }
         }
     }
@@ -111,12 +111,12 @@ private extension Shortcut {
         case .cut: "⌘X ⌘V"
         case .open: "Enter, F2"
         case .trash: "Delete"
-        case .snap: "⌃⌥ ← → ↑ ↓"
-        case .finder: "⌃⌥E"
-        case .desktop: "⌃⌥D"
-        case .lock: "⌃⌥L"
-        case .screenshot: "⌃⌥⇧S"
-        case .activity: "⌃⇧Esc"
+        case .snap: "⌘ ← → ↑ ↓"
+        case .finder: "⌘E"
+        case .desktop: "⌘D"
+        case .lock: "⌘L"
+        case .screenshot: "⌘⇧S"
+        case .activity: "⌘Esc"
         case .microphone: "⌃⌥M"
         case .clipboard: "⌃⌥V"
         case .windows: "⌥Tab"

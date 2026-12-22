@@ -87,7 +87,7 @@ final class KeyListener: ObservableObject {
               let action = keyAction(key, modifiers, enabled: enabled, hasCutFiles: key == .v && hasCutFiles()) else { return false }
         if action.isForFiles {
             guard Self.filesHaveFocus() else { return false }
-        } else if NSWorkspace.shared.isVoiceOverEnabled {
+        } else if modifiers.isSuperset(of: .windows), NSWorkspace.shared.isVoiceOverEnabled {
             return false   // Control-Option belongs to VoiceOver
         }
         held.insert(code)
@@ -123,7 +123,8 @@ final class KeyListener: ObservableObject {
         case kVK_DownArrow: return .down
         default: break
         }
-        guard modifiers == .command || modifiers.isSuperset(of: .windows) else { return nil }
+        // Plain typing is left alone; ⌘⇧S has Shift too.
+        guard modifiers.contains(.command) || modifiers.isSuperset(of: .windows) else { return nil }
         for (letter, key) in [("x", Key.x), ("v", .v), ("e", .e), ("d", .d), ("l", .l), ("s", .s), ("m", .m)]
         where KeyboardLayout.code(for: letter) == CGKeyCode(code) { return key }
         return nil
