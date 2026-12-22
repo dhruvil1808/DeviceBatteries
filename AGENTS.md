@@ -57,7 +57,7 @@ These tools print device ids; don't post them publicly.
   `Hub/Extras.swift`; batteries by `HubController.isOn`. They save their own settings.
 - Tests: `swift test --package-path Packages/BatteryCore`, and the same for `Packages/ExtrasCore`.
   Battery parsing, merging and ordering rules live in the first; shortcut, snapping, device order, monitor
-  message, shelf, window switcher and Home layout rules in the second. Add tests with changes.
+  message, shelf, window switcher, keyboard light and Home layout rules in the second. Add tests with changes.
 - `DeviceBatteries.xcodeproj` is generated from `project.yml` by `scripts/rebuild.sh`; edit `project.yml`, never the project.
 - `config.env` and `build/` are local and git-ignored. Keep team ids, serial numbers, and real device names out of commits.
 - `scripts/rebuild.sh` replaces the installed app, so ask before running it when you only need to check that the code builds.
